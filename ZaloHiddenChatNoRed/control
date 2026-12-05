@@ -1,0 +1,9 @@
+Package: com.qn.zalohiddenchatnored
+Name: ZaloHiddenChatNoRed
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Ngăn icon kính lúp trong Zalo chuyển sang màu đỏ khi có tin nhắn chưa đọc trong chat ẩn
+Maintainer: Qn <qnblackcat@gmail.com>
+Author: Qn <qnblackcat@gmail.com>
+Section: Tweaks
+Depends: mobilesubstrate
