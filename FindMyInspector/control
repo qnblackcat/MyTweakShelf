@@ -1,0 +1,9 @@
+Package: com.qn.findmyinspector
+Name: FindMyInspector
+Version: 0.0.1
+Architecture: iphoneos-arm64
+Description: An attempt to restores Play Sound and Notifications (and hides the Setup Incomplete/Mismatch warnings) for mismatched AirPods in the Find My app
+Maintainer: Qn <qnblackcat@gmail.com>
+Author: Qn <qnblackcat@gmail.com>
+Section: Tweaks
+Depends: mobilesubstrate, firmware (>= 17.0)
