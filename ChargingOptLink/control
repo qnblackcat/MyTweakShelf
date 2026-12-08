@@ -1,0 +1,9 @@
+Package: com.qn.chargingoptlink
+Name: ChargingOptLink
+Depends: mobilesubstrate, firmware (>= 17.0)
+Version: 0.0.1
+Architecture: iphoneos-arm
+Description: Make the Settings deep link prefs:root=BATTERY_USAGE&path=BATTERY_HEALTH/CHARGING_TITLE open Charging Optimization directly (requested by u/anon__a__mouse__)
+Maintainer: Qn <qnblackcat@gmail.com>
+Author: Qn <qnblackcat@gmail.com>
+Section: Tweaks
