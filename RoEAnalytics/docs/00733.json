@@ -1,0 +1,35 @@
+local common = require("Suit/common")
+local characterFilter  = require("CharacterFilter")
+local constant = require("Constant")
+
+local quickAttack = {}
+
+function quickAttack.GetNextTargets(argument)
+    local stillAliveTargets = common.GetAliveTargets(argument)
+
+    if #stillAliveTargets > 0 then
+        return { stillAliveTargets[1] }
+    else
+        return characterFilter.RandomAliveEnemy(argument)
+    end
+end
+
+function quickAttack.GetExtraAttackCondition(argument)
+    local self         = argument.Get("this")
+    local caster       = argument.Get("caster")
+    local skillId      = argument.Get(constant.VariableName.SkillEventSkillId)
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    local isNewAdded   = argument.Get("skillReactorInfo/isNewAdded")
+
+    return
+        self == caster and
+        (not self.Health.IsDead) and
+        ( skillId == common.SkillName.Skill1 or
+          skillId == common.SkillName.Skill2 or
+          skillId == common.SkillName.Skill3 or
+          skillId == common.SkillName.Skill3Artifact ) and
+        (#aliveEnemies > 0) and
+        (not isNewAdded)
+end
+
+return quickAttack

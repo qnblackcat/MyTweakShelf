@@ -1,0 +1,73 @@
+local common = require("Suit/common")
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local characterFilter = require("CharacterFilter")
+local constant = require("Constant")
+local characterUtility = require("CharacterUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local frostbiteAmplifyEffect = require("PersistentEffect/FrostbiteAmplifyEffect")
+
+local suit = {}
+
+function suit.IsAllyActiveSkillAttackEnemy(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+    local allEnemies = characterFilter.AliveEnemies(argument)
+    local isAnyEnemyAttacked = eventUtility.IsAnyCharacterAttackedBySkill(skillEvent, allEnemies, false, false, true)
+
+    return
+        (not self.Health.IsDead) and
+        self ~= caster and
+        characterUtility.IsAlly(caster, self) and
+        isActiveSkill and
+        isAnyEnemyAttacked
+end
+
+function suit.GetAliveEnemyTargets(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local attackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+    return utility.Where(
+        attackedCharacters,
+        function (target)
+            return
+                (not target.Health.IsDead) and
+                characterUtility.IsEnemy(self, target)
+        end
+    )
+end
+
+function suit.GetExtraDamageTakenRate(argument)
+    local self = argument.Get("this")
+    local passiveCaster = argument.Get("passiveCaster")
+    local selfHasFrostbite = utility.Any(
+        self.PersistentStatusInfoManager.NonPassiveStatusCollection,
+        function (status)
+            return status.Id == persistentStatus.Name.Frostbite
+        end
+    )
+
+    if  (not passiveCaster.Health.IsDead) and
+        selfHasFrostbite then
+        return argument.Get("extraDamageTakenRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+function suit.GetFrostbiteDamagePoint(argument)
+    local status  = argument.Get("status")
+    local skillReactorEffect = status.Effects[1]
+    local skillReactorArgument = skillReactorEffect.Get("skillReactor/argument/effectHurt")
+    local frostbiteDamagePoint = skillReactorArgument.Get("frostbiteDamagePoint", true)
+
+    local target = argument.Get("target")
+    local amplifyRate = frostbiteAmplifyEffect.GetAmplifyRate(target)
+
+
+    return frostbiteDamagePoint * amplifyRate
+end
+
+return suit

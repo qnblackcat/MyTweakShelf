@@ -1,0 +1,225 @@
+local ProbabilityCheck = require("Utility").ProbabilityCheck
+
+local actionType =
+{
+    Target = "Target",
+    Action = "Action",
+    Command = "Command"
+}
+
+local Action = {}
+function Action.new(actionType, name, actionFunc)
+    return Table.Create({
+        type = actionType,
+        name = name,
+        func = actionFunc
+    })
+end
+
+function NewTargetAction(key, targetFunc)
+    return Action.new(actionType.Target, key, targetFunc)
+end
+
+function NewAction(key, actionFunc)
+    return Action.new(actionType.Action, key, actionFunc)
+end
+
+function NewProbabilityAction(key, probabilityActionFunc)
+    return NewAction(key, function(arg)
+        local probability, command = probabilityActionFunc(arg)
+
+        return ProbabilityCheck(key, probability) and command or {}
+    end)
+end
+
+-- Decorate input to a get function
+local function Get(input)
+    return function ()
+        return input
+    end
+end
+
+local targetActionSuffix = ".targets"
+
+-- Define postProcess for add TargetAction for Action
+local function postProcess(actions)
+    local postProcessedActions = {}
+    -- Some Character will crash becuse of ReactorSkill e.g. suit_Rana_6
+    -- Insert TargetAction "targets"
+    -- table.insert(postProcessedActions , NewTargetAction("targets", function (newArgument)
+    --         return skillTargets.Target.execute(newArgument)
+    --     end))
+    for index, value in ipairs(actions) do
+            -- Action will generate TargetAction automatically
+            if value.type == actionType.Action then
+                local actionFunc = value.func
+                local actionResult = nil
+                table.insert(postProcessedActions , NewTargetAction(value.name..targetActionSuffix, function (argument)
+                    actionResult = actionFunc(argument)
+                    local targets = {}
+                    for _, act in ipairs(actionResult) do
+                        local act_Target = act["Target"]
+                        if not table.TryGetValue(targets, act_Target) then -- Avoid duplicate target
+                            table.insert(targets, act_Target)
+                            break
+                        end
+                    end
+                    return targets
+                end))
+                -- Avoid to execute actionFunc twice, use Get Function to return actionResult
+                table.insert(postProcessedActions , NewAction(value.name, function ()
+                    return actionResult
+                end))
+            else
+                table.insert(postProcessedActions , value)
+            end
+    end
+    return postProcessedActions
+end
+
+local function postProcessForActionInfoKeys(actions)
+    local postProcessedActions = {}
+    -- table.insert(postProcessedActions , NewTargetAction("targets", function (newArgument)
+    --     return skillTargets.Target.execute(newArgument)
+    -- end))
+    for index, value in ipairs(actions) do
+            -- Action will generate TargetAction automatically
+            if value.type == actionType.Action then
+                table.insert(postProcessedActions , NewTargetAction(value.name..targetActionSuffix))
+                -- Avoid to execute actionFunc twice, use Get Function to return actionResult
+                table.insert(postProcessedActions , NewAction(value.name))
+            else
+                table.insert(postProcessedActions , value)
+            end
+    end
+    return postProcessedActions
+end
+
+-- Define Skill Execute Structure
+local function ExecuteSkill(skillFunc)
+    return function (argument)
+        local actions = skillFunc(argument)
+        return argument.Get("this"), postProcess(actions)
+        -- caster, actions
+    end
+end
+
+local function ActionInfoKeys(skillFunc)
+    return function ()
+        local actions = skillFunc()
+        -- return actions
+        return postProcessForActionInfoKeys(actions)
+    end
+end
+
+-- Define Skill Structure
+function NewSkill(skillFunc, argumentKeys, customTags, actionTags)
+    -- Defaultparameter
+    argumentKeys = argumentKeys or {}
+    customTags = customTags or {}
+    actionTags = actionTags or {}
+
+    return Table.Create(
+    {
+        execute = ExecuteSkill(skillFunc),
+        actionInfoKeys = ActionInfoKeys(skillFunc),
+        argumentKeys = Get(argumentKeys),
+        customTags = Get(customTags),
+        actionTags = Get(actionTags)
+    })
+end
+
+-- Define ActionTag Structure
+function NewActionTag(targetTags, settingTags)
+    return Table.Create({
+        target = targetTags,
+        setting = settingTags
+    })
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Lua SkillReactor DSL
+    A reactor produces an optional skill every time the reactor fires.
+    NewReactor binds:
+        skillFunc(argument) -> OptionSkill           -- the reactive skill itself
+        argument(argument)  -> table                  -- extracts initial reactor argument
+        createInitState      / createPreSkillState / createSkillState
+            (argument) -> table                       -- lifecycle state builders
+-------------------------------------------------------------------------------
+--]]
+
+local function _NewOptionSkill(actions, caster, skillInfo, skillEventName, skillViewInfoName)
+    return
+    {
+        HasValue = actions ~= nil and #actions ~= 0,
+        Actions = actions,
+        Caster = caster,
+        SkillInfo = skillInfo,
+        SkillEventName = skillEventName,
+        SkillViewInfoName = skillViewInfoName
+    }
+end
+
+function NewOptionSkill(actions, caster, skillInfo, skillEventName, skillViewInfoName)
+    return _NewOptionSkill(actions, caster, skillInfo, skillEventName, skillViewInfoName)
+end
+
+function NoneOptionSkill()
+    return _NewOptionSkill()
+end
+
+local function _ExecuteReactorSkill(skillFunc)
+    return function (argument)
+        local optionSkill = skillFunc(argument)
+        if not optionSkill.HasValue then
+            return optionSkill
+        end
+
+        local postProcessedActions = postProcess(optionSkill.Actions)
+        return NewOptionSkill(
+            postProcessedActions,
+            optionSkill.Caster,
+            optionSkill.SkillInfo,
+            optionSkill.SkillEventName,
+            optionSkill.SkillViewInfoName)
+    end
+end
+
+-- Mapping to the original prefab operation architecture (ArgumentSkillReactorWrapper):
+--   skillFunc           <-> _skillOperation              (BaseOptionSkillResultOperationWrapper; the reactor's reaction skill)
+--   argument            <-> ISkillReactor.Argument       (the IVariableStoreInfo passed into every lifecycle method);
+--                            this is a (callerArgument) -> table function that builds the reactor's private scope
+--                            from caller-provided vars. The caller invokes it eagerly at construction time
+--                            (typically via persistentEffect.CreateReactorArgument) and the snapshot is frozen
+--                            into the SkillReactorEffect — not evaluated at Enable. The prefab path has no
+--                            equivalent wrapper field; its Argument is the entity scope as-is, with no
+--                            selector/transform step.
+--   createInitState     <-> _initialStateOperations[]    (BaseVariableStoreInfoOperationWrapper; runs once after reactor registers)
+--   createPreSkillState <-> _skillPreStateOperations[]   (runs before each skill fires)
+--   createSkillState    <-> _skillStateOperations[]      (runs after caster / skillEvent are known; C# injects "caster" / "skillEvent")
+function CreateFunctionForReactor(skillFunc, argument, createInitState, createPreSkillState, createSkillState)
+    return
+    {
+        Argument = argument, -- ISkillReactor -> ArgumentSkillReactor -> Argument
+        SkillExecute = _ExecuteReactorSkill(skillFunc),
+        CreateInitState = createInitState,
+        CreatePreSkillState = createPreSkillState,
+        CreateSkillState = createSkillState,
+    }
+end
+
+---@param isSkill boolean
+---@param isActiveSkill boolean
+function CreateSkillInfo(isSkill, isActiveSkill)
+    return
+    {
+        isSkill = isSkill,
+        isActiveSkill = isActiveSkill,
+        skillTags = {}
+    }
+end
+
+function EmptyVariableStore(argument)
+    return {}
+end

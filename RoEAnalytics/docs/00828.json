@@ -1,0 +1,65 @@
+local utility = require("Utility")
+local eventUtility = require("Event/EventUtility")
+local characterUtility = require("CharacterUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = {}
+ 
+function suit.IsHealthOverHalf(argument)
+    local self = argument.Get("this")
+    return self.Health.CurrentHealth > self.Health.MaxHealth * 0.5
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    passive SkillReactor
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetHealthGuageChangedCount(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, true, false)
+    local HealthChangeApplieds = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return tuple.Character == self and
+                utility.Any(
+                    tuple.Ev.Get("healthChangeAppliedVaraibles"),
+                    function (healthChangeApplied)
+                        return healthChangeApplied.Get("item1") == HealthEventTarget.Blood and
+                            healthChangeApplied.Get("item2") > 0
+                    end)
+        end)
+
+    return #HealthChangeApplieds
+end
+
+function suit.GetAddExtraMaxHealthCondition(argument)
+    local self = argument.Get("this")
+    local maxCount = argument.Get("maxHealthPointUp/maxCount", true)
+
+    local BuffKeleira1s = utility.Where(
+        self.PersistentStatusInfoManager.AllStatusCollection,
+        function (status)
+            return status.Id == persistentStatus.Name.BuffKeleira1
+        end)
+    
+    return #BuffKeleira1s < maxCount
+end
+
+function suit.IsOtherAllyAttacked(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local passiveCaster = argument.Get("passiveCaster")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, false)
+
+    return 
+        (not passiveCaster.Health.IsDead) and 
+        characterUtility.IsEnemy(self, caster) and 
+        isAttacked
+end
+
+return suit

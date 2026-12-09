@@ -1,0 +1,27 @@
+local eventUtility = require("Event/EventUtility")
+local constant = require("Constant")
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local restraintFrostbite = {}
+
+function restraintFrostbite.ReactorFrostbiteCondition(argument)
+    local self   = argument.Get(constant.VariableName.This)
+    local caster = argument.Get(constant.VariableName.Caster)
+
+    return
+        (not self.Health.IsDead) and
+        caster == self and
+        eventUtility.IsSkill3Tag(argument)
+end
+
+function restraintFrostbite.ReactorWeaknessMarkCondition(argument)
+    local self       = argument.Get(constant.VariableName.This)
+    local skillEvent = argument.Get(constant.VariableName.SkillEvent)
+
+    return
+        (not self.Health.IsDead) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, false, true)
+end
+
+return restraintFrostbite

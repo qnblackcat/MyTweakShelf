@@ -1,0 +1,121 @@
+local common = require("AIModule.common")
+
+--phase one: 
+--BOSS血量在90%-100%
+--70%-80%
+--50%-60%
+--30%-40%
+--10%-20%
+--skill1 單體傷害+自身施放王之力 & 對我方施放易傷
+--
+--phase two: 70% ~ 30%
+--80%-90%
+--60%-70%
+--40%-50%
+--20%-30%
+--0%-10%
+--會對我方單體角色 施展
+--skill2 單體傷害
+--skill3 鎖血+大傷害+自身尖刺BUFF
+--skill4 單體傷害
+--skill5 鎖血+大傷害
+
+BossSkillSet = {
+    PhaseOne = {1},
+    PhaseTwo = {2, 3, 4, 5},
+    PhaseThree = {1},
+    PhaseFour = {2, 3, 4, 5},
+    PhaseFive = {1},
+    PhaseSix = {2, 3, 4, 5},
+    PhaseSeven = {1},
+    PhaseEight = {2, 3, 4, 5},
+    PhaseNine = {1},
+    PhaseTen = {2, 3, 4, 5},
+}
+
+BossPhaseCheckPoing = {
+    PhaseTwo = 0.9,
+    PhaseThree = 0.8,
+    PhaseFour = 0.7,
+    PhaseFive = 0.6,
+    PhaseSix = 0.5,
+    PhaseSeven = 0.4,
+    PhaseEight = 0.3,
+    PhaseNine = 0.2,
+    PhaseTen = 0.1,
+}
+
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, memoryTable, param)
+
+    Skill_set = {}
+    HpRatio = info.Self.Health / info.Self.MaxHealth
+
+if HpRatio <= BossPhaseCheckPoing.PhaseTwo* decimal.fromStr("1") and 
+   HpRatio > BossPhaseCheckPoing.PhaseThree* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseTwo
+elseif HpRatio <= BossPhaseCheckPoing.PhaseThree* decimal.fromStr("1") and 
+       HpRatio > BossPhaseCheckPoing.PhaseFour* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseThree
+elseif HpRatio <= BossPhaseCheckPoing.PhaseFour* decimal.fromStr("1") and 
+       HpRatio > BossPhaseCheckPoing.PhaseFive* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseFour
+elseif HpRatio <= BossPhaseCheckPoing.PhaseFive* decimal.fromStr("1") and 
+       HpRatio > BossPhaseCheckPoing.PhaseSix* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseFive
+elseif HpRatio <= BossPhaseCheckPoing.PhaseSix* decimal.fromStr("1") and 
+       HpRatio > BossPhaseCheckPoing.PhaseSeven* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseSix
+elseif HpRatio <= BossPhaseCheckPoing.PhaseSeven* decimal.fromStr("1") and 
+       HpRatio > BossPhaseCheckPoing.PhaseEight* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseSeven
+elseif HpRatio <= BossPhaseCheckPoing.PhaseEight* decimal.fromStr("1") and 
+       HpRatio > BossPhaseCheckPoing.PhaseNine* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseEight
+elseif HpRatio <= BossPhaseCheckPoing.PhaseNine* decimal.fromStr("1") and 
+       HpRatio > BossPhaseCheckPoing.PhaseTen* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseNine
+elseif HpRatio <= BossPhaseCheckPoing.PhaseTen* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseTen
+else
+    Skill_set = BossSkillSet.PhaseOne
+end
+
+    --check skill from the last to the second one
+    for i = #Skill_set, 2, -1 do
+        local skill = info.Self.Skills[Skill_set[i]]
+        if skill.IsActive then
+            if common.isHealingSkill(skill) then
+                local healingTarget = common.TryGetQualifiedHealingTarget(info, skill, common.HpRateThreshold)
+                if healingTarget ~= nil then
+                    --determine select target by potentialTargets
+                    if skill.potentialTargets == nil then
+                        return Skill_set[i] - 1, {}
+                    --if healingTarget is not relative to potentialTargets
+                    elseif common.containsElement(skill.potentialTargets, healingTarget) == false then
+                        return Skill_set[i] - 1, common.chooseRamdomCharacter(skill.potentialTargets)
+                    else
+                        return Skill_set[i] - 1, { healingTarget }
+                    end
+                end
+            else
+                return Skill_set[i] - 1, common.chooseRamdomCharacter(skill.potentialTargets)
+            end
+        end
+    end
+
+    -- fallback to normal skill
+    return Skill_set[1] - 1, common.chooseRamdomCharacter(info.Self.Skills[Skill_set[1]].potentialTargets)
+end
+
+return ai

@@ -1,0 +1,25 @@
+local utility          = require("Utility")
+local constant         = require("Constant")
+local characterUtility = {}
+
+function characterUtility.IsAlly(characterA, characterB)
+    return characterA.PlayerFaction.FactionId == characterB.PlayerFaction.FactionId
+end
+
+function characterUtility.IsEnemy(characterA, characterB)
+    return not characterUtility.IsAlly(characterA, characterB)
+end
+
+function characterUtility.GetDistictCharacterTypes(characters)
+    return
+        utility.Distinct(
+            utility
+                .Select(
+                    characters,
+                    function (character)
+                        return character.Get(constant.VariableName.CharacterType)
+                    end
+                ))
+end
+
+return characterUtility

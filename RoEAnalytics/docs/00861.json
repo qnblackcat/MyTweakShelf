@@ -1,0 +1,66 @@
+local eventUtility      = require("Event.EventUtility")
+local constant         = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local charge           = require("PersistentStatus/Charge")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 3
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetExtraDamageRateByChargeLevel(argument)
+    local self         = argument.Get("this")
+    local ratePerLevel = argument.Get("extraDamageRatePerChargeLevel", true)
+    local chargeStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Charge)
+
+    if chargeStatus == nil then
+        return constant.decimalZero
+    else
+        return charge.GetLevel(chargeStatus) * ratePerLevel
+    end
+end
+
+function suit.IsChargeAddToMaxLevel(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")   
+    local isChargeAdd = eventUtility.IsCharacterAddSpecificStatusBySkill(skillEvent, self, persistentStatus.Name.Charge, false)
+    local chargeStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Charge)
+
+    if chargeStatus == nil then
+        return false
+    end
+
+    return
+        (not self.Health.IsDead) and
+        isChargeAdd and
+        charge.IsReachMaxLevel(chargeStatus) 
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Passive
+-------------------------------------------------------------------------------
+--]]
+
+function suit.IsSelfBeAttacked(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")     
+
+    return
+        (not self.Health.IsDead) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, false, true)
+end
+
+function suit.IsChargeAdd(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")     
+
+    return
+        (not self.Health.IsDead) and
+        eventUtility.IsCharacterAddSpecificStatusBySkill(skillEvent, self, persistentStatus.Name.Charge)
+end
+
+return suit

@@ -1,0 +1,60 @@
+local characterFilter  = require("CharacterFilter")
+local characterUtility  = require("CharacterUtility")
+local eventUtility     = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+local constant         = require("Constant")
+
+local buffResonance = {}
+
+-- called on enemy, so count ally --
+function buffResonance.IsAnyAllyAddOrRemoveDebuff(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")    
+    local addDebuffCharacters = eventUtility.GetCharactersAddStatusTypeBySkill(skillEvent, persistentStatusClassifier, PersistentStatusType.Debuff)
+    local removeDebuffCharacters = eventUtility.GetCharactersRemoveStatusTypeBySkill(skillEvent, persistentStatusClassifier, PersistentStatusType.Debuff)
+
+    local hasAllyAddDebuff = utility.Any(
+        addDebuffCharacters,
+        function (character)
+            return characterUtility.IsAlly(self, character)
+        end)
+    local hasAllyRemoveDebuff = utility.Any(
+        removeDebuffCharacters,
+        function (character)
+            return characterUtility.IsAlly(self, character)
+        end)
+
+    return hasAllyAddDebuff or hasAllyRemoveDebuff
+end
+
+function buffResonance.GetDecreaseReductionRateByAllyDebuffsCount(argument)
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")    
+    local provider = argument.Get("persistentStatusArgumentProvider")
+    local statusVariableStoreInfo = provider.GetPersistentStatusVariableStoreInfo(persistentStatus.Name.DebuffResonance)
+    local decreaseReductionRatePerBuff = statusVariableStoreInfo.Get("decreaseDamageReductionRate/deltaValue", true)
+    local maxDecreaseRate = statusVariableStoreInfo.Get("decreaseDamageReductionRate/maxValue", true)
+
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local debuffsCount = utility.Sum(
+        aliveAllies,
+        function (ally)
+            local debuffs = utility.Where(
+                ally.PersistentStatusInfoManager.AllStatusCollection,
+                function (status)
+                    return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+                end)
+            return #debuffs
+        end)
+
+    local decreaseReductionRate = utility.Clamp(
+        debuffsCount * decreaseReductionRatePerBuff,
+        maxDecreaseRate,
+        constant.decimalZero
+    )
+
+    return decreaseReductionRate
+end
+
+return buffResonance

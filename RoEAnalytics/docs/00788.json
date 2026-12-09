@@ -1,0 +1,53 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+local common           = require("Suit/common")
+local eventUtility     = require("Event/EventUtility")
+local characterFilter  = require("CharacterFilter")
+
+local suit = {}
+
+function suit.GetSilenceEnemyCount(argument)
+    local silenceEnemies = utility.Where(
+        characterFilter.AliveEnemies(argument),
+        persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Silence))
+
+    return #silenceEnemies
+
+end
+
+function suit.GetExtraSkill3Condition(argument)
+    local self          = argument.Get("this") 
+    local caster        = argument.Get("caster") 
+    local isSkill3      = eventUtility.IsSkill3Name(argument)
+    local silenceNumber = argument.Get("silenceNumber")
+    
+    return
+        (not self.Health.IsDead) and
+        caster == self and
+        isSkill3 and
+        silenceNumber > 0 and
+        #(characterFilter.AliveEnemies(argument)) > 0
+end
+
+function suit.GetExtraEncourageCondition(argument)
+    local self          = argument.Get("this") 
+    local caster        = argument.Get("caster") 
+    local isSkill3      = eventUtility.IsSkill3Name(argument)
+    local isEvolved     = argument.Get("encourage/isEvolved")
+    
+    return
+        (not self.Health.IsDead) and
+        caster == self and
+        isSkill3 and
+        isEvolved
+end
+
+function suit.GetExtraEncourageLevel(argument)
+    local silenceNumber     = argument.Get("silenceNumber") 
+    local originLevel       = argument.Get("level/value")
+    local singleStatusLevel = argument.Get("singleStatusLevel/value")
+    
+    return originLevel + singleStatusLevel * silenceNumber
+end
+
+return suit

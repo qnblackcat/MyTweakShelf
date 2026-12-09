@@ -1,0 +1,135 @@
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter = require("CharacterFilter")
+
+local suit = {}
+
+local function GetMarkedLynn7Level(character)
+    local markedLynn7 = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.MarkedLynn7)
+    return markedLynn7 ~= nil and markedLynn7.Effects[1].Get("level") or 0
+end
+
+--[[
+---------------------------------------------------------------------------
+    MarkedLynn7 add level when blood changed
+---------------------------------------------------------------------------
+--]]
+function suit.GetHealthGuageChangeCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, true, false)
+    local HealthChangeApplieds = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return tuple.Character == self and
+                utility.Any(
+                    tuple.Ev.Get("healthChangeAppliedVaraibles"),
+                    function (healthChangeApplied)
+                        return healthChangeApplied.Get("item1") == HealthEventTarget.Blood and
+                            healthChangeApplied.Get("item2") > 0
+                    end)
+        end)
+
+    return
+        (not self.Health.IsDead) and
+        #HealthChangeApplieds > 0
+end
+
+--[[
+---------------------------------------------------------------------------
+    MarkedLynn7 Distribution when dead
+---------------------------------------------------------------------------
+--]]
+function suit.GetLevelDistributeCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    return eventUtility.IsCharacterKilledBySkill(skillEvent, self)
+end
+
+function suit.GetDistributionTable(argument)
+
+    local function findMinCharacters(t)
+        local minLevel = nil
+        local minCharacters = {}
+
+        for character, curLevel in pairs(t) do
+            if minLevel == nil or curLevel < minLevel then
+                minCharacters = { character }
+                minLevel = curLevel
+            elseif curLevel == minLevel then
+                table.insert(minCharacters, character)
+            end
+        end
+
+        return minCharacters, minLevel
+    end
+
+    local self = argument.Get("this")
+    local distributeBaseLevel = argument.Get("distributeBaseLevel", true)
+    local markedLynn7Level = GetMarkedLynn7Level(self)
+
+    local charLevelTable = {}
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    for i, ally in ipairs(aliveAllies) do
+        if ally ~= self then
+            charLevelTable[ally] = GetMarkedLynn7Level(ally)
+        end
+    end
+
+    local needAddLevels = {}
+    local distributionLevels = markedLynn7Level - distributeBaseLevel
+    while distributionLevels > 0 do
+
+        local minCharacters, minLevel = findMinCharacters(charLevelTable)
+        local randMinCharacters = utility.Shuffle(minCharacters)
+        if minLevel == nil then
+            break
+        end
+
+        for i, minCharacter in ipairs(randMinCharacters) do
+            charLevelTable[minCharacter] = minLevel + 1
+            needAddLevels[minCharacter] = (needAddLevels[minCharacter] or 0) + 1
+
+            distributionLevels = distributionLevels - 1
+            if distributionLevels <= 0 then
+                break
+            end
+        end
+    end
+
+    return needAddLevels
+end
+
+--[[
+---------------------------------------------------------------------------
+    Passive Skill Reactors
+---------------------------------------------------------------------------
+--]]
+function suit.GetExtraSkillCondition(argument)
+    local passiveCaster = argument.Get("passiveCaster")
+    local caster = argument.Get("caster")
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isActiveSkill = eventUtility.IsActiveSkill(argument)
+    local isSelfAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, false, true)
+
+    if  passiveCaster == caster and
+        (not passiveCaster.Health.IsDead) and
+        (not self.Health.IsDead) and
+        isActiveSkill and
+        isSelfAttacked then
+
+        local probabilityPerLevel = argument.Get("probabilityPerLevel", true)
+        local markedLynn7Level = argument.Get("markedLynn7Level", true)
+        local probability = markedLynn7Level * probabilityPerLevel
+
+        return utility.ProbabilityCheck("ExtraSkill" ,probability)
+    end
+
+    return false
+end
+
+return suit

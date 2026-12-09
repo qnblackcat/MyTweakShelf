@@ -1,0 +1,78 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local characterUtility = require("CharacterUtility")
+local eventUtility     = require("Event/EventUtility")
+local constant = require("Constant")
+local utility = require("Utility")
+
+local reflection = {}
+
+local function _IsTriggeredBySkill(argument)
+    local skillEvent           = argument.Get(constant.VariableName.SkillEvent)
+    local reflectionHurtCaster = argument.Get("reflectionHurtCaster")
+    local reflectionHurtTarget = argument.Get("reflectionHurtTarget")
+
+    return
+        (not reflectionHurtCaster.Health.IsDead) and
+        (not reflectionHurtTarget.Health.IsDead) and
+        characterUtility.IsEnemy(reflectionHurtCaster, reflectionHurtTarget) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, reflectionHurtCaster, false, true, true)
+end
+
+local function _ReflectionHurtSkill(argument)
+    local skillInfo = CreateSkillInfo(false, false)
+
+    local counter = argument.Get("counter")
+    if counter.value >= counter.limit then
+        return NoneOptionSkill()
+    end
+
+    if not _IsTriggeredBySkill(argument) then
+        return NoneOptionSkill()
+    end
+
+    counter.value = counter.value + 1
+
+    local caster = argument.Get("reflectionHurtCaster")
+    local targets = { argument.Get("reflectionHurtTarget") }
+
+    local hurtPointsFunc = GetAttackHurtPointsFunc(utility.Decimal(1000), constant.decimalZero, constant.decimalOne)
+    local isCritical = false
+
+    return NewOptionSkill(
+        {
+            NewAction("advancedHurt", function (...)
+                return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, true, isCritical, false, false, false)
+            end),
+        },
+        caster,
+        skillInfo,
+        "reflect",
+        "reflect"
+    )
+end
+
+local function _Argument(argument)
+    -- Binding layer: this reactor's local key `this` is sourced from variable
+    -- `target` in the caller's per-iteration argument. Mirrors non-Lua reactor
+    -- effects whose CompositeVariables prefab maps a local key to a source
+    -- variable name (e.g. ObsoleteActionCommandExecutionOperation wires
+    -- TARGET_VARIABLE_NAME="target" ← caller-set iteration variable).
+    return
+    {
+        this = argument.Get(constant.VariableName.Target),
+    }
+end
+
+local function _CreateSkillStateVariableStore(argument)
+    return
+    {
+        reflectionHurtCaster = argument.Get(constant.VariableName.This),
+        reflectionHurtTarget = argument.Get(constant.VariableName.Caster),
+        counter = { value = 0, limit = 1 },
+    }
+end
+
+reflection.Reactor = CreateFunctionForReactor(_ReflectionHurtSkill, _Argument, EmptyVariableStore, EmptyVariableStore, _CreateSkillStateVariableStore)
+
+return reflection

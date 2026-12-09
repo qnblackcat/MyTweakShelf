@@ -1,0 +1,12 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = {}
+
+function suit.IsTargetHasMarked(argument)
+    local target = argument.Get("targets")[1]
+    local condition = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Marked)
+
+    return condition(target)
+end
+
+return suit

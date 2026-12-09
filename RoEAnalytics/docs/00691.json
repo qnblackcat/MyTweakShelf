@@ -1,0 +1,47 @@
+local utility = require("Utility")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+
+local casterLevelEffect = {}
+
+--[[
+    Return whether the effect is casterLevelEffect AND casted by the given caster
+--]]
+function casterLevelEffect.IsEffectByCaster(effect, caster)
+    return 
+        effect.Get("type").Name == persistentEffect.Type.CustomStatusDataEffect and
+        effect.Get("id") ==  persistentEffect.CustomStatusDataEffectType.CasterLevelEffect and
+        effect.Get("caster") == caster
+end
+
+function casterLevelEffect.TryGetLevelOnCastee(caster, castee)
+    local effectSearchResult = 
+        utility.First
+        (
+            persistentEffect.GetNonPassiveEffectsFromCharacter(castee),
+            function(effect)
+                return casterLevelEffect.IsEffectByCaster(effect, caster)
+            end
+        )
+
+    if(effectSearchResult == nil) then
+        return nil
+    else
+        return effectSearchResult.Value.Get("level")
+    end
+end
+
+function casterLevelEffect.CreateVariableStoreForMerging(argument)
+    local incomingEffect = argument.Get("incomingEffect")
+    local existentEffect = argument.Get("existentEffect")
+    local variableStore = {}
+
+    local level = incomingEffect.Get("level") + existentEffect.Get("level")
+    local caster = incomingEffect.Get("caster")
+    
+    variableStore["level"] = level
+    variableStore["caster"] = caster
+
+    return variableStore
+end
+
+return casterLevelEffect

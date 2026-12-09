@@ -1,0 +1,132 @@
+local characterUtility          = require("CharacterUtility")
+local characterFilter           = require("CharacterFilter")
+local eventUtility              = require("Event.EventUtility")
+local eventConstant             = require("Event/EventConstant")
+local utility                   = require("Utility")
+local common                    = require("Suit/common")
+local constant                  = require("Constant")
+local totalSufferedDamageEffect = require("PersistentEffect/TotalSufferedDamageEffect")
+local persistentStatus          = require("PersistentStatus.PersistentStatus")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 2
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetSkill2ExtraDamageRate(argument)
+    local self                    = argument.Get("this")
+    local maxHealthPercentPerUnit = argument.Get("skill2/hurt/maxHealthPercentPerUnit", true)
+    local unitPerDamageRate       = argument.Get("skill2/hurt/unitPerDamageRate", true)
+    local maxRatio                = argument.Get("skill2/hurt/maxRatio", true)
+
+    local maxHealth = decimal.convert(self.Health.MaxHealth)
+    local totalSufferedDamage = totalSufferedDamageEffect.GetTotalSufferedDamage(self)
+
+    local maxHealthUnit = decimal.floor( maxHealth * maxHealthPercentPerUnit )
+    local ratio = decimal.floor( totalSufferedDamage / maxHealthUnit ) * unitPerDamageRate
+    local clampRatio = utility.Clamp(ratio, ratio, maxRatio)
+
+    return clampRatio
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 3
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetSkill3SkillStateCurrentHealth(argument)
+    local self       = argument.Get("this")
+    local currentBloodPercent = decimal.convert(self.Health.CurrentHealth) / self.Health.MaxHealth
+
+    return currentBloodPercent
+end
+
+function suit.GetSkill3AbsorptionCondition(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+    local isSkill3   = eventUtility.IsSkill3Name(argument)
+    local currentBloodPercent = argument.Get("currentBloodPercent")
+    local triggerAbsorptionPercent = argument.Get("absorption/triggerAbsorptionPercent", true)
+
+    return caster == self and
+        (not self.Health.IsDead) and
+        isSkill3 and
+        currentBloodPercent < triggerAbsorptionPercent
+end
+
+function suit.GetSkill3DamageAbsorptionValue(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local totalDamage = eventUtility.GetTotalDamageOfSkill(skillEvent)
+
+    return totalDamage
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetPassiveCondition(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        false)
+
+    local isSelfHurtReceivedOverApplied = utility.Any(
+        characterHealthEventTuples,
+        -- tuple: (Character: CharacterUnit, Ev: HealthEvent)
+        function (tuple)
+            local bloodChangeReceived = utility.First(
+                tuple.Ev.Get("healthChangeReceivedVaraibles"),
+                function(healthChangeReceived)
+                    return healthChangeReceived.Get("item1") == HealthEventTarget.Blood
+                end
+            )
+            local bloodChangeApplied = utility.First(
+                tuple.Ev.Get("healthChangeAppliedVaraibles"),
+                function(healthChangeApplied)
+                    return healthChangeApplied.Get("item1") == HealthEventTarget.Blood
+                end
+            )
+            if bloodChangeReceived == nil or bloodChangeApplied == nil then
+                return false
+            end
+
+            return tuple.Character == self and
+                tuple.Ev.Get("healthEffectType").IsHurt() and
+                bloodChangeReceived.Value.Get("item2") > bloodChangeApplied.Value.Get("item2")
+        end
+    )
+
+    return (not self.Health.IsDead) and
+        isSelfHurtReceivedOverApplied
+end
+
+function suit.GetPassiveHalfHealthValue(argument)
+    local self        = argument.Get("this")
+    local skillEvent  = argument.Get("skillEvent")
+    local targetRatio = argument.Get("passive/heal/maxHealthRatio", true)
+
+    local currentHealth = decimal.convert(self.Health.CurrentHealth)
+    local healthTarget = self.Health.MaxHealth * targetRatio
+
+    if currentHealth > healthTarget then
+        return constant.decimalZero
+    end
+
+    return healthTarget - currentHealth
+end
+
+return suit

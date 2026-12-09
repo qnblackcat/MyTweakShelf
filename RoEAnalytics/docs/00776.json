@@ -1,0 +1,51 @@
+local constant = require("Constant")
+local utility = require("Utility")
+
+local stageCharacterFilter = {}
+
+function stageCharacterFilter.GetPlayerCharacters(argument)
+    return
+        utility.Where(
+            argument.Get("characters"),
+            function (character)
+                return character.PlayerFaction.FactionId == constant.Faction.Player
+            end);
+end
+
+function stageCharacterFilter.GetEnemyCharacters(argument)
+    return
+        utility.Where(
+            argument.Get("characters"),
+            function (character)
+                return character.PlayerFaction.FactionId == constant.Faction.Enemy
+            end);
+end
+
+function stageCharacterFilter.GetAlivePlayerCharacters(argument)
+    return
+        utility.Where(
+            argument.Get("characters"),
+            function (character)
+                return (not character.Health.IsDead) and character.PlayerFaction.FactionId == constant.Faction.Player
+            end);
+end
+
+function stageCharacterFilter.GetAliveEnemyCharacters(argument)
+    return
+        utility.Where(
+            argument.Get("characters"),
+            function (character)
+                return (not character.Health.IsDead) and character.PlayerFaction.FactionId == constant.Faction.Enemy
+            end);
+end
+
+function stageCharacterFilter.GetRandomAliveEnemyCharacter(argument)
+    local aliveEnemies = stageCharacterFilter.GetAliveEnemyCharacters(argument)
+    if aliveEnemies == nil or #aliveEnemies == 0 then
+        return {}
+    end
+
+    return { aliveEnemies[math.random(#aliveEnemies)] }
+end
+
+return stageCharacterFilter

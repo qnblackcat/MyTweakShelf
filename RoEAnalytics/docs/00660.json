@@ -1,0 +1,88 @@
+local common = require("AIModule.common")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local utility = require("Utility")
+local ai =
+{
+}
+
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+local function _HasSuspectMaxLevelCondition(characterWrapper)
+    local status = common.getStatus(characterWrapper, persistentStatus.Name.Suspect)
+    return common.isStatusReachMaxLevel(status)
+end
+
+local function _AllEnemyHasSuspectMaxLevelCondition(targets)
+    return utility.All(targets, _HasSuspectMaxLevelCondition)
+end
+
+local function _AnyEnemyHasSuspectCondition(battleStatus)
+    local enemyWrapper = common.getAliveEnemies(battleStatus, battleStatus.Self)
+    local suspectCondition = function (characterWrapper)
+        local status = common.getStatus(characterWrapper, persistentStatus.Name.Suspect)
+        return status ~= nil
+    end
+
+    return utility.Any(enemyWrapper, suspectCondition)
+end
+
+local function _GetSortedCharactersWithLeastLevel(characters, statusName)
+    -- return bool value to indicate if characterA is less than characterB (in sorting order)
+    local function SortWithLeastStatusLevelComparison(characterA, characterB)
+        local function GetTargetStatusLevel(character)
+            local targetStatus = common.getStatus(character, statusName)
+            if targetStatus == nil then
+                return 0
+            end
+            return common.getStatusLevel(targetStatus)
+        end
+
+        local levelA = GetTargetStatusLevel(characterA)
+        local levelB = GetTargetStatusLevel(characterB)
+
+        return levelA < levelB
+    end
+
+    return table.sort(characters, SortWithLeastStatusLevelComparison)
+end
+
+local function _GetCharacterWithLeastLevelStatus(characterWrappers, expectedCount, statusName)
+    local shuffledCharacters = utility.Shuffle(characterWrappers)
+    local sortedCharacters   = _GetSortedCharactersWithLeastLevel(shuffledCharacters , statusName)
+
+    return utility.Subarray(sortedCharacters, 1, expectedCount)
+end
+
+
+function ai.QueryCommand(info, table, param)
+    -- If any enemy has suspect, prefer use UltraSkill
+    if _AnyEnemyHasSuspectCondition(info) then
+        if info.Self.Skills[4].IsActive then
+            return 3, {}
+        elseif info.Self.Skills[3].IsActive then
+            return 2, {}
+        end
+    end
+
+    if info.Selected ~= nil then
+        if (not _HasSuspectMaxLevelCondition(info.Selected) and info.Self.Skills[2].IsActive and common.containsElement(info.Self.Skills[2].potentialTargets, info.Selected)) then
+            return 1, { info.Selected }
+        elseif (common.containsElement(info.Self.Skills[1].potentialTargets, info.Selected)) then
+            return 0, { info.Selected }
+        end
+    end
+
+    if not _AllEnemyHasSuspectMaxLevelCondition(info.Self.Skills[2].potentialTargets) and info.Self.Skills[2].IsActive then
+        return 1, _GetCharacterWithLeastLevelStatus(info.Self.Skills[2].potentialTargets, 1 , persistentStatus.Name.Suspect)
+    end
+
+    return 0, common.tryToChooseSelectedTarget(info.Self.Skills[1], info.Selected)
+end
+
+return ai

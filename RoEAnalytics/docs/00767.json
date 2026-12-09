@@ -1,0 +1,113 @@
+local constant                  = require("Constant")
+local eventUtility              = require("Event.EventUtility")
+local persistentStatus          = require("PersistentStatus/PersistentStatus")
+local effect                    = require("PersistentEffect.PersistentEffect")
+local lifedata                  = require("PersistentLifeData.PersistentLifeData")
+local vulnerable                = require("PersistentStatus/Vulnerable")
+local utility                   = require("Utility")
+local characterUtility          = require("CharacterUtility")
+
+require("ActionOperation/Skill")
+local skillTargets = require("ActionOperation/SkillTargets")
+local action = require("ActionOperation/Action")
+
+local brutalStrike = {}
+
+function brutalStrike.GetAliveTargets(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isAttackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+
+    return utility.Where(
+    isAttackedCharacters,
+    function (target)
+        return
+            not target.Health.IsDead and characterUtility.IsEnemy(target, self)
+        end)
+end
+
+function brutalStrike.HasSelfAttacked(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+    local targets = argument.Get("targets")-- from brutalStrike.GetAliveTargets => all attacked alive enemies
+
+    return
+        (not self.Health.IsDead) and
+        caster == self and
+        #targets > 0
+end
+
+function brutalStrike.AddExtraDamageReductionRateCondition(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local addedVulnerableCharacters = eventUtility.GetCharactersAddSpecificStatusBySkill(skillEvent,  persistentStatus.Name.Vulnerable)
+
+    return
+        utility.Any(
+            addedVulnerableCharacters,
+            function (target)
+                local vulnerableStatus = persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Vulnerable)
+                return target == self and vulnerable.IsReachMaxLevel(vulnerableStatus)
+            end
+        )
+end
+
+local function addVulnerable(argument)
+    local self = nil
+    local targets = nil
+    local statusFunc = nil
+    if(argument ~= nil) then
+        self = argument.Get("this")
+
+        targets = skillTargets.Target.execute(argument)
+        local level = decimal.toInt(argument.Get("brutalStrike_addVulnerable_level", true))
+        local rounds = decimal.toInt(argument.Get("brutalStrike_addVulnerable_rounds", true))
+
+        statusFunc = function (target)
+            return persistentStatus.Vulnerable(level, rounds, target, argument)
+        end
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("vulnerable", function () return AddPersistentStatusActionForStatusFunc(self, targets, statusFunc, true, constant.decimalZero) end)
+    })
+    return actions
+end
+
+local function addDamageReductionRateToVulnerable(argument)
+    local self = nil
+    local targets = nil
+    local statusFunc = nil
+
+    if argument~= nil then
+        self = argument.Get("this")
+        targets = {self}
+        local rate = argument.Get("brutalStrike_addDamageReductionRate_rate")
+
+        statusFunc = function (target)
+                local vulnerableStatus = persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Vulnerable)
+
+                return persistentStatus.Passive(
+                    {
+                        effect.AttributeEffect(constant.AttributeType.DamageReductionRate, rate)
+                    },
+                    {
+                        lifedata.StatusLockingLifeData(vulnerableStatus)
+                    }
+                )
+            end
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("addDamageReductionRate", function () return AddPersistentStatusActionForStatusFunc(self, targets, statusFunc, true, constant.decimalZero) end)
+    })
+    return actions
+end
+
+brutalStrike.AddVulnerable = NewSkill(addVulnerable,{}, {}, {})
+brutalStrike.AddDamageReductionRateToVulnerable = NewSkill(addDamageReductionRateToVulnerable,{}, {}, {})
+
+return brutalStrike

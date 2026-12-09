@@ -1,0 +1,39 @@
+local constant = require("Constant")
+local characterUtility = require("CharacterUtility")
+local characterFilter = require("CharacterFilter")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skills
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetEnemyAloneCondition(argument)
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    return #aliveEnemies == 1
+end
+
+--[[
+-------------------------------------------------------------------------------
+    passive extra DamageRate from characters count diff
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetCharactersCountDamageRate(argument, localVariables)
+    local self = argument.Get("this")
+    local isSkill2Evolved = self.Get("isSkill2Evolved")
+    local damageRate = localVariables.Get("damageRate", true)
+    local baseDamageRate = isSkill2Evolved and localVariables.Get("baseDamageRate", true) or constant.decimalZero
+
+    local allyTeamCount = #(characterFilter.AliveAllies(argument))
+    local enemyTeamCount = #(characterFilter.AliveEnemies(argument))
+
+    return 
+        allyTeamCount >= enemyTeamCount and 
+            baseDamageRate + damageRate * (allyTeamCount - enemyTeamCount) or 
+        constant.decimalZero
+end
+
+return suit

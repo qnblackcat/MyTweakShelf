@@ -1,0 +1,34 @@
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = {}
+
+function suit.GetHasReflectionCondition(argument)
+    local self = argument.Get("this")
+
+    local hasReflectionFunction = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Reflection)
+    local hasReflection = hasReflectionFunction(self)
+
+    return hasReflection
+end
+
+function suit.GetPassiveCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    -- from gamedata
+    local isEvolved = argument.Get("passive/reflection/isEnvolved")
+
+    -- from skillReactor preSkillState
+    local hasReflectionBeforeSkill = argument.Get("hasReflectionBeforeSkill")
+
+    local isSelfAttackedBySkill = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, true, true)
+
+    return
+        (not self.Health.IsDead) and
+        isEvolved and
+        (not hasReflectionBeforeSkill) and
+        isSelfAttackedBySkill
+end
+
+return suit

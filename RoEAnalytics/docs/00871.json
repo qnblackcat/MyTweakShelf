@@ -1,0 +1,88 @@
+local eventUtility     = require("Event.EventUtility")
+local characterUtility = require("CharacterUtility")
+local constant         = require("Constant")
+local common           = require("Suit/common")
+local utility          = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local charge           = require("PersistentStatus/Charge")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 3
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetHurtRateByChargeLevel(argument)
+    local self         = argument.Get("this")
+    local originRate   = argument.Get("rate", true)
+    local extraRate = argument.Get("chargeMaxLevelExtraRate", true)
+    local chargeStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Charge)
+
+    if (chargeStatus ~= nil and
+        charge.IsReachMaxLevel(chargeStatus)) then
+        return originRate + extraRate
+    else
+        return originRate
+    end
+end
+
+function suit.GetConsumeChargeConditionByChargeLevel(argument)
+    local self         = argument.Get("this")
+    local chargeStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Charge)
+
+    if (chargeStatus ~= nil and
+        charge.IsReachMaxLevel(chargeStatus)) then
+        return constant.decimalOne
+    else
+        return constant.decimalZero
+    end
+end
+
+function suit.IsSkill3SuccessRemoveBuff(argument)
+    local self                        = argument.Get("this")
+    local caster                      = argument.Get("caster")
+    local skillEvent                  = argument.Get("skillEvent")   
+    local isSkill3                    = eventUtility.IsSkill3Name(argument)
+
+    local persistentStatusClassifier  = argument.Get("persistentStatusClassifier")
+
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)    
+    local isAnyEnemyBuffRemoved = utility.Any(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                characterUtility.IsEnemy(self, tuple.Character) and
+                persistentStatusClassifier.GetStatusTypeById(tuple.Ev.Get("status").Id) == PersistentStatusType.Buff and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove and
+                tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand
+        end
+    )
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isAnyEnemyBuffRemoved and
+        isSkill3
+end
+
+function suit.GetDamageRateByChargeLevel(argument, localVariables)
+    local self = argument.Get("this")
+    local chargeStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Charge)
+
+    if (chargeStatus ~= nil) then
+        local chargeLevel = charge.GetLevel(chargeStatus)
+        local extraDamageRate = localVariables.Get("extraDamageRate", true)
+        if chargeLevel > 1 then
+            local extraDamageRatePerLevel = localVariables.Get("extraDamageRatePerLevel", true)
+            return extraDamageRate + (chargeLevel - 1) * extraDamageRatePerLevel
+        else
+            return extraDamageRate
+        end
+    else
+        return constant.decimalZero
+    end
+end
+
+return suit

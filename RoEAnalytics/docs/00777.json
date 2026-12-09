@@ -1,0 +1,586 @@
+require("ActionOperation.Skill")
+require("Command")
+local utility = require("Utility")
+local skillTargets = require("ActionOperation.SkillTargets")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local effect = require("PersistentEffect.PersistentEffect")
+local constant = require("Constant")
+local stageSkill = Table.Create()
+
+-- ActionCommand For StageSkill
+local function AddPersistentStatusActionCommand(target, status)
+    local commandHit = NewStageHit()
+    local command = AddPersistentStatusCommand(status)
+    return NewActionCommandWithoutExtensiveAttributes(commandHit, command, target)
+end
+
+
+-- Add PersistentStatus Action For StageSkill
+local function AddPersistentStatusAction(targets, status)
+    return
+        Enumerable.FromList(targets)
+        :Select([[ target, status, AddStatusCommandFunc => AddStatusCommandFunc(target, status)]],
+            status,
+            AddPersistentStatusActionCommand)
+        :ToList()
+end
+-- Add PersistentStatusFrom Action For StageSkill
+local function AddPersistentStatusActionForStatusFunc(targets, statusFunc)
+    return
+        Enumerable.FromList(targets)
+        :Select([[ target, statusFunc, AddStatusCommandFunc =>
+            local status = statusFunc(target);
+            return AddStatusCommandFunc(target, status)]],
+            statusFunc,
+            AddPersistentStatusActionCommand)
+        :ToList()
+end
+
+
+-- StageSkill Function
+local function addDefenseDown(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local rounds = 3
+    local statusFunc = function (target)
+        return persistentStatus.StrongDefenseDown(rounds, argument, target)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("defenseDown", function () return AddPersistentStatusActionForStatusFunc(targets, statusFunc) end)
+    })
+    return actions
+end
+
+local function addDamageRate(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.DamageRate, utility.Decimal(0.3))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addDamageRate", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+local function addBossFightBuff(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local rate = argument.Get("stageVariables/passiveDamageRate");
+    local e = effect.AttributeEffect(constant.AttributeType.DamageRate, rate)
+    local status = persistentStatus.Passive({e})
+
+    local actions = Table.Create(
+    {
+        NewAction("defenseDown", function () return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+local function addAttack(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.AttackRate, utility.Decimal(0.3))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("AtkUp", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+local function addAttack25(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.AttackRate, utility.Decimal(0.25))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("AtkUp", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+local function addExtraSpeedRate(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.ExtraSpeedRate, utility.Decimal(0.1))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addAspd", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 造成傷害提升20%
+local function addDamageRate20up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.DamageRate, utility.Decimal(0.2))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addDamageRate", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 造成傷害提升25%
+local function addDamageRate25up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.DamageRate, utility.Decimal(0.25))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addDamageRate", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 效果抗性額外增加30%
+local function addER30up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.ExtraEffectResistanceRate, utility.Decimal(0.3))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addER30up", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 行動速度獲得15%加成
+local function addExtraSpeedRate15up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.ExtraSpeedRate, utility.Decimal(0.15))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addExtraSpeedRate", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 速度值獲得10%加成
+local function addExtraRatioSpeed10up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.ExtraRatioSpeed, utility.Decimal(0.1))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addExtraRatioSpeed", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 閃避率獲得15%加成
+local function addAvdRate15up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.AvdRate, utility.Decimal(0.15))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addAvdRate", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 造成傷害隨血量下降提升
+local function addDamageRateByHealth(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local statusFunc = function (target)
+        local e =
+        {
+            effect.LossHealthAttributeEffect(constant.AttributeType.DamageRate, target, utility.Decimal(0.01), utility.Decimal(1))
+        }
+
+        return persistentStatus.Passive(e)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("addDamageRate", function ()
+                return AddPersistentStatusActionForStatusFunc(targets, statusFunc) end)
+    })
+    return actions
+end
+
+-- add Gacha status
+local function addGachaStatus(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e1 =
+        effect.ExtraMaxHealthEffect(
+            effect.ExtraMaxHealthEffectTargetType.HealthRate,
+            utility.Decimal(0.5),
+            true)
+    local e2 = effect.AttributeEffect(constant.AttributeType.AttackRate, utility.Decimal(0.5))
+    local e3 = effect.AttributeEffect(constant.AttributeType.DefenseRate, utility.Decimal(0.5))
+    local e4 = effect.AttributeEffect(constant.AttributeType.ExtraEffectHitRate, utility.Decimal(0.2))
+    local e5 = effect.AttributeEffect(constant.AttributeType.ExtraEffectResistanceRate, utility.Decimal(0.2))
+    local status = persistentStatus.Passive({e1, e2, e3, e4, e5})
+    local actions = Table.Create(
+    {
+        NewAction("addMultipleStatus", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- TowerEnemy (hp350% dmg0.9)
+local function addTowerEnemyStatus(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e1 =
+        effect.ExtraMaxHealthEffect(
+            effect.ExtraMaxHealthEffectTargetType.HealthRate,
+            utility.Decimal(2.5),
+            true)
+    local e2 = effect.AttributeEffect(constant.AttributeType.DamageRate, utility.Decimal(-0.1))
+    local status = persistentStatus.Passive({e1, e2})
+    local actions = Table.Create(
+    {
+        NewAction("addMultipleStatus", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- Tower9F Enemy (hp490% dmg0.7)
+local function add9FEnemyStatus(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e1 =
+        effect.ExtraMaxHealthEffect(
+            effect.ExtraMaxHealthEffectTargetType.HealthRate,
+            utility.Decimal(3.9),
+            true)
+    local e2 = effect.AttributeEffect(constant.AttributeType.DamageRate, utility.Decimal(-0.3))
+    local status = persistentStatus.Passive({e1, e2})
+    local actions = Table.Create(
+    {
+        NewAction("addMultipleStatus", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- Tower10F Enemy (hp1020% dmg0.7)
+local function add10FEnemyStatus(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e1 =
+        effect.ExtraMaxHealthEffect(
+            effect.ExtraMaxHealthEffectTargetType.HealthRate,
+            utility.Decimal(9.2),
+            true)
+    local e2 = effect.AttributeEffect(constant.AttributeType.DamageRate, utility.Decimal(-0.3))
+    local status = persistentStatus.Passive({e1, e2})
+    local actions = Table.Create(
+    {
+        NewAction("addMultipleStatus", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- Tower10F2 Enemy (hp1350% dmg0.7)
+local function add10F2EnemyStatus(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e1 =
+        effect.ExtraMaxHealthEffect(
+            effect.ExtraMaxHealthEffectTargetType.HealthRate,
+            utility.Decimal(12.5),
+            true)
+    local e2 = effect.AttributeEffect(constant.AttributeType.DamageRate, utility.Decimal(-0.3))
+    local status = persistentStatus.Passive({e1, e2})
+    local actions = Table.Create(
+    {
+        NewAction("addMultipleStatus", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- Hp135%
+local function addHp135Status(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e1 =
+        effect.ExtraMaxHealthEffect(
+            effect.ExtraMaxHealthEffectTargetType.HealthRate,
+            utility.Decimal(1.35),
+            true)
+    local e2 = effect.AttributeEffect(constant.AttributeType.DamageRate, utility.Decimal(0))
+    local status = persistentStatus.Passive({e1, e2})
+    local actions = Table.Create(
+    {
+        NewAction("addMultipleStatus", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- Hp100% up
+local function addAddHPR_100up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e1 =
+        effect.ExtraMaxHealthEffect(
+            effect.ExtraMaxHealthEffectTargetType.HealthRate,
+            utility.Decimal(1),
+            true)
+    local status = persistentStatus.Passive({e1})
+    local actions = Table.Create(
+    {
+        NewAction("addMultipleStatus", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 開場施放堅強
+local function addPretendStrong(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local rounds = 99
+    local statusFunc = function (target)
+        return persistentStatus.PretendStrong(rounds, argument, target)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("pretendStrong", function () return AddPersistentStatusActionForStatusFunc(targets, statusFunc) end)
+    })
+    return actions
+end
+
+-- 開場施放毀滅
+local function addDestroy(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local rounds = 20
+    local statusFunc = function (target)
+        return persistentStatus.Destroy(rounds, argument, target)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("destroy", function () return AddPersistentStatusActionForStatusFunc(targets, statusFunc) end)
+    })
+    return actions
+end
+
+-- 爆擊傷害額外增加100%
+local function addExtraCriticalHitDamage_100up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.ExtraCriticalHitDamage, utility.Decimal(1))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addExtraCriticalHitDamage_100up", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+
+-- 爆擊率額外增加20%
+local function addExtraCriticalHitRate_20up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.CriticalHitRate, utility.Decimal(0.2))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addExtraCriticalHitRate_20up", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 爆擊率額外增加25%
+local function addExtraCriticalHitRate_25up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.CriticalHitRate, utility.Decimal(0.25))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addExtraCriticalHitRate_25up", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 爆擊率額外增加50%
+local function addExtraCriticalHitRate_50up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.CriticalHitRate, utility.Decimal(0.5))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addExtraCriticalHitRate_50up", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 效果命中提升25%
+local function addExtraEffectHitRate_25up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.ExtraEffectHitRate, utility.Decimal(0.25))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addExtraEffectHitRate_25up", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- 減傷提升25%
+local function addDamageReductionRate_25up(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.AttributeEffect(constant.AttributeType.DamageReductionRate, utility.Decimal(0.25))
+    local status = persistentStatus.Passive({e})
+    local actions = Table.Create(
+    {
+        NewAction("addDamageReductionRate_25up", function ()
+                return AddPersistentStatusAction(targets, status) end)
+    })
+    return actions
+end
+
+-- Amplify Bleeding Damage to 200%
+local function addBleedingAmplifyEffect(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.CreateBleedingAmplifyEffect(utility.Decimal(1))
+    local status = persistentStatus.Passive({e})
+
+    local actions = Table.Create(
+    {
+        NewAction("addBleedingAmplifyEffect", function ()
+                return AddPersistentStatusAction(targets, status) end),
+    })
+    return actions
+end
+
+-- Amplify FrostBite Damage to 250%
+local function addFrostbiteAmplifyEffect(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.CreateFrostbiteAmplifyEffect(utility.Decimal(1.5))
+    local status = persistentStatus.Passive({e})
+
+    local actions = Table.Create(
+    {
+        NewAction("addfrostbiteAmplifyEffect", function ()
+                return AddPersistentStatusAction(targets, status) end),
+    })
+    return actions
+end
+local function addBurnAmplifyEffect(argument)
+    local targets = skillTargets.Target.execute(argument)
+
+    local e = effect.CreateBurnAmplifyEffect(utility.Decimal(1.5))
+    local status = persistentStatus.Passive({e})
+
+    local actions = Table.Create(
+    {
+        NewAction("addBurnAmplifyEffect", function ()
+                return AddPersistentStatusAction(targets, status) end),
+    })
+    return actions
+end
+
+-- Smoke test for LuaSkillReactorEffect: attaches a Passive status whose
+-- reactor is implemented purely in Lua (PersistentStatus/Reflection_v2.Reactor).
+local function addTestSkillReactorEffect(argument)
+    local targets = skillTargets.Target.execute(argument)
+    local reflection_v2 = require("PersistentStatus/Reflection_v2")
+
+    local statusFunc = function(target)
+        local reactorArgument = effect.CreateReactorArgument(argument, target, reflection_v2.Reactor)
+
+        local e =
+            effect.CreateSkillReactorEffect(
+                0,
+                "PersistentStatus/Reflection_v2",
+                "Reactor",
+                true,
+                reactorArgument)
+
+        return persistentStatus.Passive({e})
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("addStatus", function ()
+                return AddPersistentStatusActionForStatusFunc(targets, statusFunc) end),
+    })
+    return actions
+end
+
+-- StageSkill List
+stageSkill["Test"] = NewSkill(addTestSkillReactorEffect)
+stageSkill["Test2"] = NewSkill(addFrostbiteAmplifyEffect)
+stageSkill["NeonTest"] = NewSkill(addExtraCriticalHitRate_50up)
+stageSkill["AddBossFightBuff"] = NewSkill(addBossFightBuff)
+stageSkill["AddAttack"] = NewSkill(addAttack)
+stageSkill["AddAttack25"] = NewSkill(addAttack25)
+stageSkill["AddExtraSpeedRate"] = NewSkill(addExtraSpeedRate)
+stageSkill["AddDamageRate"] = NewSkill(addDamageRate)
+stageSkill["AddGachaStatus"] = NewSkill(addGachaStatus)
+stageSkill["Add9FEnemyStatus"] = NewSkill(add9FEnemyStatus)
+stageSkill["Add10FEnemyStatus"] = NewSkill(add10FEnemyStatus)
+stageSkill["Add10F2EnemyStatus"] = NewSkill(add10F2EnemyStatus)
+stageSkill["AddTowerEnemyStatus"] = NewSkill(addTowerEnemyStatus)
+stageSkill["AddDamageRate20up"] = NewSkill(addDamageRate20up)
+stageSkill["AddDamageRate25up"] = NewSkill(addDamageRate25up)
+stageSkill["AddExtraSpeedRate15up"] = NewSkill(addExtraSpeedRate15up)
+stageSkill["AddExtraRatioSpeed10up"] = NewSkill(addExtraRatioSpeed10up)
+stageSkill["AddDamageRateByHealth"] = NewSkill(addDamageRateByHealth)
+stageSkill["AddPretendStrong"] = NewSkill(addPretendStrong)
+stageSkill["AddExtraCriticalHitDamage_100up"] = NewSkill(addExtraCriticalHitDamage_100up)
+stageSkill["AddExtraCriticalHitRate_20up"] = NewSkill(addExtraCriticalHitRate_20up)
+stageSkill["AddExtraCriticalHitRate_25up"] = NewSkill(addExtraCriticalHitRate_25up)
+stageSkill["AddBleedingAmplifyEffect"] = NewSkill(addBleedingAmplifyEffect)
+stageSkill["AddFrostbiteAmplifyEffect"] = NewSkill(addFrostbiteAmplifyEffect)
+stageSkill["AddBurnAmplifyEffect"] = NewSkill(addBurnAmplifyEffect)
+stageSkill["AddDestroy"] = NewSkill(addDestroy)
+stageSkill["AddExtraEffectHitRate_25up"] = NewSkill(addExtraEffectHitRate_25up)
+stageSkill["AddDamageReductionRate_25up"] = NewSkill(addDamageReductionRate_25up)
+stageSkill["AddAvdRate15up"] = NewSkill(addAvdRate15up)
+stageSkill["AddER30up"] = NewSkill(addER30up)
+stageSkill["AddHp135Status"] = NewSkill(addHp135Status)
+stageSkill["AddAddHPR_100up"] = NewSkill(addAddHPR_100up)
+
+
+
+return stageSkill

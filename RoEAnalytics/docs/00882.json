@@ -1,0 +1,31 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter  = require("CharacterFilter")
+
+local suit = {}
+
+function suit.GetSkill2Rate(argument)
+    local self                  = argument.Get("this") 
+    local originRate            = argument.Get("rate", true)
+    local extraRate             = argument.Get("extraRate", true)
+    local hasStrongAttackUpFunc = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.StrongAttackUp)
+
+    if hasStrongAttackUpFunc(self) then
+        return originRate + extraRate
+    else
+        return originRate
+    end
+end
+
+function suit.GetSkill3Rounds(argument)
+    local aliveAlliesNum           = #characterFilter.AliveAllies(argument)
+    local originRounds             = argument.Get("rounds", true)
+    local extraRoundPerAliveAllies = argument.Get("extraRoundPerAliveAllies", true)
+
+    if aliveAlliesNum > 1 then
+        return originRounds + (aliveAlliesNum - 1) * extraRoundPerAliveAllies
+    else
+        return originRounds
+    end
+end
+
+return suit

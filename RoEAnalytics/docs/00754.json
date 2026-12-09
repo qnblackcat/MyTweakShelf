@@ -1,0 +1,26 @@
+local eventConstant = require("Event/EventConstant")
+local eventUtility  = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+
+local tinnitus = {}
+
+-- It should only be used in Thorns prefab
+function tinnitus.IsTinnitusLevelReachMaxCondition(argument)   
+    -- self == tinnitus owner 
+    -- caster == tinnitus caster
+    local self   = argument.Get("this")
+    local caster = argument.Get("tinnitusCaster")
+    local tinnitusStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Tinnitus)
+
+    local skillEvent = argument.Get("skillEvent")
+    local isAddTinnitus = eventUtility.IsCharacterAddSpecificStatusBySkill(skillEvent, self, persistentStatus.Name.Tinnitus, false)
+
+    return
+        (not self.Health.IsDead) and
+        (not caster.Health.IsDead) and
+        (tinnitusStatus ~= nil) and
+        isAddTinnitus and
+        tinnitusStatus.Effects[1].Get("level") == tinnitusStatus.Effects[1].Get("maxLevel")
+end
+
+return tinnitus

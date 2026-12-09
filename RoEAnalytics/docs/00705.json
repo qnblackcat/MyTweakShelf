@@ -1,0 +1,59 @@
+local characterFilter  = require("CharacterFilter")
+local characterUtility  = require("CharacterUtility")
+local eventUtility     = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+local constant         = require("Constant")
+
+local buffResonance = {}
+
+function buffResonance.IsAnyAllyAddOrRemoveBuff(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")    
+    local addBuffCharacters = eventUtility.GetCharactersAddStatusTypeBySkill(skillEvent, persistentStatusClassifier, PersistentStatusType.Buff)
+    local removeBuffCharacters = eventUtility.GetCharactersRemoveStatusTypeBySkill(skillEvent, persistentStatusClassifier, PersistentStatusType.Buff)
+
+    local hasAllyAddBuff = utility.Any(
+        addBuffCharacters,
+        function (character)
+            return characterUtility.IsAlly(self, character)
+        end)
+    local hasAllyRemoveBuff = utility.Any(
+        removeBuffCharacters,
+        function (character)
+            return characterUtility.IsAlly(self, character)
+        end)
+    
+    return hasAllyAddBuff or hasAllyRemoveBuff
+end
+
+function buffResonance.GetDamageRateByAllyBuffsCount(argument)
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")    
+    local provider = argument.Get("persistentStatusArgumentProvider")
+    local statusVariableStoreInfo = provider.GetPersistentStatusVariableStoreInfo(persistentStatus.Name.BuffResonance)
+    local damageRatePerBuff = statusVariableStoreInfo.Get("damageRate/deltaValue", true)
+    local maxDamageRate = statusVariableStoreInfo.Get("damageRate/maxValue", true)
+
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local allyBuffsCount = utility.Sum(
+        aliveAllies,
+        function (ally)
+            local buffs = utility.Where(
+                ally.PersistentStatusInfoManager.AllStatusCollection,
+                function (status)
+                    return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Buff
+                end)
+            return #buffs
+        end)
+
+    local damageRate = utility.Clamp(
+        allyBuffsCount * damageRatePerBuff,
+        constant.decimalZero,
+        maxDamageRate
+    )
+
+    return damageRate
+end
+
+return buffResonance

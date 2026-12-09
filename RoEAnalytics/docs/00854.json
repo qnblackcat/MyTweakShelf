@@ -1,0 +1,68 @@
+require("ActionOperation/Skill")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local action = require("ActionOperation/Action")
+local constant = require("Constant")
+local skillTargets = require("ActionOperation/SkillTargets")
+local characterFilter = require("CharacterFilter")
+local utility = require("Utility")
+local eventUtility = require("Event.EventUtility")
+local characterUtility = require("CharacterUtility")
+
+local suit = Table.Create()
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+
+function suit.IsSelfRoundEndWithoutPassive(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+
+    local isRoundEnd = eventUtility.IsRoundEndSkill(argument)
+    local selfHasPassiveStatus =
+        utility.Any(
+            self.PersistentStatusInfoManager.AllStatusCollection,
+            function (status)
+                return status.Id ==  persistentStatus.Name.PassiveLynn8
+            end)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundEnd and
+        (not selfHasPassiveStatus)
+end
+
+--[[
+    Used at PersistentStatus CustomLifeData Logic
+    return true while lifedata still remain, return false when status finished
+--]]
+function suit.IsNotTrigged(argument)
+    local status  = argument.Get("status")
+    local skillReactorEffect = status.Effects[1]
+    local skillReactorArgument = skillReactorEffect.Get("skillReactor/argument")
+    local triggeredTimes = skillReactorArgument.Get("triggeredTimes", true)
+
+    return triggeredTimes == 0
+end
+
+function suit.IsAttackedByEnemyWithBuffLynn8(argument)
+    local self                       = argument.Get("this")
+    local skillEvent                 = argument.Get("skillEvent")
+    local caster                     = argument.Get("caster")
+
+    local isAttackedByEnemy = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, false, true)
+    local hasBuffLynn8 = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.BuffLynn8) ~= nil
+        
+
+    return
+        (not self.Health.IsDead) and
+        caster ~= self and
+        characterUtility.IsEnemy(self, caster) and
+        isAttackedByEnemy and
+        hasBuffLynn8
+end
+
+return suit

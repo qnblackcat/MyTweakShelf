@@ -1,0 +1,350 @@
+require("ActionOperation/Skill")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local action = require("ActionOperation/Action")
+local constant = require("Constant")
+local skillTargets = require("ActionOperation/SkillTargets")
+local characterFilter = require("CharacterFilter")
+local utility = require("Utility")
+
+local suit = Table.Create()
+
+local function isReachMaxLevel(target, statusId)
+    local status = persistentStatus.GetCharacterFirstStatus(target, statusId)
+    return status and status.Effects[1].Get("level") == status.Effects[1].Get("maxLevel")
+end
+
+local function drawRandomBuff(target, argument)
+    local redDragonStatus = persistentStatus.RedDragon(1, argument)
+    local greenDragonStatus = persistentStatus.GreenDragon(1, argument)
+    local whiteDragonStatus = persistentStatus.WhiteDragon(1, argument)
+
+    local statusTable = {}
+
+    if not isReachMaxLevel(target, persistentStatus.Name.RedDragon) then
+        table.insert(statusTable, redDragonStatus)
+    end
+    if not isReachMaxLevel(target, persistentStatus.Name.GreenDragon) then
+        table.insert(statusTable, greenDragonStatus)
+    end
+    if not isReachMaxLevel(target, persistentStatus.Name.WhiteDragon) then
+        table.insert(statusTable, whiteDragonStatus)
+    end
+
+    return utility.RandomPick(statusTable, 1)[1]
+end
+
+---draw a random dragon buff for target
+---@param actionName string
+---@param caster characterAgent
+---@param target characterAgent
+---@return function[]
+local function createRandomDragonBuffActionFunc(actionName, caster, target, probability)
+    return NewProbabilityAction(actionName, function (newArgument)
+        local status = drawRandomBuff(target, newArgument)
+        return probability, AddPersistentStatusAction(caster, {target}, status, false, constant.decimalZero)
+    end)
+end
+
+
+local skill1Argument = Table.Create(
+{
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/heal/rate",
+    "skill1/heal/constantPart",
+})
+local function skill1(argument)
+    local caster, targets
+    local mode
+    local hurtConstantPart, hurtRate, isCritical, hurtPointsFunc
+
+    local healPointsFunc
+    local healTargets
+    local healConstantPart, healRate
+
+    if argument ~= nil then
+        local self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.Target.execute(argument)
+
+        mode = argument.Get("gameMode")
+        hurtRate = argument.Get(skill1Argument[1], true)
+        hurtConstantPart = argument.Get(skill1Argument[2], true)
+        healRate = argument.Get(skill1Argument[3], true)
+        healConstantPart = argument.Get(skill1Argument[4], true)
+
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(hurtConstantPart, hurtRate, criticalHitDamageRate)
+
+        local isSkill1Evolved = self.Get("isSkill1Evolved", true)
+
+        healTargets = isSkill1Evolved and characterFilter.LeastHealthInjuredAllyOrRandom(argument) or {}
+        healPointsFunc = GetAttackHealPointsFunc(healConstantPart, healRate)
+
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+         end),
+         NewAction("heal", function (...)
+            return AddHealAction(caster, healTargets, healPointsFunc, false, constant.decimalZero, constant.decimalZero)
+         end)
+    })
+
+    return actions
+end
+
+local skill2Argument = Table.Create(
+{
+    "skill2/heal/rate",
+    "skill2/heal/constantPart",
+    "skill2/randomBuff/buffCount",
+    "skill2/randomBuff/probability"
+})
+
+local function skill2(argument)
+    local caster, targets, self
+    local mode
+    local healPointsFunc
+    local healConstantPart, healRate, probability
+    local buffCount = 1 -- Set for ActionName Check
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.Target.execute(argument)
+
+        mode = argument.Get("gameMode")
+        healRate = argument.Get(skill2Argument[1], true)
+        healConstantPart = argument.Get(skill2Argument[2], true)
+        buffCount = argument.Get(skill2Argument[3], true)
+        probability = argument.Get(skill2Argument[4], true)
+
+        healPointsFunc = GetAttackHealPointsFunc(healConstantPart, healRate)
+    end
+    local actions = Table.Create(
+    {
+        NewAction("heal", function (...)
+            return AddHealAction(caster, targets, healPointsFunc, false, constant.decimalZero, constant.decimalZero)
+         end),
+    })
+    for i = 1, buffCount do
+        table.insert(actions, createRandomDragonBuffActionFunc("randomBuff"..i, caster, self, probability))
+    end
+
+    return actions
+end
+
+local skill3Argument = Table.Create(
+{
+    "skill3/heal/rate",
+    "skill3/heal/constantPart",
+    "skill3/randomBuff/buffCount",
+    "skill3/randomBuff/probability"
+})
+
+
+
+local function skill3(argument)
+    local caster, targets, self
+    local mode
+    local healPointsFunc
+    local healConstantPart, healRate, probability
+    local buffCount = 3 -- Set for ActionName Check
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.AliveAllies.execute(argument)
+
+        mode = argument.Get("gameMode")
+        healRate = argument.Get(skill3Argument[1], true)
+        healConstantPart = argument.Get(skill3Argument[2], true)
+        buffCount = argument.Get(skill3Argument[3], true)
+        probability = argument.Get(skill3Argument[4], true)
+        healPointsFunc = GetAttackHealPointsFunc(healConstantPart, healRate)
+    end
+
+    local actions = Table.Create(
+    {
+         NewAction("heal", function (...)
+            return AddHealAction(caster, targets, healPointsFunc, false, constant.decimalZero, constant.decimalZero)
+         end),
+    })
+    for i = 1, buffCount do
+        table.insert(actions, createRandomDragonBuffActionFunc("randomBuff"..i, caster, self, probability))
+    end
+
+    return actions
+
+end
+
+
+
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+local skill3PassiveArgument = Table.Create(
+{
+    "skill3/passive_buff/changeBuff/rounds",
+    "skill3/passive_buff/heal/probability",
+    "skill3/passive_buff/heal/ratePerUnit",
+})
+
+local function passiveBuffSkill(argument)
+    local caster, targets, self, healTargets
+    local healProbability, healRatePerUnit
+
+    local isRedDragonMaxLevel
+    local isGreenDragonMaxLevel
+    local isWhiteDragonMaxLevel
+
+    local redStatusFunc
+    local greenStatusFunc
+    local whiteStatusFunc
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.AliveAllies.execute(argument)
+        healTargets = characterFilter.AliveAllies(argument)
+
+        local rounds = argument.Get(skill3PassiveArgument[1], true)
+        healProbability = argument.Get(skill3PassiveArgument[2], true)
+        healRatePerUnit = argument.Get(skill3PassiveArgument[3], true)
+
+        if self.Get("isSkill3Evolved", true) then
+            redStatusFunc = function (target)
+                return persistentStatus.StrongAttackUp(rounds, argument, target)
+            end
+            greenStatusFunc = function (target)
+                return persistentStatus.StrongDefenseUp(rounds, argument, target)
+            end
+            whiteStatusFunc = function (target)
+                return persistentStatus.Aphrodisiac(rounds, argument, target)
+            end
+        else
+            redStatusFunc = function (target)
+                return persistentStatus.AttackUp(rounds, argument, target)
+            end
+            greenStatusFunc = function (target)
+                return persistentStatus.DefenseUp(rounds, argument, target)
+            end
+            whiteStatusFunc = function (target)
+                return persistentStatus.HealRateUp(rounds, argument, target)
+            end
+        end
+        isRedDragonMaxLevel = isReachMaxLevel(self, persistentStatus.Name.RedDragon)
+        isGreenDragonMaxLevel = isReachMaxLevel(self, persistentStatus.Name.GreenDragon)
+        isWhiteDragonMaxLevel = isReachMaxLevel(self, persistentStatus.Name.WhiteDragon)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("changeBuff", function (newArgument)
+
+            local actionResult = {}
+            if isRedDragonMaxLevel then
+                local commandFuncs = AddPersistentStatusActionForStatusFunc(caster, targets, redStatusFunc, true, constant.decimalZero)
+                local removeFuncs = RemovePersistentStatusAction(caster, {self}, function (target)
+                    return persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.RedDragon)--[[@as persistentStatus]]
+                end, true, true, constant.decimalZero)
+
+                for i, value in ipairs(commandFuncs) do
+                    table.insert(actionResult, value)
+                end
+                for index, value in ipairs(removeFuncs) do
+                    table.insert(actionResult, value)
+                end
+            end
+            if isGreenDragonMaxLevel then
+                local commandFuncs = AddPersistentStatusActionForStatusFunc(caster, targets, greenStatusFunc, true, constant.decimalZero)
+                local removeFuncs = RemovePersistentStatusAction(caster, {self}, function (target)
+                    return persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.GreenDragon)--[[@as persistentStatus]]
+                end, true, true, constant.decimalZero)
+
+                for i, value in ipairs(commandFuncs) do
+                    table.insert(actionResult, value)
+                end
+                for index, value in ipairs(removeFuncs) do
+                    table.insert(actionResult, value)
+                end
+            end
+
+            if isWhiteDragonMaxLevel then
+                local commandFuncs = AddPersistentStatusActionForStatusFunc(caster, targets, whiteStatusFunc, true, constant.decimalZero)
+                local removeFuncs = RemovePersistentStatusAction(caster, {self}, function (target)
+                    return persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.WhiteDragon)--[[@as persistentStatus]]
+                end, true, true, constant.decimalZero)
+
+                for i, value in ipairs(commandFuncs) do
+                    table.insert(actionResult, value)
+                end
+                for index, value in ipairs(removeFuncs) do
+                    table.insert(actionResult, value)
+                end
+            end
+
+            return actionResult
+        end),
+        NewProbabilityAction("heal", function (newArgument)
+            local unitCount = 0
+            if isRedDragonMaxLevel then
+                unitCount = unitCount + 1
+            end
+            if isGreenDragonMaxLevel then
+                unitCount = unitCount + 1
+            end
+            if isWhiteDragonMaxLevel then
+                unitCount = unitCount + 1
+            end
+            if unitCount == 0 then
+                return constant.decimalZero, {}
+            end
+
+            local healPointsFunc = GetAttackHealPointsFunc(constant.decimalZero, healRatePerUnit * unitCount)
+            return healProbability, AddHealAction(caster, healTargets, healPointsFunc, false, constant.decimalZero, constant.decimalZero)
+        end),
+    })
+
+    return actions
+end
+
+---@param count integer Default setting for ActionName Check
+local function createDrawSkill(count)
+    return
+        function (argument)
+            local caster, self
+            local probability = nil
+
+            local buffCount = count -- Set for ActionName Check
+            if argument ~= nil then
+                self = argument.Get("this")
+                caster  = self
+                buffCount = argument.Get("buffCount", true)
+                probability = argument.Get("probability", true)
+            end
+
+            local actions = Table.Create()
+
+            for i = 1, buffCount do
+                table.insert(actions, createRandomDragonBuffActionFunc("randomBuff"..i, caster, self, probability))
+            end
+
+            return actions
+        end
+end
+
+suit.skill1 = NewSkill(skill1, {}, {}, {})
+suit.skill2 = NewSkill(skill2, {}, {}, {})
+suit.skill3 = NewSkill(skill3, {}, {}, {})
+suit.passiveBuffSkill = NewSkill(passiveBuffSkill, {}, {}, {})
+suit.passiveDrawSkill = NewSkill(createDrawSkill(1), {}, {}, {})
+suit.creatorDrawSkill = NewSkill(createDrawSkill(3), {}, {}, {})
+
+
+return suit

@@ -1,0 +1,22 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local eventUtility     = require("Event/EventUtility")
+local constants        = require("Constant")
+
+local suit = {}
+
+--[[
+------------------------------------------------------------------------------------------------
+    Reactor: passive skill if attacked miss
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetPassiveDodgeSuccessSkillCondition(argument)
+    local self                    = argument.Get("this")
+    local passiveCaster = argument.Get(constants.VariableName.PassiveCaster)
+
+    return 
+        (not self.Health.IsDead) and
+        (not passiveCaster.Health.IsDead) and 
+        eventUtility.IsSelfBeAttackedAndMissBySkill(argument, false)
+end
+
+return suit

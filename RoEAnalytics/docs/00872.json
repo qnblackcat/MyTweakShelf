@@ -1,0 +1,26 @@
+local constant         = require("Constant")
+local utility          = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 3
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetExtraDamageRateIfFrostbite(argument)
+    local targets              = argument.Get("targets")
+    local extraDamageRate      = argument.Get("frostbiteDamageRate", true)
+    local checkFrostbiteFunc   = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Frostbite)
+    local targetsHaveFrostbite = utility.All(targets, checkFrostbiteFunc)
+
+    if targetsHaveFrostbite then
+        return extraDamageRate
+    else
+        return constant.decimalZero
+    end
+end
+
+return suit

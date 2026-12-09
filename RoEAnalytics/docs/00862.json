@@ -1,0 +1,85 @@
+local eventUtility     = require("Event.EventUtility")
+local constant         = require("Constant")
+local utility          = require("Utility")
+local characterUtility = require("CharacterUtility")
+local characterFilter  = require("CharacterFilter")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local common           = require("Suit/common")
+
+local suit = {}
+
+function suit.IsSelfRoundEndWithoutPassive(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+
+    local isRoundEnd = eventUtility.IsRoundEndSkill(argument)
+    local selfHasPassiveStatus =
+        utility.Any(
+            self.PersistentStatusInfoManager.AllStatusCollection,
+            function (status)
+                return status.Id ==  persistentStatus.Name.PassiveMiri6
+            end)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundEnd and
+        (not selfHasPassiveStatus)
+end
+
+function suit.IsAllyAttack(argument)
+    local self        = argument.Get("this")
+    local caster      = argument.Get("caster")
+    local skillEvent  = argument.Get("skillEvent")
+
+    local casterIsAlly = characterUtility.IsAlly(self, caster)
+    local hasIncrease = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.DamageIncrease)
+    local selfHasPassiveMiri6 = utility.Any(
+        self.PersistentStatusInfoManager.AllStatusCollection,
+        function (status)
+            return status.Id ==  persistentStatus.Name.PassiveMiri6
+        end)
+
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+
+    local attackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, true, true, true)
+    local attackedEnemies = utility.Where(
+        attackedCharacters,
+        function (character)
+            return not characterUtility.IsAlly(self, character)
+        end
+    )
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+
+    return
+        (not self.Health.IsDead) and
+        self ~= caster and
+        casterIsAlly and
+        hasIncrease(caster) and selfHasPassiveMiri6 and
+        isActiveSkill and
+        #attackedEnemies > 0 and #aliveEnemies > 0
+end
+
+function suit.GetPassiveTargets(argument)
+    local aliveTargets = common.GetAliveTargets(argument)
+    if #aliveTargets > 0 then
+        return { aliveTargets[math.random(#aliveTargets)] }
+    else
+        return characterFilter.RandomAliveEnemy(argument)
+    end
+end
+
+--[[
+    Used at PersistentStatus CustomLogicLifeData Logic
+    return true while lifedata still remain, return false when status finished
+--]]
+function suit.IsNotTrigged(argument)
+    local status  = argument.Get("status")
+    local skillReactorEffect = status.Effects[1]
+    local skillReactorArgument = skillReactorEffect.Get("skillReactor/argument")
+    local triggeredTimes = skillReactorArgument.Get("triggeredTimes", true)
+
+    return triggeredTimes == 0
+end
+
+return suit

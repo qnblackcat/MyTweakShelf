@@ -1,0 +1,132 @@
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter = require("CharacterFilter")
+local constant = require("Constant")
+local common = require("Suit/common")
+local utility = require("Utility")
+local suit = {}
+
+function suit.GetExtraSkill3Condition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local caster = argument.Get("caster")
+    local isAnyKilledBySkill = eventUtility.IsAnyTargetKilledBySkill(skillEvent)
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+
+    return
+        (not self.Health.IsDead) and
+        (caster == self) and
+        isAnyKilledBySkill and
+        persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.BuffKeleira2) ~= nil and
+        #aliveEnemies > 0
+end
+
+function suit.GetPassiveExtraDamageRateCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local caster = argument.Get("caster")
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+    local isSkill3Evolved = self.Get("isSkill3Evolved")
+
+    return
+        (not self.Health.IsDead) and
+        (caster == self) and
+        isActiveSkill and
+        isSkill3Evolved
+end
+
+function suit.GetExtraSkill2Targets(argument)
+    local aliveTargets = common.GetAliveTargets(argument)
+    local leastHealthEnemy = characterFilter.LeastHealthEnemyOrRandom(argument)
+    return #aliveTargets > 0 and aliveTargets or leastHealthEnemy
+end
+
+local function skill2Condition(argument)
+    local self = argument.Get("this")
+    local isSkill2 = eventUtility.IsSkill2Name(argument)
+    local caster = argument.Get("caster")
+
+    return
+        (not self.Health.IsDead) and
+        (caster == self) and
+        isSkill2
+end
+
+function suit.GetExtraSkill2Limit(argument)
+    local onceProbability = argument.Get("onceProbability", true)
+    local twiceProbability = argument.Get("twiceProbability", true)
+    local afterOnceProbability = argument.Get("afterOnceProbability", true)
+    local afterTwiceProbability = argument.Get("afterTwiceProbability", true)
+
+    local self = argument.Get("this")
+
+    local hasPassiveMustExtraSkill2 = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.PassiveMustExtraSkill2) ~= nil
+    local hasPassiveOnceExtraSkill2 = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.PassiveOnceExtraSkill2) ~= nil
+    local zeroProbability = constant.decimalOne - onceProbability - twiceProbability
+
+    if hasPassiveOnceExtraSkill2 then
+        onceProbability = afterOnceProbability
+        twiceProbability = afterTwiceProbability
+        zeroProbability = constant.decimalOne - onceProbability - twiceProbability
+    elseif hasPassiveMustExtraSkill2 then
+        onceProbability = onceProbability + zeroProbability
+        zeroProbability = constant.decimalZero
+    end
+
+    print("[Probability][ExtraSkill2] zero: ".. tostring(zeroProbability)
+        .. " | once: "..tostring(onceProbability)
+        .. " | twice:" .. tostring(twiceProbability))
+
+    local threshold_once = zeroProbability
+    local threshold_twice = zeroProbability + onceProbability
+    local randomValue = utility.Decimal(math.random())
+
+    if randomValue < threshold_once then
+        return 0
+    elseif randomValue < threshold_twice then
+        return 1
+    else
+        return 2
+    end
+end
+
+
+---limit > 0 => extraSkill2
+function suit.ExtraSkill2Condition(argument)
+    -- local aliveEnemies = characterFilter.AliveEnemies(argument)
+    local target = argument.Get("targets")
+    local limit = argument.Get("limit")
+    return
+        skill2Condition(argument) and
+        #target > 0 and
+        limit > 0
+end
+
+---limit = 0 => AddMustExtraSkill2
+function suit.AddMustExtraSkill2Condition(argument)
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    local limit = argument.Get("limit")
+    local self = argument.Get("this")
+    local isSkill2Evolved = self.Get("isSkill2Evolved")
+    return
+        skill2Condition(argument) and
+        isSkill2Evolved and
+        (limit == 0 or #aliveEnemies == 0)
+end
+
+function suit.Skill2PassiveCondition(argument)
+    local self = argument.Get(constant.VariableName.This)
+    local caster = argument.Get(constant.VariableName.Caster)
+    local skillId = argument.Get(constant.VariableName.SkillEventSkillId)
+
+    return (not self.Health.IsDead) and
+        (caster == self) and
+        (skillId == common.SkillName.Skill1 or
+        skillId == common.SkillName.Skill2 or
+        skillId == common.SkillName.Skill3 or
+        skillId == common.SkillName.Skill3Artifact or
+        skillId == "extraSkill2" or
+        skillId == "extraSkill3")
+end
+return suit
+

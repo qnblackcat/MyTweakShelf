@@ -1,0 +1,44 @@
+local constant = require("Constant")
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterUtility = require("CharacterUtility")
+
+local suit = {}
+
+local HasGodErin = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.GodErin)
+
+function suit.GetPassiveGodErinHealCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isAlive = not self.Health.IsDead
+
+    local hasGodErin = HasGodErin(self)
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+
+    return isAlive and self == caster and hasGodErin and isRoundStart
+end
+
+function suit.GetPassiveGodErinRemoveDebuffCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isAlive = not caster.Health.IsDead
+    local hasGodErin = HasGodErin(caster)
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+    local isAlly = characterUtility.IsAlly(self, caster)
+
+    return isAlly and isAlive and hasGodErin and isRoundStart
+end
+
+function suit.GetIgnoreDamageReductionRate(argument, localVariables)
+    local statusCaster = localVariables.Get("statusCaster")
+    local isAlive = not statusCaster.Health.IsDead
+    local isSkill3Evolved = statusCaster.Get("isSkill3Evolved", true)
+
+    if isAlive and isSkill3Evolved then
+        return localVariables.Get("ignoreDamageReductionRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+return suit

@@ -1,0 +1,106 @@
+local utility          = require("Utility")
+local eventUtility     = require("Event.EventUtility")
+local characterUtility = require("CharacterUtility")
+local characterFilter  = require("CharacterFilter")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local constant         = require("Constant")
+
+local suit             = {}
+
+local function GetBuffRana11Level(character)
+    local status = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.BuffRana11)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+function suit.GetDamageTakenRate(argument, localVariables)
+    if argument == nil then
+        return constant.decimalZero
+    end
+
+    if localVariables == nil then
+        return constant.decimalZero
+    end
+
+    local statusOwner = argument.Get("this")
+
+    local currnetHealth = decimal.convert(statusOwner.Health.CurrentHealth)
+    local maxHealth = decimal.convert(statusOwner.Health.MaxHealth)
+
+    local hpRatio = currnetHealth / maxHealth
+
+    local healthPercentUpper = localVariables.Get("healthPercentUpper", true)
+
+    if hpRatio > healthPercentUpper then
+        return constant.decimalZero
+    end
+
+    local statusCaster = localVariables.Get("statusCaster")
+    local damageTakenRateInitial = localVariables.Get("damageTakenRateInitial", true)
+    local isSkill2Evolved = statusCaster.Get("isSkill2Evolved", true)
+
+    if not isSkill2Evolved then
+        return damageTakenRateInitial
+    end
+
+    local buffLevel = GetBuffRana11Level(statusCaster);
+    local damageTakenRatePerBuffLevel = localVariables.Get("damageTakenRatePerBuffLevel", true)
+
+    return damageTakenRateInitial + buffLevel * damageTakenRatePerBuffLevel
+end
+
+function suit.GetHealGivenRate(argument, localVariables)
+    if argument == nil then
+        return constant.decimalZero
+    end
+
+    local self = argument.Get("this")
+    local buffLevel = GetBuffRana11Level(self);
+    local healGivenRatePerBuffLevel = localVariables.Get("healGivenRatePerBuffLevel", true)
+
+    return buffLevel * healGivenRatePerBuffLevel
+end
+
+local function GetCharacterCountKilledBySkill(argument)
+    if argument == nil then
+        return 0
+    end
+
+    local self = argument.Get("this")
+
+    local skillEvent = argument.Get("skillEvent")
+    local deadCharacters = utility.Where(
+        eventUtility.GetCharactersKilledBySkill(skillEvent),
+        function(deadCharacter)
+            return deadCharacter ~= self
+        end
+    )
+
+    return #deadCharacters
+end
+
+function suit.GetDeltaLevelBySkill(argument)
+    if argument == nil then
+        return 0
+    end
+
+    local deadCharacterCount = GetCharacterCountKilledBySkill(argument);
+    local deltaLevelPerDead = argument.Get("skill3_passive_on_dead/increaseBuffRana11Level/deltaLevelPerDead", true)
+
+    return deadCharacterCount * deltaLevelPerDead
+end
+
+function suit.ShouldReviveAlly(argument)
+    if argument == nil then
+        return 0
+    end
+
+    local self = argument.Get("this")
+    local buffLevel = GetBuffRana11Level(self);
+    local maxLevel = argument.Get("creator/buffRana11/maxLevel", true)
+
+    local deadAlly = argument.Get("targets", true)
+
+    return (not self.Health.IsDead) and buffLevel == maxLevel and #deadAlly > 0
+end
+
+return suit

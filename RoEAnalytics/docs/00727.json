@@ -1,0 +1,14 @@
+local eventUtility = require("Event/EventUtility")
+local miasma = {}
+
+function miasma.IsSelfRoundStart(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+
+    return
+        self == caster and
+        (not self.Health.IsDead) and
+        eventUtility.IsRoundStartSkill(argument)
+end
+
+return miasma

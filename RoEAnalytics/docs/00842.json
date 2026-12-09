@@ -1,0 +1,106 @@
+local characterUtility  = require("CharacterUtility")
+local common            = require("Suit.common")
+local constant          = require("Constant")
+local eventUtility      = require("Event.EventUtility")
+local eventConstant     = require("Event/EventConstant")
+local persistentStatus  = require("PersistentStatus.PersistentStatus")
+local revenge           = require("PersistentStatus.Revenge")
+local utility           = require("Utility")
+
+local suit = {}
+
+function suit.GetRevengeStatusLevel(argument)
+    local self          = argument.Get("this")
+    return revenge.GetStatusLevelOrZero(self)
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skills
+-------------------------------------------------------------------------------
+--]]
+function suit.GetSkill2DefenseDownCondition(argument)
+    local self                          = argument.Get("this")
+    local minRevengeLevelForDefenseDown = argument.Get("skill2/defenseDown/minRevengeLevelForDefenseDown", true)
+    local statusLevel = revenge.GetStatusLevelOrNil(self)
+
+    return
+        statusLevel ~= nil and
+        statusLevel >= minRevengeLevelForDefenseDown
+end
+
+function suit.GetSkill3ExtraDamageRate(argument)
+    local minRevengeLevelForExtraDamageRate = argument.Get("minRevengeLevelForExtraDamageRate", true)
+    local self                              = argument.Get("this")
+
+    local statusLevel = revenge.GetStatusLevelOrNil(self)
+
+    if statusLevel ~= nil and
+       statusLevel >= minRevengeLevelForExtraDamageRate then
+        return argument.Get("extraDamageRate", true)
+    end
+
+    return constant.decimalZero
+end
+
+function suit.GetSkill3ConsumeRevengeCondition(argument)
+    local self                             = argument.Get("this")
+    local minRevengeLevelForConsumeRevenge = argument.Get("minRevengeLevelForConsumeRevenge", true)
+    local statusLevel = revenge.GetStatusLevelOrNil(self)
+
+    if statusLevel ~= nil and
+       statusLevel >= minRevengeLevelForConsumeRevenge then
+        return constant.decimalOne
+    end
+
+    return constant.decimalZero
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors : Skill2ExtraAbsorptionReactor
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetReactorBroadCondition(argument)
+    local self                         = argument.Get("this")
+    local caster                       = argument.Get("caster")
+    local isSkill2                     = eventUtility.IsSkill2Name(argument)
+    local isEvolved                    = argument.Get("skill2/absorb/isEvolved")
+    local minRevengeLevelForAbsorption = argument.Get("skill2/absorb/minRevengeLevelForAbsorption", true)
+    local preSkillRevengeStatusLevel   = argument.Get("preSkillRevengeStatusLevel")
+
+    return
+        self == caster and
+        (not caster.Health.IsDead) and
+        isSkill2 and
+        isEvolved and
+        preSkillRevengeStatusLevel >= minRevengeLevelForAbsorption
+end
+
+function suit.GetReactorTotalAbsorbPoints(argument)
+    local absorbRate  = argument.Get("skill2/absorb/rate", true)
+    local skillEvent  = argument.Get("skillEvent")
+    local totalDamage = eventUtility.GetTotalDamageOfSkill(skillEvent)
+
+    return absorbRate * decimal.convert(totalDamage)
+end
+
+function suit.GetReactorNarrowCondition(argument)
+    local totalAbsorbPoints = argument.Get("totalAbsorbPoints")
+
+    return totalAbsorbPoints > constant.decimalZero
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    passive DamageRate when caster with revenge
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetTargetRevengeDamageRate(argument, localVariables)
+    local self = argument.Get("this")
+    local revengeLevel = revenge.GetStatusLevelOrZero(self)
+    return revengeLevel * localVariables.Get("singleRevengeLevelDamageRate", true)
+end
+
+return suit

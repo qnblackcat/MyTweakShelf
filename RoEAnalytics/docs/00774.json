@@ -1,0 +1,202 @@
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local constant = require("Constant")
+local common = require("Suit/common")
+local stageCharacterFilter = require("ReactorSkill/StageCharacterFilter")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+local researchResultS3 = require("PersistentStatus/ResearchResultS3")
+
+local StageRuleSelections =
+{
+    "SpecialResearchP3S0-1",
+    "SpecialResearchP3S0-2",
+    "SpecialResearchP3S0-3",
+}
+
+local stage = {}
+
+function stage.GetStageRuleSelection(argument)
+    local stageRuleSelection = argument.Get("stageVariables/specialResearch/selectedRuleId")
+
+    for i, s in ipairs(StageRuleSelections) do
+        if (stageRuleSelection == s) then
+            return i
+        end
+    end    
+
+    return -1
+end
+
+function stage.GetDamageRateStage(argument)
+    local self = argument.Get("this")
+    local healthRatio = decimal.convert(self.Health.CurrentHealth) / self.Health.MaxHealth
+    local rate = healthRatio > decimal.fromStr("0.5") and (healthRatio - decimal.fromStr("0.5")) / (1 - decimal.fromStr("0.5")) * 1 or
+        healthRatio < decimal.fromStr("0.5") and (decimal.fromStr("0.5") - healthRatio) / decimal.fromStr("0.5") * decimal.fromStr("-0.8") or
+        constant.decimalZero
+    return decimal.round(rate, 4)
+end
+
+function stage.GetVulnerableLevel(argument)
+    return
+        #utility.Where(
+            stageCharacterFilter.GetAlivePlayerCharacters(argument),
+            function (character)
+                return character.Health.CurrentHealth >= character.Health.MaxHealth
+            end)
+end
+
+function stage.GetAddedShieldTargetsModuleA(argument)
+    if (argument.Get("stageRuleSelection") ~= 1) then
+        return {}
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    return utility.Select(
+        utility.Where(
+            persistentStatusEventTuples,
+            function(tuple)
+                return
+                    tuple.Character.PlayerFaction.FactionId == constant.Faction.Player and
+                    not tuple.Character.Health.IsDead and
+                    tuple.Ev.Get("eventType") == PersistentStatusEventType.Add and
+                    utility.Any(
+                        tuple.Ev.Get("status").Effects,
+                        function(effect)
+                            return effect.Get("type").Name == persistentEffect.Type.ShieldEffect and
+                            effect.Get("shieldPoints") > 0
+                        end
+                    )
+            end
+        ),
+        function(tuple)
+            return tuple.Character
+        end
+    )
+end
+
+function stage.HealModuleACondition(argument)
+    local targets = argument.Get("targets")
+    return #targets > 0
+end
+
+function stage.GetSkillAttackedEnemiesModuleA(argument)
+    local caster = argument.Get("caster")
+    local stageRuleSelection = argument.Get("stageRuleSelection")
+    
+    if (caster.PlayerFaction.FactionId ~= constant.Faction.Player or
+        stageRuleSelection ~= 1) then
+        return {}
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+    local attackedAliveEnemies = utility.Where(
+        eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, false),
+        function (character)
+            return not character.Health.IsDead and character.PlayerFaction.FactionId == constant.Faction.Enemy
+        end
+    )
+
+    return attackedAliveEnemies
+end
+
+function stage.ExtraHurtModuleACondition(argument)
+    local targets = argument.Get("targets")
+    local shieldPoints = argument.Get("shieldPoints")
+
+    return #targets > 0 and shieldPoints > constant.decimalZero
+end
+
+function stage.GetOverhealValue(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, false)
+    local overhealValue = 0
+
+    for _, tuple in pairs(healthEventTuples) do
+        if tuple and tuple.Character == self then
+            local type = tuple.Ev.Get("healthEffectType")
+            
+            if type == HealthEventType.Recover or type == HealthEventType.Absorb or type == HealthEventType.DirectHeal then
+                local received = tuple.Ev.Get("healthChangeReceived") or 0
+                local applied = tuple.Ev.Get("healthChangeApplied") or 0
+
+                overhealValue = overhealValue + (received - applied)
+            end
+        end
+    end
+
+    return overhealValue
+end
+
+function stage.OverhealModuleBCondition(argument)
+    local overhealValue = argument.Get("overhealValue")
+    local aliveEnemies = stageCharacterFilter.GetAliveEnemyCharacters(argument)
+
+    return overhealValue > constant.decimalZero and #aliveEnemies > 0
+end
+
+function stage.GetIgnoreDamageReductionRateModuleC(argument)
+    local self = argument.Get("this")
+    local researchResultLevel = researchResultS3.GetResultLevel(self)
+    
+    return researchResultLevel * decimal.fromStr("0.4")
+end
+
+function stage.GetResearchResultTargetsModuleC(argument)
+    if (argument.Get("stageRuleSelection") ~= 3 ) then
+        return {}
+    end
+
+    return stageCharacterFilter.GetAlivePlayerCharacters(argument)
+end
+
+function stage.GetOnHitTargetsModuleC(argument)
+    if (argument.Get("stageRuleSelection") ~= 3 ) then
+        return {}
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+    return utility.Where(eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, false),
+        function (character)
+            return not character.Health.IsDead and
+                character.PlayerFaction.FactionId == constant.Faction.Player
+        end
+    )
+end
+
+function stage.RemoveResearchResultModuleCCondition(argument)
+    local targets = argument.Get("targets")
+    return #targets > 0
+end
+
+function stage.HealAdvance01Condition(argument)
+    local caster = argument.Get("caster")
+    return constant.SkillCasterType.FamiliaSkillUnit.IsInstanceOfType(caster) and
+        caster.PlayerFaction.FactionId == constant.Faction.Player
+end
+
+function stage.ExtraHurtAdvance02Condition(argument)
+    local caster = argument.Get("caster")
+    local skillTags = argument.Get("skillEvent/skillInfo")[constant.SkillInfo.Key.SkillTags]
+    local isActiveSkill = eventUtility.IsActiveSkill(argument)
+
+    return caster.PlayerFaction.FactionId == constant.Faction.Player and
+        isActiveSkill and
+        common.HasSkillTag(skillTags, common.SkillTag.Skill3)
+end
+
+function stage.GetDamageRateAdvance03(argument)
+    local skillInfo = argument.Get(constant.SkillInfo.Name)
+    local skillTags = skillInfo[constant.SkillInfo.Key.SkillTags]
+
+    if (skillInfo[constant.SkillInfo.Key.IsActiveSkill] and
+        common.HasSkillTag(skillTags, common.SkillTag.Skill3)) then
+        return argument.Get("damageRate")
+    end
+
+    return constant.decimalZero
+end
+
+return stage

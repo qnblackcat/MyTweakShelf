@@ -1,0 +1,67 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter = require("CharacterFilter")
+local utility = require("Utility")
+local eventUtility = require("Event/EventUtility")
+
+local condition = {}
+
+function condition.GetBooleanFromReference(argument)
+    return argument.Get("reference")
+end
+
+--[[
+    ActionSetting Condition
+--]]
+function condition.HasSpecificStatus(argument)
+    local reference = argument.Get("reference")
+    local statusId  = argument.Get("statusID")
+    local hasStatus = persistentStatus.CharacterHasStatusCondition(statusId)
+    return hasStatus(reference)
+end
+
+function condition.HaveSpecificStatus(argument)
+    local referenceList = argument.Get("referenceList")
+    local statusId  = argument.Get("statusID")
+    local needAll  = argument.Get("all")
+    local hasStatus = persistentStatus.CharacterHasStatusCondition(statusId)
+
+    if needAll then
+        return utility.All(referenceList, hasStatus)
+    else
+        return utility.Any(referenceList, hasStatus)
+    end
+end
+
+function condition.HasAliveAllyExcludeSelf(argument)
+    local reference = argument.Get("reference")
+    return utility.Any(
+        argument.Get("characters"), 
+        function (character)
+            return 
+                character ~= reference and
+                (not character.Health.IsDead) and 
+                (character.PlayerFaction.FactionId == reference.PlayerFaction.FactionId)                
+        end)    
+end
+
+--[[
+    Skill Reactor Condition
+--]]
+function condition.IsAnyoneKilledBySkill(argument)
+    local reference = argument.Get("reference")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+
+    return 
+        (not reference.Health.IsDead) and
+        reference == caster and
+        eventUtility.IsAnyTargetKilledBySkill(skillEvent)
+end
+
+function condition.IsMultiSegmentHealthGaugeSetting(argument)
+    local healthGaugeSetting = argument.Get("healthGaugeSetting")
+    
+    return healthGaugeSetting.Get("type").Name == "MultiSegmentHealthGaugeSetting"
+end
+
+return condition

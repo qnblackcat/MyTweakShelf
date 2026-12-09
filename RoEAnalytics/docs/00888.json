@@ -1,0 +1,69 @@
+local constant = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility = require("Utility")
+local eventUtility = require("Event/EventUtility")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    BuffSera4
+-------------------------------------------------------------------------------
+--]]
+function suit.GetExtraDamageTakenRate(argument)
+    local self = argument.Get("this")
+    local initExtraDamageTakenRate = argument.Get("initExtraDamageTakenRate", true)
+    local maxExtraDamageTakenRate = argument.Get("maxExtraDamageTakenRate", true)
+    local loseHealthPercentRatio = argument.Get("loseHealthPercentRatio", true)
+    
+    local passiveTotalSufferedDamage = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.PassiveTotalSufferedDamage)
+    if passiveTotalSufferedDamage == nil then
+        return constant.decimalZero
+    end
+
+    local totalSufferedDamage = passiveTotalSufferedDamage.Effects[1].Get("totalSufferedDamage", true)
+    local maxHealth = self.Health.MaxHealth
+    local deltaExtraDamageTakenRate = decimal.round((totalSufferedDamage / maxHealth) * loseHealthPercentRatio, 4)
+    local finalExtraDamageTakenRate = utility.Clamp(
+        initExtraDamageTakenRate + deltaExtraDamageTakenRate,
+        constant.decimalZero,
+        maxExtraDamageTakenRate
+    )
+
+    return finalExtraDamageTakenRate
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors On BuffSera4
+-------------------------------------------------------------------------------
+--]]
+function suit.GetPassiveCondition(argument)
+    local self = argument.Get("this")
+    local effectCaster = argument.Get("effectCaster")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isKilled = eventUtility.IsCharacterKilledBySkill(skillEvent, self)
+
+    return 
+        (not effectCaster.Health.IsDead) and
+        isKilled
+end
+
+function suit.GetArtifactPassiveCondition(argument)
+    local self = argument.Get("this")
+    local effectCaster = argument.Get("effectCaster")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isArtifactSkillEnabled = effectCaster.Get("isArtifactSkillEnabled")
+    local isAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, true, true)
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+
+    return 
+        (not effectCaster.Health.IsDead) and
+        isArtifactSkillEnabled and
+        isAttacked and
+        isActiveSkill
+end
+
+return suit

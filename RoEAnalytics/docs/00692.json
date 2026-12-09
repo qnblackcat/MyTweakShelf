@@ -1,0 +1,35 @@
+local constant = require("Constant")
+local utility = require("Utility")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+
+local customAttributeEffect = {
+    Category =
+    {
+        SkillInfo = 0,
+    },
+}
+
+function customAttributeEffect.GetAttributeValue(character, category, targetAttributeType, argument)
+    local effects = persistentEffect.GetAllEffectsFromCharacter(character)
+
+    local customAttributeEffects =
+        utility
+            .Where(
+                effects,
+                function (effect)
+                    return
+                        effect.Get("type").Name == persistentEffect.Type.CustomAttributeEffect and
+                        effect.Get("category") == category and
+                        effect.Get("targetAttributeType") == targetAttributeType
+                end)
+
+    return 
+        utility
+            .Sum(
+                customAttributeEffects,
+                function (effect)
+                    return effect.Get("attrValueOp").Execute(argument)
+                end)
+end
+
+return customAttributeEffect

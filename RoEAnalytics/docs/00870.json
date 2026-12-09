@@ -1,0 +1,14 @@
+local utility = require("Utility")
+local characterFilter  = require("CharacterFilter")
+
+local suit = {}
+
+function suit.RandomAliveEnemies(argument)
+    return utility.RandomPick
+    (
+        characterFilter.AliveEnemies(argument), 
+        decimal.toInt(argument.Get("targetCount"))
+    )
+end
+
+return suit

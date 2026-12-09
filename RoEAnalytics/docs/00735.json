@@ -1,0 +1,89 @@
+local characterUtility = require("CharacterUtility")
+local eventUtility     = require("Event/EventUtility")
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+local utility = require("Utility")
+local constant = require("Constant")
+
+local reflection = {}
+local reflectSkillArgument =
+{
+    "advancedHurt/probability",
+    "advancedHurt/maxHealthPointsCoefficient",
+}
+
+function reflection.IsTriggeredBySkill(argument)
+    local skillEvent           = argument.Get("skillEvent")
+    local reflectionHurtCaster = argument.Get("reflectionHurtCaster")
+    local reflectionHurtTarget = argument.Get("reflectionHurtTarget")
+
+    return
+        (not reflectionHurtCaster.Health.IsDead) and
+        (not reflectionHurtTarget.Health.IsDead) and
+        characterUtility.IsEnemy(reflectionHurtCaster, reflectionHurtTarget) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, reflectionHurtCaster, false, true, true)
+end
+
+local function getReflectionIsCritical(mode, caster)
+    local effects = persistentEffect.GetAllEffectsFromCharacter(caster)
+    local isMustCritical = utility.Any(effects, function (effect)
+        return
+            effect.Get("type").Name == persistentEffect.Type.CustomStatusDataEffect and
+            effect.Get("id") == persistentEffect.CustomStatusDataEffectType.PassiveReflectHurtMustCriticalEffect and
+            not effect.Get(persistentEffect.CustomStatusDataEffectVariableName.PassiveReflectHurtMustCriticalEffect.Caster).Health.IsDead
+    end)
+    return GetIsCritical(mode, caster, isMustCritical)
+end
+
+local function getReflectionExtraDamageRate(effect)
+    if
+        effect.Get("type").Name == persistentEffect.Type.CustomStatusDataEffect and
+        effect.Get("id") == persistentEffect.CustomStatusDataEffectType.PassiveReflectHurtExtraDamageRateEffect and
+        not effect.Get(persistentEffect.CustomStatusDataEffectVariableName.PassiveReflectHurtExtraDamageRateEffect.Caster).Health.IsDead then
+        return effect.Get(persistentEffect.CustomStatusDataEffectVariableName.PassiveReflectHurtExtraDamageRateEffect.ExtraDamageRate)
+    end
+    return constant.decimalZero
+end
+
+local function reflectSkill(argument)
+    local hurtRate = nil
+    local caster, targets = nil, nil
+    local probability = nil
+    local mode = nil
+
+    local isCritical =nil
+    local extraDamageRate = nil
+    if argument ~= nil then
+        caster  = argument.Get("reflectionHurtCaster")
+        targets = argument.Get("targets")
+        probability = argument.Get(reflectSkillArgument[1], true)
+        hurtRate = argument.Get(reflectSkillArgument[2], true)
+        mode = argument.Get("gameMode", true)
+
+        isCritical = getReflectionIsCritical(mode, caster)
+
+        local effects = persistentEffect.GetAllEffectsFromCharacter(caster)
+        extraDamageRate = utility.Sum(effects, getReflectionExtraDamageRate, constant.decimalZero)
+    end
+    local actions = Table.Create(
+    {
+        NewProbabilityAction(
+            "advancedHurt",
+            function (...)
+                local hurtPointsFunc = function (caster, target)
+                    local criticalDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+                    return caster.Get("currentAttributes/MaxHealthPoints") * hurtRate * criticalDamageRate
+                end
+
+                return probability, AddHurtAction(caster, targets, hurtPointsFunc, extraDamageRate, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, true, isCritical, false, false, false)
+            end
+        ),
+    })
+
+    return actions
+end
+
+reflection.reflectSkill = NewSkill(reflectSkill, reflectSkillArgument, {}, {})
+
+return reflection

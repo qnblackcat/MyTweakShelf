@@ -1,0 +1,27 @@
+local constant = require("Constant")
+local utility  = require("Utility")
+
+local advancedSacrifice = {}
+
+function advancedSacrifice.GetTargetSacrificePoints(argument)
+    local sacrificePoints = argument.Get("sacrificePoints")
+    local isHealthLock    = argument.Get("isHealthLock")
+
+    if isHealthLock == true then
+        local target             = argument.Get("target")
+        local maxSacrificePoints =
+            decimal.convert(
+                utility.Clamp(
+                    target.Health.HealthGauges[1].CurrentHealthPoints - 1,
+                    0,
+                    target.Health.HealthGauges[1].CurrentHealthPoints - 1))
+
+        sacrificePoints = utility.Clamp(sacrificePoints, constant.decimalZero, maxSacrificePoints)
+    end
+
+    print("[AdvancedSacrifice.GetTargetSacrificePoints] " .. tostring(sacrificePoints))
+
+    return sacrificePoints
+end
+
+return advancedSacrifice

@@ -1,0 +1,98 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterUtility = require("CharacterUtility")
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local constant = require("Constant")
+
+local suit = {}
+
+local function GetTotalTokenAmano4Level(character)
+    return
+        utility.Sum(
+            utility.Where(
+                character.PersistentStatusInfoManager.AllStatusCollection,
+                function (status) return status.Id == persistentStatus.Name.TokenAmano4 end),
+            function (status) return status.Effects[1].Get("level") end)
+end
+
+function suit.GetSkill3ExtraHealGivenRate(argument)
+    local self = argument.Get("this")
+    local baseEffectHit = argument.Get("baseEffectHit", true)
+    local overUnitEffectHit = argument.Get("overUnitEffectHit", true)
+    local extraHealGivenRatePerUnit = argument.Get("extraHealGivenRatePerUnit", true)
+    local maxExtraHealGivenRate = argument.Get("maxExtraHealGivenRate", true)
+
+    local effectHit = self.Get("currentAttributes/EffectHit")
+
+    if effectHit > baseEffectHit then
+        local overUnits = decimal.floor((effectHit - baseEffectHit) / overUnitEffectHit)
+        local extraHealGivenRate = overUnits * extraHealGivenRatePerUnit
+
+        return utility.Clamp(extraHealGivenRate, extraHealGivenRate, maxExtraHealGivenRate)
+    else
+        return constant.decimalZero
+    end
+end
+
+function suit.GetSkill3PassiveCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    return
+        (not self.Health.IsDead) and
+        eventUtility
+            .GetActionCommandResultsByActionCommandExtensiveType(skillEvent, constant.ActionCommandExtensiveType.Frostbite)
+            :Any(
+                [[ actionCommandResult, conditionFunc => conditionFunc(actionCommandResult) ]],
+                function(actionCommandResult)
+                    return
+                        characterUtility.IsEnemy(self, actionCommandResult.Get("castee")) and
+                        actionCommandResult.Get("event/isHit")
+                end)
+end
+
+function suit.GetAttackDownValue(argument)
+    local self = argument.Get("this")
+    local attackRate = argument.Get("attackRate")
+    local minAttackRate = argument.Get("minAttackRate")
+    local frostbiteCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.Frostbite)
+
+    local value = attackRate * frostbiteCount
+
+    if (value < minAttackRate) then
+        return minAttackRate
+    end
+
+    return value
+end
+
+function suit.GetDefenseDownValue(argument)
+    local self = argument.Get("this")
+    local defenseRate = argument.Get("defenseRate")
+    local minDefenseRate = argument.Get("minDefenseRate")
+    local frostbiteCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.Frostbite)
+
+    local value = defenseRate * frostbiteCount
+
+    if (value < minDefenseRate) then
+        return minDefenseRate
+    end
+
+    return value
+end
+
+function suit.GetDamageTakenRateValue(argument)
+    local caster = argument.Get("caster")
+    local damageTakenRate = argument.Get("damageTakenRate")
+
+    return damageTakenRate * GetTotalTokenAmano4Level(caster)
+end
+
+function suit.GetHealGivenRateValue(argument)
+    local caster = argument.Get("caster")
+    local healGivenRate = argument.Get("healGivenRate")
+
+    return healGivenRate * GetTotalTokenAmano4Level(caster)
+end
+
+return suit

@@ -1,0 +1,84 @@
+--[[
+    Targeting strategy module.
+    Selects skill targets by chaining selectors of function(characters) -> character|nil.
+    Use TargetingStrategy.Build to combine multiple selectors,
+    or TargetingStrategy.SelectTargetForSkill to select by the skill's action categories.
+--]]
+
+local targeting = require("AIModule.v2.Targeting")
+local collections = require("AIModule.v2.Collections")
+local classifier = require("AIModule.v2.Classifier")
+local constants = require("AIModule.v2.Constants")
+
+local targetingStrategy = {}
+
+-- ============================================================
+-- Chain runner (returns a selector function)
+-- ============================================================
+
+--[[
+    Chain multiple strategies. Returns a function(characters) -> table.
+    Tries each strategy in order and returns { firstNonNilResult }.
+    A strategy returning nil means "no match, try next".
+    Returns {} if every strategy returns nil (no match found).
+--]]
+---@return function(characters) -> table[0|1]
+function targetingStrategy.Build(strategies)
+    return function(characters)
+        if characters == nil or #characters == 0 then
+            return {}
+        end
+
+        for _, targetStrategy in ipairs(strategies) do
+            local result = targetStrategy(characters)
+
+            if result ~= nil then
+                return { result }
+            end
+        end
+
+        return {}
+    end
+end
+
+-- ============================================================
+-- Skill target selection (category fallback)
+-- ============================================================
+
+--[[
+    Get the selectors of an ActionCategory,
+    a selector returning nil lets the next category try.
+--]]
+---@return table list of function(characters) -> character|nil
+local function _GetSelectorsOfCategory(info, actionCategory)
+    if actionCategory == constants.ActionCategory.DebuffRemoval then
+        return { targeting.CreateRemovableStatusSelector(info.PersistentStatusClassifier, PersistentStatusType.Debuff) }
+    elseif actionCategory == constants.ActionCategory.Healing then
+        return { targeting.TryGetCharacterWithMinHpRate }
+    else
+        return { targeting.CreateSelectedTargetSelector(info.Selected), targeting.PickMostVulnerableTarget }
+    end
+end
+
+--[[
+    Select the target of a skill.
+    Tries the selectors of every ActionCategory targeting "Target", from highest to lowest priority,
+    e.g. a Heal + RemoveDebuff skill falls back to the lowest HP rate ally when no ally has a debuff.
+    Picks a random character if every selector returns nil.
+--]]
+---@return table { character } or {} if there is no potential target
+function targetingStrategy.SelectTargetForSkill(info, skill)
+    local strategies = {}
+
+    for _, actionCategory in ipairs(classifier.GetActionCategoriesWithTargetKey(skill.tags.actions)) do
+        for _, selector in ipairs(_GetSelectorsOfCategory(info, actionCategory)) do
+            table.insert(strategies, selector)
+        end
+    end
+
+    table.insert(strategies, collections.GetRandomElement)
+
+    return targetingStrategy.Build(strategies)(skill.PotentialTargets)
+end
+
+return targetingStrategy

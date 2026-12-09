@@ -1,0 +1,16 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local statusLockingLifeData = {}
+
+function statusLockingLifeData.GetTargetStatus(argument)
+    local target         = argument.Get("target")
+    local targetStatusId = argument.Get("targetStatusId")
+
+    local status = persistentStatus.GetCharacterFirstStatus(target, targetStatusId)
+    assert((status ~= nil),
+        string.format("Can't find status <%s> on target character!", targetStatusId))
+
+    return status
+end
+
+return statusLockingLifeData

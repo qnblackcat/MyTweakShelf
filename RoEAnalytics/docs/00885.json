@@ -1,0 +1,137 @@
+local utility = require("Utility")
+local casterLevelEffect = require("PersistentEffect/CasterLevelEffect")
+local common = require("Suit.common")
+local constant = require("Constant")
+
+local suit = {}
+
+local function GetHurtEventTargets(skillEvent)
+    local actionTargetEventTuple =
+    utility.First
+    (
+        utility.ToArray(skillEvent.Get("actionNameEventMap")),
+        function (kvp)
+            return kvp.Key == "hurt.targets"
+        end
+    )
+
+    if actionTargetEventTuple == nil then
+        return { }
+    else
+        local actionTargetEventKvp = actionTargetEventTuple.Value
+        return actionTargetEventKvp.Value.Get("targets")
+    end
+end
+
+local function IsTargetHaveEvenCasterLevelEffect(argument)
+    local caster = argument.Get("this")
+    local casteeCollection = GetHurtEventTargets(argument.Get("skillEvent"))
+
+    if #casteeCollection == 0 then
+        return false
+    end
+
+    local castee = casteeCollection[1]
+    local level = casterLevelEffect.TryGetLevelOnCastee(caster, castee)
+
+    if level == nil then
+        return false
+    else
+        return level % 2 == 0
+    end
+end
+
+local function CommonReactorCondition(argument, skillNames)
+    local caster    = argument.Get(constant.VariableName.Caster)
+    local self      = argument.Get(constant.VariableName.This)
+    local skillId = argument.Get(constant.VariableName.SkillEventSkillId)
+
+    return
+        caster == self and
+        (not caster.Health.IsDead) and
+        utility.Any(
+            skillNames,
+            function (skillString)
+                return skillId == skillString
+            end
+        )
+end
+
+function suit.GetPassiveReactorTargets(argument)
+    return utility.Where
+    (
+        GetHurtEventTargets(argument.Get(constant.VariableName.SkillEvent)),
+        function (character)
+            return not character.Health.IsDead
+        end
+    )
+end
+
+function suit.GetPassiveConsecutiveStrikeLevel(argument)
+    local level = argument.Get("statusLevel", true)
+    local skill1ExtraLevel = argument.Get("skill1_extra_level", true)
+
+    local isSkill1 = CommonReactorCondition
+    (
+        argument,
+        {
+            common.SkillName.Skill1
+        }
+    )
+
+    if isSkill1 then
+        return level + skill1ExtraLevel
+    else
+        return level
+    end
+end
+
+function suit.GetSkill2AbsorptionCondition(argument)
+    return
+        IsTargetHaveEvenCasterLevelEffect(argument) and
+        CommonReactorCondition
+        (
+            argument,
+            {
+                common.SkillName.Skill2,
+                common.SkillName.Skill2Artifact
+            }
+        )
+end
+
+function suit.GetPassiveConsecutiveStrikeCondition(argument)
+    return CommonReactorCondition(argument,
+    {
+        common.SkillName.Skill1,
+        common.SkillName.Skill2,
+        common.SkillName.Skill2Artifact,
+        common.SkillName.Skill3
+    })
+end
+
+
+function suit.TargetWithOddCasterLevelEffect(argument)
+    local caster = argument.Get("this")
+    local castee = argument.Get("targets")[1]
+    local level = casterLevelEffect.TryGetLevelOnCastee(caster, castee)
+
+    if level == nil or level % 2 == 0 then
+        return {}
+    else
+        return { castee }
+    end
+end
+
+function suit.SelfIfTargetHaveOddCasterLevelEffect(argument)
+    local caster = argument.Get("this")
+    local castee = argument.Get("targets")[1]
+    local level = casterLevelEffect.TryGetLevelOnCastee(caster, castee)
+
+    if level == nil or level % 2 == 0 then
+        return {}
+    else
+        return { caster }
+    end
+end
+
+return suit

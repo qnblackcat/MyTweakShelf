@@ -1,0 +1,21 @@
+local utility = require("Utility")
+local eventUtility = require("Event/EventUtility")
+
+local deathCurse = {}
+
+function deathCurse.IsSelfKilledBySkill(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local killedCharacters = eventUtility.GetCharactersKilledBySkill(skillEvent)
+    local isSelfKilled = utility.Any(
+        killedCharacters,
+        function (character)
+            return
+                character == self and
+                character.Health.IsDead
+        end
+    )
+    return isSelfKilled
+end
+
+return deathCurse

@@ -1,0 +1,97 @@
+local characterUtility          = require("CharacterUtility")
+local characterFilter           = require("CharacterFilter")
+local eventUtility              = require("Event.EventUtility")
+local eventConstant             = require("Event/EventConstant")
+local utility                   = require("Utility")
+local common                    = require("Suit/common")
+local constant                  = require("Constant")
+local totalSufferedDamageEffect = require("PersistentEffect/TotalSufferedDamageEffect")
+local persistentStatus          = require("PersistentStatus.PersistentStatus")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+
+local function hasAnyShield(character)
+    return utility.Any(
+        character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+        function (status)
+            return
+                status.Id == persistentStatus.Name.Shield or
+                status.Id == persistentStatus.Name.StrongShield or
+                status.Id == persistentStatus.Name.RadiantShield
+        end
+    )
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+function suit.GetTargetShieldCondition(argument)
+    local self        = argument.Get("this")
+    return hasAnyShield(self)
+end
+
+function suit.GetTargetShieldAttackedCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local passiveCaster = argument.Get("passiveCaster")
+
+    -- SkillReactor cant prepare PreSkillState variabelStore if this skillreactor is just new Added
+    local isNewAdded   = argument.Get("skillReactorInfo/isNewAdded")
+    local hasShieldBeforeSkill = false
+    if not isNewAdded then
+        hasShieldBeforeSkill = argument.Get("hasShield")
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+    local isAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, false, true)
+
+    return
+       (not self.Health.IsDead) and
+       (not passiveCaster.Health.IsDead) and
+       (self.PlayerFaction.FactionId ~= caster.PlayerFaction.FactionId) and
+       isAttacked and
+       hasShieldBeforeSkill
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+function suit.GetTinnitusExtraAttackCondition(argument)
+    local self = argument.Get(constant.VariableName.This)
+    local skillEvent = argument.Get(constant.VariableName.SkillEvent)
+    local isTinnitusSkill = argument.Get(constant.VariableName.SkillEventSkillId) == "tinnitus"
+
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    local isEnemyBeAttacked = eventUtility.IsAnyCharacterAttackedBySkill(skillEvent, aliveEnemies, true, true, true)
+
+    return
+       (not self.Health.IsDead) and
+       isTinnitusSkill and
+       isEnemyBeAttacked
+end
+
+function suit.GetAttackedTargets(argument)
+    local self = argument.Get(constant.VariableName.This)
+    local skillEvent = argument.Get(constant.VariableName.SkillEvent)
+    local beAttackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, true, true, true)
+
+    local beAttackedEnemies = utility.Where(
+        beAttackedCharacters,
+        function (character)
+            return character.PlayerFaction.FactionId ~= self.PlayerFaction.FactionId
+        end
+    )
+    return beAttackedEnemies
+end
+
+return suit

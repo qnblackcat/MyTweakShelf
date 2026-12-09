@@ -1,0 +1,141 @@
+local eventUtility  = require("Event/EventUtility")
+local characterUtility  = require("CharacterUtility")
+local characterFilter  = require("CharacterFilter")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local constant = require("Constant")
+local utility = require("Utility")
+local variableName = constant.VariableName
+
+local suit = {}
+
+local function HasAuraKeleira8(character)
+    return persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.AuraKeleira8)(character)
+end
+
+local function GetCounterKeleira8Level(character)
+    local status = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.CounterKeleira8)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+local function HasHealthDecreaseEffectAvailableTokenKeleira8(character)
+    return persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.HealthDecreaseEffectAvailableTokenKeleira8)(character)
+end
+
+function suit.GetSkill2ExtraEffectAmount(argument)
+    local self = argument.Get(variableName.This)
+
+    if not HasAuraKeleira8(self) then
+        return constant.decimalZero
+    end
+
+    local accumulateDamage = GetCounterKeleira8Level(self)
+
+    if accumulateDamage == constant.decimalZero then
+        return constant.decimalZero
+    end
+
+    local accumulateDamageCoefficient = argument.Get("accumulateDamageCoefficient", true)
+    local extraDamage = accumulateDamage * accumulateDamageCoefficient
+
+    local maxHealth = decimal.convert(self.Health.MaxHealth)
+    local maxHealthPointUpperBoundCoefficient = argument.Get("maxHealthPointUpperBoundCoefficient", true)
+    local upperBound = maxHealth * maxHealthPointUpperBoundCoefficient
+
+    return extraDamage > upperBound and upperBound or extraDamage
+end
+
+function suit.GetSumOfAlliesHealthDecrease(argument)
+    local self = argument.Get(variableName.This)
+    local skillEvent = argument.Get(variableName.SkillEvent)
+
+    if self.Health.IsDead then
+        return 0
+    end
+
+    local bloodDecreasedEvents = eventUtility.GetBloodDecreaseEventTuple(
+        skillEvent,
+        function(character)
+            return characterUtility.IsAlly(self, character)
+        end
+    )
+
+    if #bloodDecreasedEvents == 0 then
+        return 0
+    end
+
+    local healthChangesAppliedEvents = utility.SelectMany(bloodDecreasedEvents, function(tuple)
+        return tuple.Ev.Get("healthChangeAppliedVaraibles")
+    end)
+
+    local result = utility.Sum(
+        healthChangesAppliedEvents,
+        function(healthChangeApplied)
+            return healthChangeApplied.Get("item1") == HealthEventTarget.Blood
+                and healthChangeApplied.Get("item2")
+                or 0
+        end,
+        0
+    )
+
+    return result
+end
+
+function suit.ShouldRemovePassiveHealthLockKeleira8(argument)
+    local self = argument.Get(variableName.This)
+    local skillEvent = argument.Get(variableName.SkillEvent)
+
+    return not self.Health.IsDead
+        and HasAuraKeleira8(self)
+        and utility.Any(
+            characterFilter.AliveAndDeadAllies(argument),
+            function(character)
+                return eventUtility.IsCharacterGetHealthLockBySkill(skillEvent, character)
+            end
+        )
+end
+
+function suit.GetAuraKeleira8Effect1Target(argument)
+    local self = argument.Get(variableName.This)
+    local skillEvent = argument.Get(variableName.SkillEvent)
+
+    local bloodDecreasedEvents = eventUtility.GetBloodDecreaseEventTuple(
+        skillEvent,
+        function(character)
+            return characterUtility.IsAlly(character, self)
+        end
+    )
+
+    local characters = eventUtility.ExtractDistinctCharactersFromTuple(bloodDecreasedEvents)
+    local affectedAlly = utility.Where(characters, HasHealthDecreaseEffectAvailableTokenKeleira8)
+
+    return affectedAlly
+end
+
+function suit.HasAuraKeleira8Effect1Target(argument)
+    local targets = argument.Get(variableName.Targets)
+    return #targets > 0
+end
+
+function suit.ShouldActiveAuraKeleira8Effect1(argument)
+    local self = argument.Get(variableName.This)
+    return not self.Health.IsDead
+        and HasAuraKeleira8(self)
+end
+
+function suit.ShouldActiveAuraKeleira8Effect2(argument)
+    local self = argument.Get(variableName.This)
+    local caster = argument.Get(variableName.Caster)
+
+    return not self.Health.IsDead
+        and HasAuraKeleira8(self)
+        and eventUtility.IsRoundEndSkill(argument)
+        and HasHealthDecreaseEffectAvailableTokenKeleira8(caster)
+end
+
+function suit.IsAllyRound(argument)
+    local self = argument.Get(variableName.This)
+    local caster = argument.Get(variableName.Caster)
+    return characterUtility.IsAlly(self, caster)
+end
+
+return suit

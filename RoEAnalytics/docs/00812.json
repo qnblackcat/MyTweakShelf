@@ -1,0 +1,336 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local skillTargets = require("ActionOperation/SkillTargets")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local effect = require("PersistentEffect/PersistentEffect")
+local lifeData = require("PersistentLifeData/PersistentLifeData")
+local constant = require("Constant")
+local utility = require("Utility")
+local characterFilter = require("CharacterFilter")
+local eventUtility      = require("Event.EventUtility")
+local characterUtility  = require("CharacterUtility")
+
+local suit = Table.Create()
+
+
+
+local function getGodInesStatus(character)
+    return persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.GodInes)
+end
+
+-- Assume that the first effect in GodInes is AttributeLevelEffect
+local function getGodInesLevel(character)
+    local status = getGodInesStatus(character)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+local function isReachMaxLevel(character)
+    local status = getGodInesStatus(character)
+    return status and status.Effects[1].Get("level") == status.Effects[1].Get("maxLevel")
+end
+
+local skill1Argument = Table.Create({
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/hurt/probability",
+})
+
+local function skill1(argument)
+    local caster, targets = nil, nil
+    local mode = nil
+    local probability, constantPart, rate, isCritical, hurtPointsFunc = nil, nil, nil, nil, nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+        rate = argument.Get(skill1Argument[1], true)
+        constantPart = argument.Get(skill1Argument[2], true)
+        probability = argument.Get(skill1Argument[3], true)
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)
+
+    end
+    local actions = Table.Create(
+    {
+        NewProbabilityAction("hurt",
+            function (...)
+                return probability, AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+            end
+        ),
+    })
+
+    return actions
+end
+
+local skill2Argument = Table.Create({
+    "skill2/hurt/rate",
+    "skill2/hurt/constantPart",
+    "skill2/hurt/probability",
+    "skill2/godInes/level",
+    "skill2/hurt/extraRate",
+})
+
+local function skill2(argument)
+    local caster, targets, highestHealthTarget, self = nil, nil, nil, nil
+    local mode = nil
+    local hurtProbability, constantPart, rate, extraRate, isCritical, hurtPointsFunc = nil, nil, nil, nil, nil, nil
+    local status = nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        self    = argument.Get("this")
+        targets = skillTargets.AliveEnemies.execute(argument)
+
+        if (isReachMaxLevel(self)) then
+            highestHealthTarget = characterFilter.GetHighestHpCharacter(targets, true)[1]
+        end
+
+        rate = argument.Get(skill2Argument[1], true)
+        extraRate = argument.Get(skill2Argument[5], true)
+        constantPart = argument.Get(skill2Argument[2], true)
+        hurtProbability = argument.Get(skill2Argument[3], true)
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc =
+            highestHealthTarget ~= nil
+            and
+                function (caster, target)
+                    return target == highestHealthTarget
+                            and GetAttackHurtPointsFunc(constantPart, rate + extraRate, criticalHitDamageRate)(caster, target)
+                            or GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)(caster, target)
+                end
+            or
+                GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)
+
+
+        local level = argument.Get(skill2Argument[4], true)
+        status = persistentStatus.GodInes(level, self, argument)
+    end
+    local actions = Table.Create(
+    {
+        NewProbabilityAction("hurt", function (...)
+            return hurtProbability, AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true)
+        end),
+        NewAction("godInes", function (...)
+            return AddPersistentStatusAction(caster, {self}, status, true, constant.decimalZero)
+        end)
+    })
+
+    return actions
+end
+
+local skill3Argument = Table.Create({
+    "skill3/godInes/level",
+    "skill3/hurt/rate",
+    "skill3/hurt/constantPart",
+    "skill3/hurt/probability",
+    "skill3/hurt/additionRatePerLevel",
+    "skill3/hurt/ignoreDefenseReductionRatePerLevel",
+})
+local function skill3(argument)
+    local caster, targets, self = nil, nil, nil
+    local mode = nil
+    local hurtProbability, constantPart, rate, additionalRatePerLevel, ignoreDamageReductionRatePerLevel, isCritical = nil, nil, nil, nil, nil, nil
+    local status = nil
+    local criticalHitDamageRate = nil
+    local isSkill3Evolved = false;
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        self    = argument.Get("this")
+        targets = skillTargets.AliveEnemies.execute(argument)
+
+        local level = argument.Get(skill3Argument[1], true)
+        status = persistentStatus.GodInes(level, self, argument)
+
+        isSkill3Evolved = argument.Get("isSkill3Evolved", true)
+
+        rate = argument.Get(skill3Argument[2], true)
+        constantPart = argument.Get(skill3Argument[3], true)
+        hurtProbability = argument.Get(skill3Argument[4], true)
+        additionalRatePerLevel = argument.Get(skill3Argument[5], true)
+        ignoreDamageReductionRatePerLevel =
+            self.Get("isArtifactSkillEnabled") and argument.Get(skill3Argument[6], true) or constant.decimalZero
+
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+        criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+    end
+    local actions = Table.Create(
+    {
+        NewAction("godInes", function (...)
+            return isSkill3Evolved and AddPersistentStatusAction(caster, {self}, status, true, constant.decimalZero) or {}
+        end),
+        NewProbabilityAction("hurt", function (...)
+            local godInesLevel = getGodInesLevel(self)
+            local additionalRate = additionalRatePerLevel * godInesLevel
+            local ignoreDamageReductionRate = ignoreDamageReductionRatePerLevel * godInesLevel
+
+            local targetEnemy = characterFilter.GetHighestHpCharacter(targets, true)[1]
+            local hurtPointsFunc = function (caster, target)
+                return
+                    target == targetEnemy
+                        and GetAttackHurtPointsFunc(constantPart, rate + additionalRate, criticalHitDamageRate)(caster, target)
+                        or GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)(caster, target)
+            end
+
+            return hurtProbability, AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, ignoreDamageReductionRate, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true)
+        end),
+    })
+
+    return actions
+end
+
+
+suit.skill1 = NewSkill(skill1, skill1Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+suit.skill2 = NewSkill(skill2, skill2Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+suit.skill3 = NewSkill(skill3, skill3Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+
+
+
+--[[
+    Reactor
+--]]
+
+function suit.Skill3PassiveExtraSkillCondition(argument)
+    local self       = argument.Get(constant.VariableName.This)
+    local skillEvent = argument.Get(constant.VariableName.SkillEvent)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+    local isGodInesAdd = eventUtility.IsCharacterAddSpecificStatusBySkill(skillEvent, self, persistentStatus.Name.GodInes, false)
+
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+
+
+    return
+        (not self.Health.IsDead) and
+        #aliveEnemies > 0 and
+        isReachMaxLevel(self) and
+        (isGodInesAdd or skillId == "RoundStart")
+end
+
+-- Key: skillIndex
+function suit.GetPassiveSkillIndex(argument)
+    return math.random(1, 3)
+end
+
+local function extraSkillCondition(argument, index)
+    local skillIndex = argument.Get("skillIndex")
+    return skillIndex == index
+end
+
+function suit.ExtraSkill1Condition(argument)
+    return extraSkillCondition(argument, 1)
+end
+
+function suit.ExtraSkill2Condition(argument)
+    return extraSkillCondition(argument, 2)
+end
+
+function suit.ExtraSkill3Condition(argument)
+    return extraSkillCondition(argument, 3)
+end
+
+function suit.ExtraSkillEndCondition(argument)
+    local self       = argument.Get(constant.VariableName.This)
+    local caster     = argument.Get(constant.VariableName.Caster)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+
+    return
+        (not self.Health.IsDead) and
+        caster == self and
+        (skillId == "extraSkill1" or skillId == "extraSkill2" or skillId == "extraSkill3")
+end
+
+function suit.IsReachMaxLevel(argument)
+    local self       = argument.Get("this")
+
+    return
+        (not self.Health.IsDead) and
+        isReachMaxLevel(self)
+end
+
+function suit.Skill1ExtraSkill1Condition(argument)
+    local self       = argument.Get(constant.VariableName.This)
+    local caster     = argument.Get(constant.VariableName.Caster)
+    local targets     = argument.Get(constant.VariableName.Targets)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+    local isReachMaxLevel = argument.Get("isReachMaxLevel")
+
+    return
+        (not self.Health.IsDead) and
+        caster == self and
+        #targets > 0 and
+        (not targets[1].Health.IsDead) and
+        skillId == "extraSkill1" and
+        isReachMaxLevel
+end
+
+function suit.Skill2ExtraAbsorbCondition(argument)
+    local self       = argument.Get(constant.VariableName.This)
+    local caster     = argument.Get(constant.VariableName.Caster)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+    local isReachMaxLevel = argument.Get("isReachMaxLevel")
+
+    return
+        (not self.Health.IsDead) and
+        caster == self and
+        skillId == "extraSkill2" and
+        isReachMaxLevel
+end
+
+function suit.GetSkill2AbsorbPoints(argument)
+    local absorbRate  = argument.Get("skill2_extraAbsorb/extraAbsorb/rate", true)
+    local skillEvent  = argument.Get("skillEvent")
+    local totalDamage = eventUtility.GetTotalDamageOfSkill(skillEvent)
+
+    return absorbRate * decimal.convert(totalDamage)
+end
+
+function suit.GetReactorNarrowCondition(argument)
+    local totalAbsorbPoints = argument.Get("totalAbsorbPoints")
+
+    return totalAbsorbPoints > constant.decimalZero
+end
+
+function suit.PassiveSkillCondition(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+
+    local allEnemies = characterFilter.AllEnemies(argument)
+    local isAnyEnemyAttacked = eventUtility.IsAnyCharacterAttackedBySkill(skillEvent, allEnemies, false, false, true)
+    return
+        (not self.Health.IsDead) and
+        caster ~= self and
+        characterUtility.IsAlly(self, caster) and
+        isActiveSkill and
+        isAnyEnemyAttacked
+end
+
+local function passiveSkill(argument)
+    local self   = nil
+    local status = nil
+    if argument ~= nil then
+        self    = argument.Get("this")
+        local level = argument.Get("passive/godInes/level", true)
+        status = persistentStatus.GodInes(level, self, argument)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("godInes", function (...)
+            return AddPersistentStatusAction(self, {self}, status, true, constant.decimalZero)
+        end),
+    })
+
+    return actions
+end
+
+suit.passive = NewSkill(passiveSkill, {}, {}, {})
+
+return suit
+

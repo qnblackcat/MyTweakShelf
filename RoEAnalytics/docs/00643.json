@@ -1,0 +1,46 @@
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, table, param)
+    local skills = info.self.skills
+    local skillNum = #skills
+
+    for i = skillNum, 1, -1 do
+        local skill = skills[i]
+
+        if skill.IsActive then
+            if skill.PotentialTargets == nil or #skill.PotentialTargets == 0 then
+                return i - 1, {}
+            else
+                -- always choose the target with the maximun health points --
+                local target = skill.PotentialTargets[1]
+                local maxHp = decimal.min
+
+                for _, v in pairs(skill.PotentialTargets) do
+                    if v.Health > maxHp then
+                        maxHp = v.Health
+                        target = v
+                    end
+                end
+                return i - 1, { target }
+            end
+        end
+    end
+
+    ---should not enter here
+    return 0, {}
+end
+
+return ai
+
+
+
+

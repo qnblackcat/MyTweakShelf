@@ -1,0 +1,299 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local skillTargets = require("ActionOperation/SkillTargets")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local constant = require("Constant")
+local utility = require("Utility")
+local characterFilter = require("CharacterFilter")
+local characterUtility = require("CharacterUtility")
+local eventUtility = require("Event/EventUtility")
+
+local suit = Table.Create()
+
+local HasWeaknessMark = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.WeaknessMark)
+local HasBuffLynn10 = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.BuffLynn10)
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 1 — Basic attack
+        hurt(Target)
+        When isSkill1Evolved == true, additionally grant self progress
+        (value = skill1/addProgress/value).
+-------------------------------------------------------------------------------
+--]]
+local skill1Argument = Table.Create({
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/addProgress/value",
+})
+
+local function skill1(argument)
+    local caster, targets, self
+    local mode, isCritical, hurtPointsFunc
+    local isSkill1Evolved
+    local progressValue
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster = self
+        targets = skillTargets.Target.execute(argument)
+
+        mode = argument.Get("gameMode")
+        local hurtRate = argument.Get(skill1Argument[1], true)
+        local hurtConstantPart = argument.Get(skill1Argument[2], true)
+        isSkill1Evolved = self.Get("isSkill1Evolved", true)
+        progressValue = isSkill1Evolved and argument.Get(skill1Argument[3], true) or constant.decimalZero
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(hurtConstantPart, hurtRate, criticalHitDamageRate)
+    end
+
+    local actions = Table.Create({
+        NewAction("hurt", function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewAction("addProgress", function (...)
+            return isSkill1Evolved
+                and AddProgressAction(caster, {self}, progressValue, true, constant.decimalZero)
+                or {}
+        end),
+    })
+
+    return actions
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 2 — AoE hurt + AoE WeaknessMark
+        Base:
+            hurt(all alive enemies)
+            WeaknessMark(all alive enemies)
+
+        When isSkill2Evolved == true, enemies that already hold WeaknessMark
+        receive:
+            isMustRestraint = true on their hurt
+            extra WeaknessMark (configurable via skill2/weaknessMarkBonus/weaknessMarkLevel)
+-------------------------------------------------------------------------------
+--]]
+local skill2Argument = Table.Create({
+    "skill2/hurt/rate",
+    "skill2/weaknessMark/weaknessMarkLevel",
+    "skill2/weaknessMarkBonus/weaknessMarkLevel",
+})
+
+local function skill2(argument)
+    local self, caster
+    local mode, isCritical
+    local aliveEnemies, markedTargets, unmarkedTargets
+    local weaknessMarkLevel, bonusWeaknessMarkLevel
+    local isSkill2Evolved
+    local hurtPointsFunc
+    local statusFunc
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster = self
+
+        aliveEnemies = characterFilter.AliveEnemies(argument)
+        isSkill2Evolved = self.Get("isSkill2Evolved", true)
+        if isSkill2Evolved then
+            markedTargets = utility.Where(aliveEnemies, HasWeaknessMark)
+            unmarkedTargets = utility.Where(aliveEnemies, function (c) return not HasWeaknessMark(c) end)
+        end
+
+        mode = argument.Get("gameMode")
+        local hurtRate = argument.Get(skill2Argument[1], true)
+        weaknessMarkLevel = argument.Get(skill2Argument[2], true)
+        bonusWeaknessMarkLevel = isSkill2Evolved and argument.Get(skill2Argument[3], true) or constant.decimalZero
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constant.decimalZero, hurtRate, criticalHitDamageRate)
+
+        statusFunc = function (target)
+            local level = (isSkill2Evolved and HasWeaknessMark(target))
+                and (weaknessMarkLevel + bonusWeaknessMarkLevel)
+                or weaknessMarkLevel
+            return persistentStatus.WeaknessMark(argument, level, target)
+        end
+    end
+
+    local actions = Table.Create({
+        NewAction("hurt", function (...)
+            if not isSkill2Evolved then
+                return AddHurtAction(caster, aliveEnemies, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true)
+            end
+
+            local result = {}
+            utility.Concat(
+                AddHurtAction(caster, markedTargets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, true, true),
+                AddHurtAction(caster, unmarkedTargets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true),
+                result)
+            return result
+        end),
+        NewAction("weaknessMark", function (...)
+            return AddPersistentStatusActionForStatusFunc(
+                caster,
+                aliveEnemies,
+                statusFunc,
+                false,
+                constant.decimalZero)
+        end),
+    })
+
+    return actions
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 3 — AoE hurt + BuffLynn10 on enemies + AddProgress on allies
+        hurt(all alive enemies)
+        BuffLynn10(all alive enemies)
+        addProgress(alive allies excluding self) value = skill3/addProgress/value
+-------------------------------------------------------------------------------
+--]]
+local skill3Argument = Table.Create({
+    "skill3/hurt/rate",
+    "skill3/buffLynn10/rounds",
+    "skill3/addProgress/value",
+})
+
+local function skill3(argument)
+    local self, caster
+    local mode, isCritical, hurtPointsFunc
+    local targets, otherAllies
+    local buffLynn10StatusFunc
+    local progressValue
+    local isSkill3Evolved
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster = self
+
+        targets = skillTargets.AliveEnemies.execute(argument)
+        otherAllies = utility.Where(
+            characterFilter.AliveAllies(argument),
+            function (c) return c ~= self end)
+
+        mode = argument.Get("gameMode")
+        local hurtRate = argument.Get(skill3Argument[1], true)
+        local buffLynn10Rounds = argument.Get(skill3Argument[2], true)
+        isSkill3Evolved = self.Get("isSkill3Evolved", true)
+        progressValue = isSkill3Evolved and argument.Get(skill3Argument[3], true) or constant.decimalZero
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constant.decimalZero, hurtRate, criticalHitDamageRate)
+
+        buffLynn10StatusFunc = function (target)
+            return persistentStatus.BuffLynn10(argument, buffLynn10Rounds, target)
+        end
+    end
+
+    local actions = Table.Create({
+        NewAction("hurt", function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true)
+        end),
+        NewAction("buffLynn10", function (...)
+            return AddPersistentStatusActionForStatusFunc(caster, targets, buffLynn10StatusFunc, false, constant.decimalZero)
+        end),
+        NewAction("addProgress", function (...)
+            return (isSkill3Evolved and #otherAllies > 0)
+                and AddProgressAction(caster, otherAllies, progressValue, true, constant.decimalZero)
+                or {}
+        end),
+    })
+
+    return actions
+end
+
+--[[
+-------------------------------------------------------------------------------
+    creator — passive creator skill (skill3_passive_creator wrapper)
+        Targets are pre-resolved by parent reactor scope (variable "targets").
+        BuffLynn10(targets) with rounds = creator/buffLynn10/rounds
+        WeaknessMark(targets) with level = creator/weaknessMark/weaknessMarkLevel
+-------------------------------------------------------------------------------
+--]]
+local creatorArgument = Table.Create({
+    "creator/buffLynn10/rounds",
+    "creator/weaknessMark/weaknessMarkLevel",
+})
+
+local function creator(argument)
+    local self, caster, targets
+    local buffLynn10StatusFunc, weaknessMarkStatusFunc
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster = self
+        targets = argument.Get("targets")
+
+        local buffLynn10Rounds = argument.Get(creatorArgument[1], true)
+        local weaknessMarkLevel = argument.Get(creatorArgument[2], true)
+
+        buffLynn10StatusFunc = function (target)
+            return persistentStatus.BuffLynn10(argument, buffLynn10Rounds, target)
+        end
+        weaknessMarkStatusFunc = function (target)
+            return persistentStatus.WeaknessMark(argument, weaknessMarkLevel, target)
+        end
+    end
+
+    local actions = Table.Create({
+        NewAction("buffLynn10", function (...)
+            return AddPersistentStatusActionForStatusFunc(caster, targets, buffLynn10StatusFunc, false, constant.decimalZero)
+        end),
+        NewAction("weaknessMark", function (...)
+            return AddPersistentStatusActionForStatusFunc(caster, targets, weaknessMarkStatusFunc, false, constant.decimalZero)
+        end),
+    })
+
+    return actions
+end
+
+suit.skill1 = NewSkill(skill1, skill1Argument, {}, {})
+suit.skill2 = NewSkill(skill2, skill2Argument, {}, {})
+suit.skill3 = NewSkill(skill3, skill3Argument, {}, {})
+suit.creator = NewSkill(creator, creatorArgument, {}, {})
+
+--[[
+-------------------------------------------------------------------------------
+    Helpers for GameObject-based reactors (skill1_passive / skill2_passive).
+    These are referenced by LuaFunctionCallOperation nodes inside prefab/JSON
+    reactors; keep signatures stable.
+-------------------------------------------------------------------------------
+--]]
+
+-- skill1_passive condition: self's own round-end trigger.
+function suit.PassiveSkill1Condition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isRoundEnd = eventUtility.IsRoundEndSkill(argument)
+    return (not self.Health.IsDead) and self == caster and isRoundEnd
+end
+
+-- skill1_passive targets: alive enemies that currently carry BuffLynn10.
+function suit.GetWeaknessMarkTargets(argument)
+    return utility.Where(characterFilter.AliveEnemies(argument), HasBuffLynn10)
+end
+
+-- skill2_passive condition: ally's attack landing an attribute-restraint hit.
+function suit.PassiveSkill2Condition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local attackedTargets = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+    local isRestraintAttack = utility.Any(
+        attackedTargets,
+        function (target)
+            return eventUtility.IsCharacterAttackBySkillWithAttributeRestraint(skillEvent, target, false, false, false)
+        end)
+
+    return (not self.Health.IsDead)
+        and characterUtility.IsAlly(self, caster)
+        and isRestraintAttack
+end
+
+return suit

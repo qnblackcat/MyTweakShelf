@@ -1,0 +1,30 @@
+local common           = require("Suit/common")
+local constant         = require("Constant")
+local eventUtility     = require("Event/EventUtility")
+local characterFilter  = require("CharacterFilter")
+local utility          = require("Utility")
+
+local suit = {}
+
+-- return: bool
+function suit.GetHealedAllies(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local aliveAllies = characterFilter.AliveAllies(argument)
+
+    local healedAllies = utility.Where(aliveAllies,
+        function(ally)
+            return eventUtility.IsCharacterHealedBySkill(skillEvent, ally)
+        end)
+
+    return healedAllies
+end
+
+function suit.GetPassiveCondition(argument)
+    local self                 = argument.Get("this")
+    local targets              = argument.Get("targets")
+
+    return (not self.Health.IsDead) and
+        #targets > 0
+end
+
+return suit

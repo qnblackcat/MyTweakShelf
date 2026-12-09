@@ -1,0 +1,28 @@
+local constant = require("Constant")
+local eventUtility = require("Event/EventUtility")
+
+local invisibility = {}
+
+-- It should only be used in Thorns prefab
+function invisibility.IsAttackAndGetDamageByActiveSkill(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isAttackedBySkill = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, false)
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+
+    return
+        (not self.Health.IsDead) and
+        isAttackedBySkill and
+        isActiveSkill
+end
+
+function invisibility.IsNotAttacked(argument)
+    local status  = argument.Get("status")
+    local skillReactorEffect = status.Effects[2]
+    local skillReactorArgument = skillReactorEffect.Get("skillReactor/argument")
+    local attackedTimes = skillReactorArgument.Get("attackedTimes", true)
+
+    return attackedTimes == 0
+end
+
+return invisibility

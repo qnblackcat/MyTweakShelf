@@ -1,0 +1,25 @@
+local utility = require("Utility")
+local constant = require("Constant")
+local characterFilter  = require("CharacterFilter")
+local eventConstant = require("Event/EventConstant")
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = {}
+
+function suit.GetPassiveTriggerCounts(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")    
+
+    local killedCharacters = eventUtility.GetCharactersKilledBySkill(skillEvent)
+    local killedEnemies = utility.Where(
+        killedCharacters,
+        function (character)
+            return self.PlayerFaction.FactionId ~= character.PlayerFaction.FactionId
+        end
+    )
+    
+    return #killedEnemies
+end
+
+return suit

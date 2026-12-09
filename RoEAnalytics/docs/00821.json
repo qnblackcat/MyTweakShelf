@@ -1,0 +1,43 @@
+local revenge           = require("PersistentStatus.Revenge")
+local constant          = require("Constant")
+local utility           = require("Utility")
+
+local suit = {}
+
+function suit.GetRevengeStatusStackCount(argument)
+    local self          = argument.Get("this")
+    return revenge.GetStatusLevelOrZero(self)
+end
+
+function suit.GetIsSkill3EvolvedSkillEnabled(argument)
+    local self          = argument.Get("this")
+    local isEvolved     = argument.Get("isEvolved")
+    local minLevel      = argument.Get("minRevengeLevelForEnabled", true)
+    local statusLevel   = revenge.GetStatusLevelOrZero(self)
+
+    return isEvolved and statusLevel >= minLevel
+end
+
+function suit.GetSkill3EvolvedSkillProbability(argument)
+    local isSkill3EvolvedSkillEnabled = argument.Get("isSkill3EvolvedSkillEnabled")
+
+    if isSkill3EvolvedSkillEnabled then
+        return constant.decimalOne
+    else
+        return constant.decimalZero
+    end
+end
+
+function suit.GetTargetHurtRate(argument)
+    local isSkill3EvolvedSkillEnabled = argument.Get("isSkill3EvolvedSkillEnabled")
+    local rate                        = argument.Get("targetHurt/rate", true)
+    local splashHurtRate              = argument.Get("splashHurt/rate", true)
+
+    if isSkill3EvolvedSkillEnabled then
+        rate = rate + splashHurtRate
+    end
+
+    return rate
+end
+
+return suit

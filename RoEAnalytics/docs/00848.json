@@ -1,0 +1,30 @@
+local common = require("Suit/common")
+local eventUtility = require("Event/EventUtility")
+local constant = require("Constant")
+local utility = require("Utility")
+
+local suit = {}
+
+function suit.GetExtraSkill3Condition(argument)
+    local self         = argument.Get("this")
+    local caster       = argument.Get("caster")
+    local isSkill3     = eventUtility.IsSkill3Name(argument)
+
+    return
+        self == caster and
+        (not self.Health.IsDead) and
+        isSkill3
+end
+
+function suit.GetSelfRoundCondition(argument)
+    local self         = argument.Get("this")
+    local caster       = argument.Get("caster")
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundStart
+end
+
+return suit

@@ -1,0 +1,10 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local extemeDamageTransfer = Table.Create()
+
+function extemeDamageTransfer.IsStatusTransferToTarget(status, target)
+    return
+        status.Id == persistentStatus.Name.ExtremeDamageTransfer and
+        status.Effects[1].Get("transferTarget") == target
+end
+
+return extemeDamageTransfer

@@ -1,0 +1,43 @@
+local utility = require("Utility")
+local constant  = require("Constant")
+local characterUtility = require("CharacterUtility")
+
+local suit = {}
+
+function suit.GetSkill3ShieldProbability(argument)
+    local self                  = argument.Get("this") 
+    local isSkill3Evolved = self.Get("isSkill3Evolved")
+
+    local targets = argument.Get("targets")
+    local isAllTargetsHealthFull = utility.All(
+        targets,
+        function (target)
+            return target.Health.CurrentHealth == target.Health.MaxHealth
+        end
+    )
+
+    if isSkill3Evolved and isAllTargetsHealthFull then
+        return constant.decimalOne
+    else
+        return constant.decimalZero
+    end
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    passive Target Low Health ExtraHealRate
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetHealthLowerHealRate(argument, castee, localVariables)
+    local self = argument.Get("this")
+    local currentBloodPercent = decimal.convert(castee.Health.CurrentHealth) / castee.Health.MaxHealth
+
+    if  characterUtility.IsAlly(self, castee) and
+        currentBloodPercent <= localVariables.Get("healthPercentUpper", true) then
+        return localVariables.Get("extraRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+return suit

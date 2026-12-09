@@ -1,0 +1,370 @@
+{
+  "$id": "1",
+  "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[Pinkcore.Gameplay.StageEntityMockup, Gameplay]], Gameplay",
+  "_variableStoreInfoOp": {
+    "$id": "2",
+    "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+    "_variableStoreInfoOp": {
+      "$id": "3",
+      "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+      "_variableStoreInfoOps": {
+        "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+        "$values": [
+          {
+            "$id": "4",
+            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+            "_value": {
+              "$id": "5",
+              "$type": "Pinkcore.Gameplay.VariableStore, Gameplay",
+              "_nameVariableDictionary": {
+                "$id": "6",
+                "$type": "System.Collections.Generic.Dictionary`2[[System.String, mscorlib],[System.Object, mscorlib]], mscorlib",
+                "persistentStatusInfoManager": {
+                  "$id": "7",
+                  "$type": "Pinkcore.Gameplay.PersistentStatusManager, Gameplay",
+                  "_characterOp": {
+                    "$id": "8",
+                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                    "_variableName": "this"
+                  },
+                  "_statusListOp": {
+                    "$id": "9",
+                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Collections.Generic.IList`1[[Pinkcore.Gameplay.IPersistentStatus, Gameplay]], mscorlib]], Gameplay",
+                    "_variableName": "statusList"
+                  },
+                  "_statusReadonlyCollectionOp": {
+                    "$id": "10",
+                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.IPersistentStatus, Gameplay]], mscorlib]], Gameplay",
+                    "_variableName": "statusList"
+                  },
+                  "_statusClassifierOp": {
+                    "$id": "11",
+                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IPersistentStatusClassifier, Gameplay]], Gameplay",
+                    "_variableName": "persistentStatusClassifier"
+                  },
+                  "_characterSchedulerManagerOp": {
+                    "$id": "12",
+                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharactersSchedulerInfoManager, Gameplay]], Gameplay",
+                    "_variableName": "schedulerManager"
+                  },
+                  "_effectProcessor": {
+                    "$id": "13",
+                    "$type": "Pinkcore.Gameplay.PersistentEffectProcessor, Gameplay",
+                    "_typeExecutorMap": {
+                      "$id": "14",
+                      "$type": "System.Collections.Generic.Dictionary`2[[System.Type, mscorlib],[Pinkcore.Gameplay.IPersistentEffectExecutor, Gameplay]], mscorlib",
+                      "Pinkcore.Gameplay.SkillReactorEffect, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "15",
+                        "$type": "Pinkcore.Gameplay.SkillReactorEffectExecutor, Gameplay",
+                        "_skillReactorManagerOp": {
+                          "$id": "16",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ISkillReactorManager, Gameplay]], Gameplay",
+                          "_variableName": "skillReactorManager"
+                        }
+                      },
+                      "Pinkcore.Gameplay.LuaSkillReactorEffect, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "17",
+                        "$type": "Pinkcore.Gameplay.LuaSkillReactorEffectExecutor, Gameplay",
+                        "_skillReactorManagerOp": {
+                          "$id": "18",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ISkillReactorManager, Gameplay]], Gameplay",
+                          "_variableName": "skillReactorManager"
+                        }
+                      },
+                      "Pinkcore.Gameplay.CharactersCreationReactorEffect, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "19",
+                        "$type": "Pinkcore.Gameplay.CharactersCreationReactorEffectExecutor, Gameplay",
+                        "_characterLifeEventManagerOp": {
+                          "$id": "20",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterLifeEventManager, Gameplay]], Gameplay",
+                          "_variableName": "createEventManager"
+                        }
+                      },
+                      "Pinkcore.Gameplay.TimerEffect, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "21",
+                        "$type": "Pinkcore.Gameplay.TimerEffectExecutor, Gameplay",
+                        "_timerManagerOp": {
+                          "$id": "22",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ITimerManager, Gameplay]], Gameplay",
+                          "_variableName": "timerManager"
+                        }
+                      },
+                      "Pinkcore.Gameplay.StageAttributeRateEffect, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "23",
+                        "$type": "Pinkcore.Gameplay.DummyPersistentEffectProcessor`1[[Pinkcore.Gameplay.StageAttributeRateEffect, Gameplay]], Gameplay"
+                      },
+                      "Pinkcore.Gameplay.SimpleLevelEffect, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "24",
+                        "$type": "Pinkcore.Gameplay.DummyPersistentEffectProcessor`1[[Pinkcore.Gameplay.SimpleLevelEffect, Gameplay]], Gameplay"
+                      }
+                    }
+                  },
+                  "_lifeDataProcessor": {
+                    "$id": "25",
+                    "$type": "Pinkcore.Gameplay.PersistentLifeDataProcessor, Gameplay",
+                    "_typeExecutorMap": {
+                      "$id": "26",
+                      "$type": "System.Collections.Generic.Dictionary`2[[System.Type, mscorlib],[Pinkcore.Gameplay.IPersistentLifeDataExecutor, Gameplay]], mscorlib",
+                      "Pinkcore.Gameplay.CountBasedLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "27",
+                        "$type": "Pinkcore.Gameplay.CountBasedLifeDataExecutor, Gameplay",
+                        "_characterOp": {
+                          "$id": "28",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                          "_variableName": "this"
+                        }
+                      },
+                      "Pinkcore.Gameplay.RoundEventLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "29",
+                        "$type": "Pinkcore.Gameplay.RoundEventLifeDataExecutor, Gameplay",
+                        "_characterOp": {
+                          "$id": "30",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                          "_variableName": "this"
+                        }
+                      },
+                      "Pinkcore.Gameplay.HealthEventLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "31",
+                        "$type": "Pinkcore.Gameplay.HealthEventLifeDataExecutor, Gameplay",
+                        "_characterOp": {
+                          "$id": "32",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                          "_variableName": "this"
+                        }
+                      },
+                      "Pinkcore.Gameplay.TargetAliveLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "33",
+                        "$type": "Pinkcore.Gameplay.TargetAliveLifeDataExecutor, Gameplay"
+                      },
+                      "Pinkcore.Gameplay.TargetExistLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "34",
+                        "$type": "Pinkcore.Gameplay.TargetExistLifeDataExecutor, Gameplay"
+                      },
+                      "Pinkcore.Gameplay.ShieldEffectAvailableLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "35",
+                        "$type": "Pinkcore.Gameplay.ShieldEffectAvailableLifeDataExecutor, Gameplay",
+                        "_characterOp": {
+                          "$id": "36",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                          "_variableName": "this"
+                        }
+                      },
+                      "Pinkcore.Gameplay.TargetLockingLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "37",
+                        "$type": "Pinkcore.Gameplay.TargetLockingLifeDataExecutor, Gameplay"
+                      },
+                      "Pinkcore.Gameplay.StatusLockingLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "38",
+                        "$type": "Pinkcore.Gameplay.StatusLockingLifeDataExecutor, Gameplay"
+                      },
+                      "Pinkcore.Gameplay.CustomLogicLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "39",
+                        "$type": "Pinkcore.Gameplay.CustomLogicLifeDataExecutor, Gameplay"
+                      },
+                      "Pinkcore.Gameplay.LevelEffectAvailableLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "40",
+                        "$type": "Pinkcore.Gameplay.LevelEffectAvailableLifeDataExecutor, Gameplay"
+                      },
+                      "Pinkcore.Gameplay.StatusUniqueLifeData, Gameplay, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null": {
+                        "$id": "41",
+                        "$type": "Pinkcore.Gameplay.StatusUniqueLifeDataExecutor, Gameplay"
+                      }
+                    }
+                  }
+                },
+                "actionCommandProcessor": {
+                  "$id": "42",
+                  "$type": "Pinkcore.Gameplay.StageCommandProcessor, Gameplay",
+                  "_persistentStatusCommandProcessor": {
+                    "$id": "43",
+                    "$type": "Pinkcore.Gameplay.PersistentStatusCommandProcessor, Gameplay",
+                    "_persistentStatusResolverManagerOp": {
+                      "$id": "44",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IPersistentStatusResolverManager, Gameplay]], Gameplay",
+                      "_variableName": "persistentStatusResolver"
+                    },
+                    "_persistentStatusClassifierOp": {
+                      "$id": "45",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IPersistentStatusClassifier, Gameplay]], Gameplay",
+                      "_variableName": "persistentStatusClassifier"
+                    },
+                    "_persistentStatusManager": {
+                      "$ref": "7"
+                    }
+                  }
+                },
+                "characterEventProcessor": {
+                  "$ref": "7"
+                },
+                "actionIntentionEventProcessor": {
+                  "$ref": "7"
+                },
+                "roundEventProcessor": {
+                  "$ref": "7"
+                },
+                "skillReactors": {
+                  "$id": "46",
+                  "$type": "System.Collections.Generic.List`1[[Pinkcore.Gameplay.IArgumentSkillReactor, Gameplay]], mscorlib",
+                  "$values": []
+                },
+                "charactersDestructionReactors": {
+                  "$id": "47",
+                  "$type": "System.Collections.Generic.List`1[[Pinkcore.Gameplay.IArgumentCharactersDestructionReactor, Gameplay]], mscorlib",
+                  "$values": [
+                    {
+                      "$ref": "7"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "$id": "48",
+            "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+            "_op": {
+              "$id": "49",
+              "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+            }
+          }
+        ]
+      }
+    },
+    "_op": {
+      "$id": "50",
+      "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+      "_variableStoreInfoOps": {
+        "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+        "$values": [
+          {
+            "$id": "51",
+            "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+            "_op": {
+              "$id": "52",
+              "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+            }
+          },
+          {
+            "$id": "53",
+            "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+            "_op": {
+              "$id": "54",
+              "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+              "_tuples": {
+                "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                "$values": [
+                  {
+                    "$id": "55",
+                    "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                    "Item1": "statusList",
+                    "Item2": {
+                      "$id": "56",
+                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.List`1[[Pinkcore.Gameplay.IPersistentStatus, Gameplay]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                      "_op": {
+                        "$id": "57",
+                        "$type": "Pinkcore.Gameplay.NewOperation`1[[System.Collections.Generic.List`1[[Pinkcore.Gameplay.IPersistentStatus, Gameplay]], mscorlib]], Gameplay"
+                      }
+                    }
+                  },
+                  {
+                    "$id": "58",
+                    "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                    "Item1": "skillReactorManager",
+                    "Item2": {
+                      "$id": "59",
+                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.ISkillReactorManager, Gameplay],[System.Object, mscorlib]], Gameplay",
+                      "_op": {
+                        "$id": "60",
+                        "$type": "Pinkcore.Gameplay.NewSkillReactorManagerOperation, Gameplay",
+                        "_skillReactorsOp": {
+                          "$id": "61",
+                          "$type": "Pinkcore.Gameplay.CollectionSelectOperation`2[[Pinkcore.Gameplay.IArgumentSkillReactor, Gameplay],[Pinkcore.Gameplay.ISkillReactor, Gameplay]], Gameplay",
+                          "_collectionOp": {
+                            "$id": "62",
+                            "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.IArgumentSkillReactor, Gameplay]], mscorlib]], Gameplay",
+                            "_variableName": "skillReactors"
+                          },
+                          "_selectorOp": {
+                            "$id": "63",
+                            "$type": "Pinkcore.Gameplay.NewSkillReactorOperation, Gameplay",
+                            "_argumentOp": {
+                              "$id": "64",
+                              "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                              "_op": {
+                                "$id": "65",
+                                "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                              }
+                            },
+                            "_argumentSkillReactorOp": {
+                              "$id": "66",
+                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IArgumentSkillReactor, Gameplay]], Gameplay",
+                              "_variableName": "reactor"
+                            }
+                          },
+                          "_elementName": "reactor"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "$id": "67",
+                    "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                    "Item1": "this",
+                    "Item2": {
+                      "$id": "68",
+                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.StageEntityMockup, Gameplay],[System.Object, mscorlib]], Gameplay",
+                      "_op": {
+                        "$id": "69",
+                        "$type": "Pinkcore.Gameplay.NewStageEntityMockupOperation, Gameplay",
+                        "_persistentStatusInfoManagerOp": {
+                          "$id": "70",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IArgumentPersistentStatusInfoManager, Gameplay]], Gameplay",
+                          "_variableName": "persistentStatusInfoManager"
+                        },
+                        "_commandProcessorOp": {
+                          "$id": "71",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IArgumentActionCommandProcessor, Gameplay]], Gameplay",
+                          "_variableName": "actionCommandProcessor"
+                        },
+                        "_characterEventProcessorOp": {
+                          "$id": "72",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IArgumentEventProcessor`1[[System.ValueTuple`2[[Pinkcore.Gameplay.ICharacterUnit, Gameplay],[Pinkcore.Gameplay.CharacterEvent, Gameplay]], mscorlib]], Gameplay]], Gameplay",
+                          "_variableName": "characterEventProcessor"
+                        },
+                        "_actionIntentionEventProcessorOp": {
+                          "$id": "73",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IArgumentEventProcessor`1[[Pinkcore.Gameplay.ActionIntentionEvent, Gameplay]], Gameplay]], Gameplay",
+                          "_variableName": "actionIntentionEventProcessor"
+                        },
+                        "_roundEventProcessorOp": {
+                          "$id": "74",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IArgumentEventProcessor`1[[Pinkcore.Gameplay.RoundEvent, Gameplay]], Gameplay]], Gameplay",
+                          "_variableName": "roundEventProcessor"
+                        },
+                        "_charactersDestructionReactorsOp": {
+                          "$id": "75",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.IArgumentCharactersDestructionReactor, Gameplay]], mscorlib]], Gameplay",
+                          "_variableName": "charactersDestructionReactors"
+                        },
+                        "_skillReactorManagerOp": {
+                          "$id": "76",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ISkillReactorManager, Gameplay]], Gameplay",
+                          "_variableName": "skillReactorManager"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "_op": {
+    "$id": "77",
+    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.StageEntityMockup, Gameplay]], Gameplay",
+    "_variableName": "this"
+  }
+}

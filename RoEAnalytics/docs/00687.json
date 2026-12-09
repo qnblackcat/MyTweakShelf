@@ -1,0 +1,117 @@
+local constant = require("Constant")
+local itemType = require("Mode.ItemType")
+
+local bossFightResult = {}
+
+function bossFightResult.GetResult(parameter)
+    local scoreParameters = parameter.scoreParameters
+    local difficultyCoefficient = decimal.fromStr(scoreParameters.difficultyCoefficient)
+
+    local rounds = parameter.rounds;
+
+    local enum = Enumerable.CastAsEnumerable(parameter.aryBossHealth)
+    local totalCurrentHealth = enum:Sum([[t => t.currentHealth]])
+    local totalMaxHealth = enum:Sum([[t => t.maxHealth]])
+
+    local bossDefeatScore = constant.decimalZero
+    local maxDefeatScore = decimal.fromStr(scoreParameters.bossDefeatScores)
+
+    if (parameter.battleResult == BattleResult.Win) then
+        bossDefeatScore = maxDefeatScore
+    end
+
+    local remainingHealthRate = decimal.round(totalCurrentHealth / totalMaxHealth, 2)
+    local damageRate = constant.decimalOne - remainingHealthRate
+    local damageScoreMultiplier = decimal.fromStr("100")
+
+    local actionScore = (rounds.maxScoreRounds - rounds.scoreRounds) * difficultyCoefficient
+    local damageScore = damageRate * damageScoreMultiplier * difficultyCoefficient
+
+    local bonusRate = constant.decimalZero
+    local bonusSettingTuples = {}
+
+    local maxBonusRate = nil
+
+    if (scoreParameters.bonusSetting ~= nil) then
+        maxBonusRate = scoreParameters.bonusSetting.max
+
+        local playerCharacterSettings = Enumerable.CastAsEnumerable(parameter.playerCharacterSettings)
+
+        bonusSettingTuples =
+            Enumerable.CastAsEnumerable(scoreParameters.bonusSetting.itemBonusSettings)
+                :Where(
+                    [[setting, anyMatchedId, battleSuitType => setting.itemType == battleSuitType and anyMatchedId(setting)]],
+                    function (setting)
+                        return playerCharacterSettings:Any([[c, setting => c.TypeId == setting.itemId ]], setting)
+                    end,
+                    itemType.BattleSuit)
+                :Select(
+                    [[setting, GetMatchedCharacterSetting => { setting, GetMatchedCharacterSetting(setting) } ]],
+                    function (setting)
+                        return playerCharacterSettings:First([[c, setting => c.TypeId == setting.itemId ]], setting)
+                    end)
+                :ToList()
+
+        if (#bonusSettingTuples > 0) then
+            bonusRate =
+                Enumerable
+                    .CastAsEnumerable(bonusSettingTuples)
+                    :Sum([[t => t[1].bonusRate]])
+
+            if (maxBonusRate ~= nil and bonusRate > maxBonusRate) then
+                bonusRate = maxBonusRate
+            end
+        end
+    end
+
+    local totalScore = (bossDefeatScore + actionScore + damageScore) * (constant.decimalOne + bonusRate)
+
+    return
+        {
+            [0] =
+                {
+                    TotalScore = totalScore,
+                    BossDefeatScore = bossDefeatScore,
+                    ActionScore = actionScore,
+                    DamageScore = damageScore,
+                    ScoreRounds = rounds.scoreRounds,
+                },
+            [1] =
+                {
+                    BossMaxHealth = totalMaxHealth,
+                    BossCurrentHealth = totalCurrentHealth,
+                    BossRemainingHealthPercentage = remainingHealthRate * decimal.fromStr("100"),
+                },
+        },
+        {
+            TotalScore = totalScore,
+            BossDefeat =
+            {
+                Score = bossDefeatScore,
+                Max = maxDefeatScore,
+            },
+            ActionScore =
+            {
+                RawValue = rounds.scoreRounds,
+                Score = actionScore,
+                Max = rounds.maxScoreRounds * difficultyCoefficient,
+            },
+            DamageScore =
+            {
+                RawValue = damageRate,
+                Score = damageScore,
+                Max = damageScoreMultiplier * difficultyCoefficient,
+            },
+            Bonus =
+            {
+                HasBonus = (#bonusSettingTuples > 0),
+                HasMaxBonusRate = (maxBonusRate ~= nil),
+                MaxBonusRate = maxBonusRate == nil and constant.decimalZero or maxBonusRate,
+                BonusRate = bonusRate,
+                Settings = bonusSettingTuples,
+            },
+            Statistic = parameter.statistic,
+        }
+end
+
+return bossFightResult

@@ -1,0 +1,38 @@
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+
+local oppressiveness = {}
+
+function oppressiveness.IsAlive(argument)
+    local self       = argument.Get("this")
+    local roundEvent = argument.Get("roundEvent")
+    local caster     = roundEvent.Character
+    local isRoundEnd = roundEvent.EventType == RoundEventType.RoundEnd
+    local hasLock = persistentStatus.HasOneOfStatuses(
+        self.PersistentStatusInfoManager.AllStatusCollection,
+        {
+            persistentStatus.Name.OppressivenessLock,
+        })
+
+    local isExpired  =  (not self.Health.IsDead) and
+                        self == caster and
+                        isRoundEnd and
+                        (not hasLock)
+                        
+    return not isExpired
+end
+
+function oppressiveness.GetLevel(oppressivenessStatus)
+    return oppressivenessStatus.Effects[1].Get("level")
+end
+
+function oppressiveness.IsTriggeredBySkill(argument)
+    local self                 = argument.Get("this")
+    local skillEvent           = argument.Get("skillEvent")
+
+    return
+        (not self.Health.IsDead) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, true, false)
+end
+
+return oppressiveness

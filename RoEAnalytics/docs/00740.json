@@ -1,0 +1,10 @@
+local persistentStatus  = require("PersistentStatus/PersistentStatus")
+
+local researchResultS3 = {}
+
+function researchResultS3.GetResultLevel(character)
+    local result = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.ResearchResultS3)
+    return result ~= nil and result.Effects[1].Get("level") or 0
+end
+
+return researchResultS3

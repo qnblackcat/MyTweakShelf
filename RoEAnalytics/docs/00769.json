@@ -1,0 +1,82 @@
+require("ActionOperation.Skill")
+require("Command")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local effect = require("PersistentEffect.PersistentEffect")
+local lifeData = require("PersistentLifeData.PersistentLifeData")
+local constant = require("Constant")
+local eventUtility = require("Event/EventUtility")
+
+local stageSkill = Table.Create({})
+
+local function AddPersistentStatusActionCommand(target, status)
+    local commandHit = NewStageHit()
+    local command = AddPersistentStatusCommand(status)
+    return NewActionCommandWithoutExtensiveAttributes(commandHit, command, target)
+end
+
+local function AddPersistentStatusAction(targets, status)
+    return
+        Enumerable.FromList(targets)
+        :Select([[ target, status, AddStatusCommandFunc => AddStatusCommandFunc(target, status)]],
+            status,
+            AddPersistentStatusActionCommand)
+        :ToList()
+end
+
+local function processWaveStart(argument)
+    local self = argument.Get("this")
+    local characters = argument.Get(constant.VariableName.Characters)
+
+    local enemyRoundsVariable = argument.Get("enemyRoundsVariable")
+    enemyRoundsVariable.Set("enemyRounds", 0)
+    local pvpArgumentProvider = argument.Get("stageVariables/pvp")
+
+    local actions = Table.Create(
+    {
+        NewAction(
+            "addPvpRecoveryRate",
+            function ()
+                return AddPersistentStatusAction(
+                    { self },
+                    persistentStatus.PvpExtraRateStatus(pvpArgumentProvider, 0, characters[1]))
+            end)
+    })
+
+    return actions
+end
+
+local function processRoundEvent(argument)
+    local enemyRoundsVariable = argument.Get("enemyRoundsVariable")
+
+    local self         = argument.Get("this")
+    local caster       = argument.Get("caster")
+    local isRoundEnd   = eventUtility.IsRoundEndSkill(argument)
+    local enemyRounds  = enemyRoundsVariable.Get("enemyRounds");
+
+    local actions = Table.Create({})
+
+    if caster.PlayerFaction.FactionId == constant.Faction.Enemy and isRoundEnd then
+        enemyRounds = enemyRounds + 1
+        enemyRoundsVariable.Set("enemyRounds", enemyRounds)
+        local pvpArgumentProvider = argument.Get("stageVariables/pvp")
+
+        actions = Table.Create(
+        {
+            NewAction(
+                "addPvpRate",
+                function ()
+                    return AddPersistentStatusAction(
+                        { self },
+                        persistentStatus.PvpExtraRateStatus(pvpArgumentProvider, enemyRounds, caster))
+                end)
+        })
+    end
+
+    return actions
+end
+
+-- StageSkill List
+stageSkill["ProcessWaveStart"] = NewSkill(processWaveStart)
+stageSkill["ProcessRoundEvent"] = NewSkill(processRoundEvent)
+
+return stageSkill

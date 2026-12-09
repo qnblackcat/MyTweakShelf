@@ -1,0 +1,103 @@
+local common = require("AIModule.common")
+local utility = require("Utility")
+
+-- AI固定格式: table
+-- 後續會定義三個必要function: InitState, Update, QueryCommand
+
+local ai =
+{
+}
+
+local BossState =
+{
+    State1 = 0,
+    State2 = 1,
+}
+
+function ai.InitState(agent)
+    return
+    {
+        State = BossState.State1,
+        AiStatus = common.AiStatus.None
+    }
+    -- AiStatus 可參考common.AiStatus設定為Berserk, Weaken, PowerUp => 有對應顯示
+end
+
+-- AI 更新狀態的function，會在任一角色施放完技能時呼叫
+-- agent: 持有AI的角色
+-- memoryTable: 每次執行會保留狀態，相當於白板，可以記錄需要的資訊，與QueryCommand中的共用
+
+function ai.Update(agent, memoryTable)
+    local state = memoryTable.State
+    if state == BossState.State1 and agent.Health/agent.MaxHealth < utility.Decimal(0.5) then
+        memoryTable.State = BossState.State2
+        memoryTable.AiStatus = common.AiStatus.PowerUp
+    end
+
+BossSkillSet = {
+    PhaseOne = {1, 2, 3},
+    PhaseTwo = {4, 5, 6},
+}
+
+BossPhaseCheckPoing = {
+    PhaseTwo = 0.5
+}
+
+end
+
+function ai.QueryCommand(info, memoryTable, param)
+    -- 追蹤血量變化
+    if memoryTable.HealthRatio == nil then
+        memoryTable.HealthRatio = info.Self.Health / info.Self.MaxHealth
+    else
+        local currentHealthRatio = info.Self.Health / info.Self. MaxHealth
+        -- 如果血量從PhaseTwo以上進入PhaseTwo以下
+        -- 未來將不再把 Skill_set 回推到 phase one
+        if memoryTable.HealthRatio > BossPhaseCheckPoing.PhaseTwo* decimal.fromStr("1") and currentHealthRatio <= BossPhaseCheckPoing.PhaseTwo* decimal.fromStr("1") then
+            memoryTable.SkipPhaseOne = true
+       end
+        -- 更新血量資料
+        memoryTable.HealthRatio = currentHealthRatio
+    end
+
+    Skill_set = {}
+    HpRatio = info.Self.Health / info.Self.MaxHealth
+
+if HpRatio <= BossPhaseCheckPoing.PhaseTwo* decimal.fromStr("1") then
+    Skill_set = BossSkillSet.PhaseTwo
+else
+    Skill_set = BossSkillSet.PhaseOne
+end
+
+-- 檢查是否需要因回復血量而修正技能組
+if memoryTable.SkipPhaseOne and Skill_set == BossSkillSet.PhaseOne then
+    Skill_set = BossSkillSet.PhaseTwo
+end
+
+    --check skill from the last to the second one
+    for i = #Skill_set, 2, -1 do
+        local skill = info.Self.Skills[Skill_set[i]]
+        if skill.IsActive then
+            if common.isHealingSkill(skill) then
+                local healingTarget = common.TryGetQualifiedHealingTarget(info, skill, common.HpRateThreshold)
+                if healingTarget ~= nil then
+                    --determine select target by potentialTargets
+                    if skill.potentialTargets == nil then
+                        return Skill_set[i] - 1, {}
+                    --if healingTarget is not relative to potentialTargets
+                    elseif common.containsElement(skill.potentialTargets, healingTarget) == false then
+                        return Skill_set[i] - 1, common.chooseRamdomCharacter(skill.potentialTargets)
+                    else
+                        return Skill_set[i] - 1, { healingTarget }
+                    end
+                end
+            else
+                return Skill_set[i] - 1, common.chooseRamdomCharacter(skill.potentialTargets)
+            end
+        end
+    end
+
+    -- fallback to normal skill
+    return Skill_set[1] - 1, common.chooseRamdomCharacter(info.Self.Skills[Skill_set[1]].potentialTargets)
+end
+return ai

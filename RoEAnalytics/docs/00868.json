@@ -1,0 +1,34 @@
+local battleFormula       = require("BattleFormula")
+local characterUtility    = require("CharacterUtility")
+local constant            = require("Constant")
+local eventUtility        = require("Event/EventUtility")
+local eventConstant       = require("Event/EventConstant")
+local persistentStatus    = require("PersistentStatus/PersistentStatus")
+local utility             = require("Utility")
+local suit = {}
+
+function suit.IsSelfNotHaveDamageReduction(argument)
+    local self       = argument.Get("this")
+
+    local checkHasDamageReduction = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.DamageReduction)
+
+    local isSelfNotHaveDamageReduction = not checkHasDamageReduction(self)
+    
+    return isSelfNotHaveDamageReduction
+end
+
+function suit.GetAttackedWithoutDamageReductionCondition(argument)
+    local self                    = argument.Get("this")
+    local skillEvent              = argument.Get("skillEvent")
+                                  -- from prevSkillState:notHaveDamageReduction
+    local notHaveDamageReduction  = argument.Get("notHaveDamageReduction")
+         
+    local isSelfAttackedBySkill = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, false, true)
+
+    return
+        (not self.Health.IsDead) and
+        notHaveDamageReduction and
+        isSelfAttackedBySkill
+end
+
+return suit

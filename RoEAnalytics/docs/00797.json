@@ -1,0 +1,125 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local common           = require("Suit/common")
+local constant         = require("Constant")
+local eventConstant    = require("Event/EventConstant")
+local eventUtility     = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local effect           = require("PersistentEffect.PersistentEffect")
+local utility          = require("Utility")
+
+
+local passiveSkillArgument = Table.Create({
+    "passive/singlePercentageDefenseRate/singlePercentageValue",
+    "passive/singlePercentageDefenseRate/maxValue",
+})
+
+local suit = {}
+
+--[[
+    input:  skillEvent
+    output: tuple array, each tuple represents (Character: ICharacterUnit, Ev: IPersistentStatusEvent)
+--]]
+local function GetStatusExpiredEvent(skillEvent, persistentStatusClassifier)
+    local isStatusNonPassiveCondition =
+        -- tuple: (Character: CharacterUnit, Ev: IPersistentStatusEvent)
+        function(tuple)
+            return not persistentStatusClassifier.IsPassive(tuple.Ev.Get("status/id"))
+        end
+
+    -- Only for CountBasedLifeData
+    local isStatusExpiredCondition =
+        -- tuple: (Character: CharacterUnit, Ev: IPersistentStatusEvent)
+        function(tuple)
+            local status    = tuple.Ev.Get("status")
+            local eventType = tuple.Ev.Get("eventType")
+
+            if eventType == PersistentStatusEventType.Remove then
+                local remainingRound = persistentStatus.GetRemainingRoundsOrNil(status)
+                return remainingRound ~= nil and remainingRound <= 0
+            end
+
+            return false
+        end
+
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterPersistentStatusEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.PersistentStatusEvent,
+        true)
+
+    local validCharacterPersistentStatusEventTuples = utility.Where(
+        characterPersistentStatusEventTuples,
+        isStatusNonPassiveCondition)
+
+    return utility.Where(validCharacterPersistentStatusEventTuples, isStatusExpiredCondition)
+end
+
+-- return: bool
+function suit.IfHealthLockStatusExpired(argument)
+    local self                       = argument.Get("this")
+    local skillEvent                 = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local isSelfHealthLockStatusCondition =
+        -- tuple: (Character: CharacterUnit, Ev: IPersistentStatusEvent)
+        function(tuple)
+            return
+                tuple.Character == self and
+                tuple.Ev.Get("status/id") == persistentStatus.Name.HealthLock
+        end
+
+    local expiredStatusEventTuples = GetStatusExpiredEvent(skillEvent, persistentStatusClassifier)
+
+    return utility.Any(expiredStatusEventTuples, isSelfHealthLockStatusCondition)
+end
+
+function suit.GetLossHealthDefense(argument, localVariables)
+    local self                  = argument.Get("this")
+    local lossHealthPercentage  = common.GetLossHealthPercentage(self)
+    local singlePercentageValue = localVariables.Get("singlePercentageValue", true)
+    local maxValue              = localVariables.Get("maxValue", true)
+
+    return utility.Clamp(lossHealthPercentage * singlePercentageValue, constant.decimalZero, maxValue)
+end
+
+local function passiveSkill(argument)
+    local caster, targets = nil, nil
+    local status = nil
+    if argument ~= nil then
+        local self = argument.Get("this")
+        caster = self
+        targets = {self}
+        local singlePercentageValue = argument.Get(passiveSkillArgument[1], true)
+        local maxValue = argument.Get(passiveSkillArgument[2], true)
+        local effects =
+        {
+            effect.CreateLuaFunctionBasicAttributeEffect(
+                constant.AttributeType.DefenseRate,
+                "Suit/suit_Fen_3",
+                "GetLossHealthDefense",
+                self,
+                {
+                    ["singlePercentageValue"] = singlePercentageValue,
+                    ["maxValue"] = maxValue
+                }),
+        }
+        status = persistentStatus.Passive(effects)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("singlePercentageDefenseRate", function ()
+            return AddPersistentStatusAction(caster, targets, status, true, constant.decimalZero)
+        end)
+    })
+
+    return actions
+end
+
+suit.PassiveSkill = NewSkill(passiveSkill, {}, {}, {})
+
+return suit

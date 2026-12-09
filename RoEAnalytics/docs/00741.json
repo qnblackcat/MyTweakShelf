@@ -1,0 +1,43 @@
+local characterFilter = require("CharacterFilter")
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility = require("Utility")
+
+local restraintCritical = {}
+
+function restraintCritical.GetWeaknessMarkDecreasedAmount(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+
+    return utility.Sum(
+        aliveEnemies,
+        function (enemy)
+            return eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+                skillEvent,
+                enemy,
+                persistentStatus.Name.WeaknessMark,
+                false,
+                true
+            )
+        end
+    )
+end
+
+function restraintCritical.ReactorCondition(argument)
+    local self = argument.Get("this")
+    local deltaLevel = argument.Get("deltaLevel")
+
+    return (not self.Health.IsDead) and
+        deltaLevel > 0
+end
+
+function restraintCritical.TokenReactorCondition(argument)
+    local self = argument.Get("this")
+    local tokenLevel = argument.Get("tokenLevel")
+
+    return (not self.Health.IsDead) and
+        eventUtility.IsRoundStartSkill(argument) and
+        tokenLevel > 0
+end
+
+return restraintCritical

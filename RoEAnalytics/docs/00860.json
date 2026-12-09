@@ -1,0 +1,44 @@
+local characterUtility  = require("CharacterUtility")
+local characterFilter  = require("CharacterFilter")
+local eventUtility      = require("Event.EventUtility")
+local eventConstant     = require("Event/EventConstant")
+local utility           = require("Utility")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 3
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetExtraRoundFromAliveEnimies(argument)
+    local rounds  = argument.Get("rounds", true)
+    local extraRoundPerEnemy  = argument.Get("extraRoundPerEnemy", true)
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+
+    return rounds + (#aliveEnemies * extraRoundPerEnemy)
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetPassiveSkillCondition(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local probability = argument.Get("passive/skill/probability", true)
+    local targets    = argument.Get("targets")
+
+    return
+        (not self.Health.IsDead) and
+        targets and
+        #targets > 0 and
+        (not targets[1].Health.IsDead ) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, true) and
+        utility.ProbabilityCheck("PassiveSkillCondition" ,probability)
+end
+
+return suit

@@ -1,0 +1,13 @@
+local eventUtility      = require("Event/EventUtility")
+
+local lifeBindingEffect = {}
+
+function lifeBindingEffect.IsMasterDead(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local master = argument.Get("master")
+    local self = argument.Get("this")
+
+    return master.Health.IsDead and not self.Health.IsDead and eventUtility.IsCharacterAttackedBySkill(skillEvent, master, false, true, false)
+end
+
+return lifeBindingEffect

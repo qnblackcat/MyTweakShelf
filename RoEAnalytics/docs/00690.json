@@ -1,0 +1,28 @@
+local constant         = require("Constant")
+local utility          = require("Utility")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+
+local burnAmplifyEffect = {}
+
+function burnAmplifyEffect.GetAmplifyRate(target)
+    local effects = persistentEffect.GetAllEffectsFromCharacter(target)
+    local burnAmplifyEffect = utility.Where(effects,
+    function (effect)
+        return
+            effect.Get("type").Name == persistentEffect.Type.CustomStatusDataEffect and
+            effect.Get("id") == persistentEffect.CustomStatusDataEffectType.BurnAmplifyEffect
+    end)
+
+    local amplifyRate =
+        utility
+            .Sum(
+                burnAmplifyEffect,
+                function (effect)
+                    return effect.Get(persistentEffect.CustomStatusDataEffectVariableName.BurnAmplifyEffect.Rate)
+                end,
+                constant.decimalOne)
+
+    return amplifyRate
+end
+
+return burnAmplifyEffect

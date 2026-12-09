@@ -1,0 +1,52 @@
+local common = require("AIModule.common")
+local constant = require("Constant")
+local defaultPriority = Table.Create({4,3,2,1})
+
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, table, param)
+    for index = #info.Self.Skills, 2, -1 do
+        local skill = info.Self.Skills[index]
+        if skill.IsActive then
+            if index >= 3 then -- 究極技或神器(究極)技
+                if #skill.potentialTargets == 0 then
+                    return index - 1, {}
+                elseif common.containsElement(skill.potentialTargets, info.Selected) then
+                    return index - 1, { info.Selected }
+                else -- 找攻擊值最高的隊友
+                    local returnChar = nil
+                    local maxState = decimal.min
+                    for _, c in pairs(skill.potentialTargets) do
+                        if c ~= info.Self then -- 排除自身
+                            if c.Attack > maxState then
+                                maxState = c.Attack
+                                returnChar = c
+                            end
+                        end
+                    end
+                    if returnChar == nil then
+                        return index - 1, { info.Self }
+                    else
+                        return index - 1, { returnChar }
+                    end
+                end
+            else
+                return index - 1, common.tryToChooseSelectedTarget(skill, info.Selected)
+            end
+        end
+    end
+
+    -- fallback to skill 1
+    return 0, common.tryToChooseSelectedTarget(info.Self.Skills[1], info.Selected)
+end
+
+return ai

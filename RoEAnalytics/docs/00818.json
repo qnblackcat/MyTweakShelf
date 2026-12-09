@@ -1,0 +1,21 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local characterFilter  = require("CharacterFilter")
+
+local suit = Table.Create({})
+
+function suit.GetSkill2OmitDamageTarget(argument)
+    local self = argument.Get("this")
+    local isSkill2Evolved = self.Get("isSkill2Evolved", true)
+
+    if isSkill2Evolved then
+        local filterResult =  characterFilter.ExcludeSelfLeastHealthPointsAlly(argument)
+        table.insert(filterResult, self)
+
+        return filterResult
+    else
+        return characterFilter.LeastHealthPointsAlly(argument)
+    end
+end
+
+return suit

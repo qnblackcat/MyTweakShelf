@@ -1,0 +1,116 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local constant         = require("Constant")
+local utility          = require("Utility")
+local characterUtility = require("CharacterUtility")
+local eventUtility     = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = Table.Create()
+
+local skill3PassiveArgument = Table.Create({
+    "advancedEffectHurt/effectCoefficient",
+    "advancedEffectHurt/decayPerTrigger",
+})
+
+local function GetAuraKeleira7Status(character)
+    return persistentStatus.GetCharacterFirstStatus(character, "AuraKeleira7")
+end
+
+local function GetPassiveKeleira7Status(character)
+    return persistentStatus.GetCharacterFirstStatus(character, "PassiveKeleira7")
+end
+
+local function GetPassiveKeleira7Level(character)
+    local status = GetPassiveKeleira7Status(character)
+    assert(status ~= nil, "[ERROR]: PassiveKeleira7 not found on character (lifecycle expected to match AuraKeleira7)")
+    return status.Effects[1].Get("level")
+end
+
+local function skill3_passive(argument)
+    local passiveCaster, targets, hurtPointsFunc
+    if argument ~= nil then
+        targets = argument.Get(constant.VariableName.Targets)
+        passiveCaster = argument.Get(constant.VariableName.PassiveCaster)
+
+        local passiveKeleira7Level = GetPassiveKeleira7Level(targets[1])
+        local coefficient = argument.Get(skill3PassiveArgument[1], true)
+        local decayPerTrigger = argument.Get(skill3PassiveArgument[2], true)
+        local decayedCoefficient = coefficient - passiveKeleira7Level * decayPerTrigger
+
+        hurtPointsFunc = function (c, target)
+            return decayedCoefficient * c.Get("currentAttributes/MaxHealthPoints")
+        end
+    end
+
+    return Table.Create({
+        NewAction("advancedEffectHurt", function (...)
+            return AddEffectHurtActionWithoutExtensiveAttributes(passiveCaster, targets, hurtPointsFunc, passiveCaster)
+        end),
+        NewAction("passiveKeleira7LevelAdjust", function (...)
+            return AdjustStatusLevelAction(passiveCaster, targets, GetPassiveKeleira7Status, 1)
+        end),
+    })
+end
+
+suit.skill3_passive = NewSkill(skill3_passive, skill3PassiveArgument, {}, {})
+
+-- Reactor condition helpers（由 prefab LuaFunctionCallOperation 呼叫，簽名固定 function(argument)）。
+
+function suit.PassiveSkill2Condition(argument)
+    local self = argument.Get(constant.VariableName.This)
+    local caster = argument.Get(constant.VariableName.Caster)
+    local passiveCaster = argument.Get(constant.VariableName.PassiveCaster)
+    local oppressivenessLevel = argument.Get("oppressivenessLevel")
+
+    return (not passiveCaster.Health.IsDead)
+        and (not self.Health.IsDead)
+        and self == caster
+        and characterUtility.IsEnemy(self, passiveCaster)
+        and oppressivenessLevel > 0
+        and eventUtility.IsRoundEndSkill(argument)
+end
+
+-- 天魔領域觸發條件：天魔領域 &&（受到狀態傷害 || 受到我方攻擊傷害）。
+function suit.PassiveSkill3Condition(argument)
+    local self          = argument.Get(constant.VariableName.This)
+    local passiveCaster = argument.Get(constant.VariableName.PassiveCaster)
+    local skillEvent    = argument.Get(constant.VariableName.SkillEvent)
+    local skillId       = argument.Get(constant.VariableName.SkillEventSkillId)
+    local preStateHasAuraKeleira7 = argument.Get("hasAuraKeleira7")
+    local skillStateHasAuraKeleira7 = GetAuraKeleira7Status(passiveCaster) ~= nil
+
+    if skillId == "keleira7Skill3Passive" then
+        return false
+    end
+
+    if passiveCaster.Health.IsDead or self.Health.IsDead then
+        return false
+    end
+
+    if not preStateHasAuraKeleira7 or not skillStateHasAuraKeleira7 then
+        return false
+    end
+
+    if not eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, true, false) then
+        return false
+    end
+
+    local passiveKeleira7Level = GetPassiveKeleira7Level(self)
+    local maxTriggerCount = argument.Get("advancedEffectHurt/maxTriggerCount", true)
+
+    return passiveKeleira7Level < maxTriggerCount
+end
+
+-- 神器被動2 觸發條件：技能結束、場上有「非自身」單位死亡。護盾套用由 prefab 完成。
+function suit.ArtifactPassiveCondition(argument)
+    local self = argument.Get(constant.VariableName.This)
+    local skillEvent = argument.Get(constant.VariableName.SkillEvent)
+    if self.Health.IsDead then
+        return false
+    end
+    local killed = eventUtility.GetCharactersKilledBySkill(skillEvent)
+    return utility.Any(killed, function (c) return c ~= self end)
+end
+
+return suit

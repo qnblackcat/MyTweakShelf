@@ -1,0 +1,30 @@
+--[[
+    Shared constants for v2 AI modules.
+--]]
+
+return {
+    SettingKeys = {
+        Heal = { "Heal", "HealByCountStatus(DamageTransfer)", "AdvancedHeal" },
+        RemoveDebuff = { "RemoveAllDebuff", "RemoveRandomDebuff" },
+    },
+
+    -- ActionCategory values determine targeting priority:
+    -- higher value = higher priority in Classifier.GetActionCategoriesWithTargetKey
+    ActionCategory = {
+        Default = 0,
+        Healing = 1,
+        DebuffRemoval = 2,
+        Hurt = 3,
+    },
+
+    Threshold = {
+        HealTargetHpRate = decimal.convert(0.75),
+    },
+
+    AiStatus = {
+        None = -1,
+        Berserk = 0,
+        PowerUp = 1,
+        Weaken = 2,
+    },
+}

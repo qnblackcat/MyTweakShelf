@@ -1,0 +1,131 @@
+local utility = require("Utility")
+local constant = require("Constant")
+
+local common =
+{
+    SkillName =
+    {
+        Skill1 = "skill1",
+        Skill2 = "skill2",
+        Skill3 = "skill3",
+        Skill1Artifact = "skill1_artifact",
+        Skill2Artifact = "skill2_artifact",
+        Skill3Artifact = "skill3_artifact",
+    },
+    SkillTag =
+    {
+        Skill1 = "skill1",
+        Skill2 = "skill2",
+        Skill3 = "skill3",
+    }
+}
+
+--[[
+    return loss health percentage in round integer.
+
+    Ex. MaxHealthPoints = 5000,
+        CurrentHealthPoints interval:
+            4951 ~ 5000, return 0 (it means 0%)
+            4901 ~ 4950, return 1
+            4851 ~ 4900, return 2
+            ...
+--]]
+function common.GetLossHealthPercentage(character)
+    local healthGauge          = character.Health.HealthGauges[1]
+    local lossHealth           = healthGauge.MaxHealthPoints - healthGauge.CurrentHealthPoints
+    local lossHealthPercentage = decimal.floor( (decimal.fromStr("100") * lossHealth) / healthGauge.MaxHealthPoints)
+
+    return decimal.toInt(lossHealthPercentage)
+end
+function common.GetAliveTargets(argument)
+    local actionNameEventMap = argument.Get("skillEvent/actionNameEventMap")
+    local hurtTargetsReault  = Enumerable.FromDictionary(actionNameEventMap)
+        :First([[ kvp => kvp.key == "targets" ]])
+
+    if hurtTargetsReault == nil then
+        return {}
+    end
+
+    local hurtTargetsVariableStore = hurtTargetsReault.value
+    local hurtTargets              = hurtTargetsVariableStore.Get("targets")
+
+    return
+        Enumerable.CastAsEnumerable(hurtTargets)
+        :Where([[ character => not character.Health.IsDead ]])
+        :ToList()
+end
+
+function common.HasSkillTag(skillTags, targetTag)
+    return utility.Any(
+        skillTags,
+        function (skillTag)
+            return skillTag == targetTag
+        end
+    )
+end
+
+function common.IsSkill1Name(skillId)
+    return skillId == common.SkillName.Skill1 or skillId == common.SkillName.Skill1Artifact
+end
+
+function common.IsSkill2Name(skillId)
+    return skillId == common.SkillName.Skill2 or skillId == common.SkillName.Skill2Artifact
+end
+
+function common.IsSkill3Name(skillId)
+    return skillId == common.SkillName.Skill3 or skillId == common.SkillName.Skill3Artifact
+end
+
+function common.IsActiveSkill(skillInfo)
+    return skillInfo[constant.SkillInfo.Key.IsActiveSkill]
+end
+
+function common.IsSkill1Tag(skillInfo)
+    local skillTags = skillInfo[constant.SkillInfo.Key.SkillTags]
+    return common.HasSkillTag(skillTags, common.SkillTag.Skill1)
+end
+
+function common.IsSkill2Tag(skillInfo)
+    local skillTags = skillInfo[constant.SkillInfo.Key.SkillTags]
+    return common.HasSkillTag(skillTags, common.SkillTag.Skill2)
+end
+
+function common.IsSkill3Tag(skillInfo)
+    local skillTags = skillInfo[constant.SkillInfo.Key.SkillTags]
+    return common.HasSkillTag(skillTags, common.SkillTag.Skill3)
+end
+
+function common.GetExtraSkill1ReactorCondition(argument)
+    local self         = argument.Get(constant.VariableName.This)
+    local caster       = argument.Get(constant.VariableName.Caster)
+    local skillId      = argument.Get(constant.VariableName.SkillEventSkillId)
+    local aliveTargets = argument.Get("aliveTargets")
+    local probability  = argument.Get("extraProbability", true)
+
+    print("GetExtraSkill1ReactorCondition")
+    print(tostring(skillId))
+
+    return
+        self == caster and
+        (skillId == common.SkillName.Skill1 or skillId == common.SkillName.Skill1Artifact) and
+        (not self.Health.IsDead) and
+        #aliveTargets > 0 and
+        utility.ProbabilityCheck("ExtraSkill1", probability)
+end
+
+function common.GetExtraSkill2ReactorCondition(argument)
+    local self         = argument.Get(constant.VariableName.This)
+    local caster       = argument.Get(constant.VariableName.Caster)
+    local skillId      = argument.Get(constant.VariableName.SkillEventSkillId)
+    local aliveTargets = argument.Get("aliveTargets")
+    local probability  = argument.Get("extraProbability", true)
+
+    return
+        self == caster and
+        (skillId == common.SkillName.Skill2 or skillId == common.SkillName.Skill2Artifact) and
+        (not self.Health.IsDead) and
+        #aliveTargets > 0 and
+        utility.ProbabilityCheck("ExtraSkill2", probability)
+end
+
+return common

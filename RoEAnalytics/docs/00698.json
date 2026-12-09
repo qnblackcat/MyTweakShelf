@@ -1,0 +1,93 @@
+local utility          = require("Utility")
+local eventUtility     = require("Event.EventUtility")
+local eventConstant    = require("Event/EventConstant")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+
+local totalSufferedDamageEffect = {}
+
+--[[
+-------------------------------------------------------------------------------
+    SkillReactor
+-------------------------------------------------------------------------------
+--]]
+
+function totalSufferedDamageEffect.GetSufferedDamageCondition(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+                         -- from skillState
+    local sufferedDamage = argument.Get("sufferedDamage")
+
+    return sufferedDamage > 0
+end
+
+function totalSufferedDamageEffect.GetSufferedDamage(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        false)
+
+    local healthChangeAppliedSum = utility.Sum(characterHealthEventTuples,
+        function (tuple)
+            if tuple.Character == self and
+               (tuple.Ev.Get("healthEffectType") == HealthEventType.Damage or
+                tuple.Ev.Get("healthEffectType") == HealthEventType.Sacrifice) then
+                return tuple.Ev.Get("healthChangeApplied")
+            end
+            return 0
+        end
+    )
+
+    return healthChangeAppliedSum
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Merger
+-------------------------------------------------------------------------------
+--]]
+
+function totalSufferedDamageEffect.CreateVariableStoreForMerging(argument)
+    local incomingEffect = argument.Get("incomingEffect")
+    local existentEffect = argument.Get("existentEffect")
+
+    local total = incomingEffect.Get("totalSufferedDamage") + existentEffect.Get("totalSufferedDamage")
+    
+    local variableStore = {}
+    variableStore["sufferedDamage"] = total
+
+    return variableStore
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Used by Owner
+-------------------------------------------------------------------------------
+--]]
+
+function totalSufferedDamageEffect.GetTotalSufferedDamage(character)
+    local totalSufferedDamageEffect = 
+        utility.First
+        (
+            persistentEffect.GetAllEffectsFromCharacter(character),
+            function(effect)
+                return
+                    effect.Get("type").Name == persistentEffect.Type.CustomStatusDataEffect and
+                    effect.Get("id") == persistentEffect.CustomStatusDataEffectType.TotalSufferedDamageEffect
+            end
+        )
+        
+    if totalSufferedDamageEffect == nil then
+        return 0
+    end
+    
+    return totalSufferedDamageEffect.Value.Get("totalSufferedDamage")
+end
+
+return totalSufferedDamageEffect

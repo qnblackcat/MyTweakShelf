@@ -1,0 +1,44 @@
+local eventUtility = require("Event/EventUtility")
+local constant = require("Constant")
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local restraintCurse = {}
+
+function restraintCurse.GetAttackRate(argument, localVariables)
+
+    local self = argument.Get("this")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local debuffStatusArray = utility.Where(
+        self.PersistentStatusInfoManager.NonPassiveStatusCollection,
+        function (status)
+            return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+        end
+    )
+    local debuffStatusCount = #debuffStatusArray
+    local finalAttackRate = utility.Clamp(localVariables.Get("attackRate", true) * debuffStatusCount, localVariables.Get("maxAttackRate", true), constant.decimalZero)
+    return finalAttackRate
+end
+
+function restraintCurse.GetWeaknessMarkDecreasedAmount(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+
+    return eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+        skillEvent,
+        self,
+        persistentStatus.Name.WeaknessMark,
+        false,
+        true
+    )
+end
+
+function restraintCurse.ReactorCondition(argument)
+    local self = argument.Get("this")
+    local deltaLevel = argument.Get("deltaLevel")
+
+    return (not self.Health.IsDead) and
+        deltaLevel > 0
+end
+
+return restraintCurse

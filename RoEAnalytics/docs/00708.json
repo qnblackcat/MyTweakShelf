@@ -1,0 +1,33 @@
+local eventUtility              = require("Event.EventUtility")
+local persistentStatus          = require("PersistentStatus/PersistentStatus")
+
+local counter = {}
+
+local function _IsReachMaxLevel(status)
+    return status.Effects[1].Get("level") == status.Effects[1].Get("maxLevel")
+end
+
+function counter.IsSelfAttackedBySkill(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, true)
+
+    return
+        (not self.Health.IsDead) and
+        isAttacked
+end
+
+function counter.IsSelfCounterAddedToMaxLevel(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isAddedCounter = eventUtility.IsCharacterAddSpecificStatusBySkill(skillEvent, self, persistentStatus.Name.Counter, false)
+    local counterStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Counter)
+
+    return
+        (not self.Health.IsDead) and
+        isAddedCounter and
+        counterStatus and
+        _IsReachMaxLevel(counterStatus)
+end
+
+return counter

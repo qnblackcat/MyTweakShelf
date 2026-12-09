@@ -1,0 +1,105 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local eventUtility     = require("Event/EventUtility")
+local constant         = require("Constant")
+
+local weaknessMark = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Helpers — also called from JSON-side LuaFunctionCallOperation in
+    suit_Lynn_10 / suit_Lynn_1 / suit_Misa_10 / suit_Luf_13 (function name
+    must remain stable: IsTriggeredBySkill / GetWeaknessMarkLevel).
+-------------------------------------------------------------------------------
+--]]
+
+function weaknessMark.IsTriggeredBySkill(argument)
+    local target = argument.Get(constant.VariableName.This)
+    local skillEvent = argument.Get(constant.VariableName.SkillEvent)
+
+    return eventUtility.IsCharacterAttackBySkillWithAttributeRestraint(skillEvent, target, false, false, false)
+end
+
+function weaknessMark.GetWeaknessMarkLevel(character)
+    local status = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.WeaknessMark)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Reactor — fires when the WeaknessMark holder takes an attribute-restraint
+    damage event, then adjusts the holder's own WeaknessMark level by
+    deltaLevel. Both AdjustStatusLevelAction's caster and the outer reaction
+    skill's caster are the reactor trigger (the restraint attacker), so any
+    downstream consumer reading skillEvent.Caster from this reactor's emitted
+    skill sees the attacker.
+-------------------------------------------------------------------------------
+--]]
+
+local function _GetWeaknessMarkStatus(target)
+    return persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.WeaknessMark)
+end
+
+local function _ReactionSkill(argument)
+    local counter = argument.Get("counter")
+    if counter.value >= counter.limit then
+        return NoneOptionSkill()
+    end
+
+    if not weaknessMark.IsTriggeredBySkill(argument) then
+        return NoneOptionSkill()
+    end
+
+    counter.value = counter.value + 1
+
+    local self       = argument.Get(constant.VariableName.This)
+    local caster     = argument.Get(constant.VariableName.Caster)
+    local deltaLevel = argument.Get("deltaLevel")
+    local targets    = { self }
+
+    return NewOptionSkill(
+        {
+            NewAction("weaknessMarkLevelAdjust", function ()
+                return AdjustStatusLevelAction(caster, targets, _GetWeaknessMarkStatus, deltaLevel)
+            end),
+        },
+        caster,
+        CreateSkillInfo(false, false),
+        "weaknessMark",
+        "passive"
+    )
+end
+
+-- Binding layer: this reactor's local key `this` is sourced from variable
+-- `target` in the caller's per-iteration argument (set by
+-- persistentEffect.CreateReactorArgument). Mirrors the three-layer pattern
+-- used in Reflection_v2.
+local function _Argument(argument)
+    local provider   = argument.Get("persistentStatusArgumentProvider")
+    local store      = provider.GetPersistentStatusVariableStoreInfo(persistentStatus.Name.WeaknessMark)
+    local deltaLevel = store.Get("deltaLevel", true)
+
+    return
+    {
+        this       = argument.Get(constant.VariableName.Target),
+        deltaLevel = deltaLevel,
+    }
+end
+
+local function _CreateSkillState(argument)
+    return
+    {
+        counter = { value = 0, limit = 1 },
+    }
+end
+
+weaknessMark.Reactor = CreateFunctionForReactor(
+    _ReactionSkill,
+    _Argument,
+    EmptyVariableStore,
+    EmptyVariableStore,
+    _CreateSkillState
+)
+
+return weaknessMark

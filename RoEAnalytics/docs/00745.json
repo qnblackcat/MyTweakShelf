@@ -1,0 +1,104 @@
+local eventUtility      = require("Event/EventUtility")
+local persistentStatus  = require("PersistentStatus/PersistentStatus")
+local constant          = require("Constant")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+local utility          = require("Utility")
+
+local revenge = {}
+
+-- this function used in character's skill command and reactor's command
+-- when the revenge status given by character, the level is assigned from statusRevengeLevel
+-- statusRevengeLevel will be overwritten by hurtRevengeLevel in the reactor's variable store
+-- so the level assigned in the reactor is hurtRevengeLevel + extraHurtRevengeLevel
+--function revenge.GetTotalHurtRevengeLevelForSkillReactorEffect(argument)
+--    local totalRevangeLevel  = argument.Get("statusRevengeLevel")
+--    -- includeExtraHurtLevel is set to be true in the reactor's variable store
+--    if argument.Get("includeExtraHurtLevel") then
+--        totalRevangeLevel = totalRevangeLevel + decimal.toInt(argument.Get("this/extraHurtRevengeLevel"))
+--    end
+--
+--    return totalRevangeLevel
+--end
+
+function revenge.IsTriggeredBySkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self       = argument.Get("this")
+
+    return
+        (not self.Health.IsDead) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, true, true)
+end
+
+function revenge.GetExtraHurtRevengeLevel(argument)
+    local self       = argument.Get("this")
+
+    local extraHurtRevengeLevelEffects = 
+        utility.Where
+        (
+            persistentEffect.GetAllEffectsFromCharacter(self),
+            function(effect)
+                return
+                    effect.Get("type").Name == persistentEffect.Type.CustomStatusDataEffect and
+                    effect.Get("id") == persistentEffect.CustomStatusDataEffectType.ExtraHurtRevengeLevelEffect
+            end
+        )
+        
+    local extraLevel = 
+        utility.Sum
+        (
+            extraHurtRevengeLevelEffects,
+            function(extraHurtRevengeLevelEffect)
+                local statusCaster = extraHurtRevengeLevelEffect.Get("statusCaster")
+                if (not statusCaster.Health.IsDead) then
+                    return extraHurtRevengeLevelEffect.Get("extraHurtRevengeLevel")
+                else
+                    return 0
+                end
+            end
+        )
+    
+    return extraLevel
+end
+
+
+--[[
+-------------------------------------------------------------------------------
+    Used by Suit_Luf_4
+-------------------------------------------------------------------------------
+--]]
+local function _GetStatusLevel(revengeStatus)
+    return revengeStatus.Effects[1].Get("level")
+end
+
+function revenge.GetStatusLevel(revengeStatus)
+    return _GetStatusLevel(revengeStatus)
+end
+
+local function _GetStatusLevelOrDefault(revengeStatus, defaultValue)
+    if revengeStatus == nil then
+        return defaultValue
+    else
+        return _GetStatusLevel(revengeStatus)
+    end
+end
+
+function revenge.GetStatusLevelOrZero(character)
+    local revengeStatus = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.Revenge)
+
+    return _GetStatusLevelOrDefault(revengeStatus, 0)
+end
+
+function revenge.GetStatusLevelOrNil(character)
+    local revengeStatus = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.Revenge)
+    return _GetStatusLevelOrDefault(revengeStatus, nil)
+end
+
+function revenge.GetArgumentOfReactor(revengeStatus)
+    return revengeStatus.Effects[2].Get("skillReactor/argument")
+end
+
+function revenge.GetArgumentSkillReactorOfReactor(revengeStatus)
+    return revengeStatus.Effects[2].Get("skillReactor/argumentSkillReactor")
+end
+
+return revenge

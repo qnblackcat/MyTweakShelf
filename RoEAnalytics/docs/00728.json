@@ -1,0 +1,17 @@
+local eventConstant = require("Event/EventConstant")
+local eventUtility  = require("Event/EventUtility")
+local utility       = require("Utility")
+
+local noise = {}
+
+-- It should only be used in Thorns prefab
+function noise.IsTriggeredBySkill(argument)
+    local self                 = argument.Get("this")
+    local skillEvent           = argument.Get("skillEvent")
+
+    return
+        (not self.Health.IsDead) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, false, true)
+end
+
+return noise

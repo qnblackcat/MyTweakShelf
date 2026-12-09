@@ -1,0 +1,118 @@
+local eventUtility = require("Event/EventUtility")
+local eventConstant    = require("Event/EventConstant")
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter = require("CharacterFilter")
+local characterUtility = require("CharacterUtility")
+local constant = require("Constant")
+local common = require("Suit/common")
+
+local suit = {}
+
+function suit.WeaknessMarkCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillInfo = argument.Get("skillEvent/skillInfo")
+    local isActiveSkill = skillInfo[constant.SkillInfo.Key.IsActiveSkill]
+    return self == caster and isActiveSkill
+end
+
+function suit.GetWeaknessMarkTargets(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local attackedTargets = eventUtility.GetCharactersAttackedBySkill(skillEvent, true, false, true)
+    local aliveTargets = utility.Where(attackedTargets,
+        function (character)
+            return not character.Health.IsDead
+        end)
+
+    return #aliveTargets > 0 and utility.RandomPick(aliveTargets, 1) or {}
+end
+
+function suit.ExtraSkill3Condition(argument)
+    local self = argument.Get(constant.VariableName.This)
+    local caster = argument.Get(constant.VariableName.Caster)
+    local targets = argument.Get("targets")
+    local tokenLuf13Level = argument.Get("tokenLuf13Level")
+    local targetLevel = argument.Get("tokenLuf13/targetLevel", true)
+    local skillInfo = argument.Get(constant.VariableName.SkillEventSkillInfo)
+    local skillId = argument.Get(constant.VariableName.SkillEventSkillId)
+    local isActiveSkill = skillInfo[constant.SkillInfo.Key.IsActiveSkill]
+    local isSkill3 = skillId == common.SkillName.Skill3 or skillId == common.SkillName.Skill3Artifact
+
+    return (self == caster) and
+        (not self.Health.IsDead) and
+        #targets > 0 and
+        isActiveSkill and
+        isSkill3 and
+        tokenLuf13Level >= targetLevel
+end
+
+function suit.GetExtraSkill3Targets(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local attackedTargets = eventUtility.GetCharactersAttackedBySkill(skillEvent, true, false, true)
+    if (#attackedTargets > 0 and (not attackedTargets[1].Health.IsDead)) then
+        return { attackedTargets[1] }
+    end
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    if (#aliveEnemies > 0) then
+        return utility.RandomPick(aliveEnemies, 1)
+    end
+
+    return {}
+end
+
+function suit.Skill2AddPassiveCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local addedBuffLuf13Ally = utility.Where(eventUtility.GetCharactersAddSpecificStatusBySkill(skillEvent, persistentStatus.Name.BuffLuf13),
+        function (character)
+            return (not self.Health.IsDead) and characterUtility.IsAlly(self, character)
+        end
+    )
+    return #addedBuffLuf13Ally > 0
+end
+
+function suit.Skill3PassiveCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local skillInfo = argument.Get("skillEvent/skillInfo")
+    local isActiveSkill = skillInfo[constant.SkillInfo.Key.IsActiveSkill]
+    local targets = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+    local isRestraintAttack = utility.Any(targets,
+        function (target)
+            return eventUtility.IsCharacterAttackBySkillWithAttributeRestraint(skillEvent, target, false, false, false)
+        end
+    )
+    local casterHasBuffLuf13 = persistentStatus.GetCharacterFirstStatusWithCondition(caster,
+        function (status)
+            return status.Id == persistentStatus.Name.BuffLuf13
+        end
+    )
+
+    return (not self.Health.IsDead) and isActiveSkill and isRestraintAttack and
+            (
+            (self == caster) or
+            (self ~= caster and casterHasBuffLuf13 and characterUtility.IsAlly(self, caster))
+            )
+end
+
+function suit.GetBuffLuf13StatusOfAlly(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    for _, ally in ipairs(aliveAllies) do
+        local status = persistentStatus.GetCharacterFirstStatus(ally, persistentStatus.Name.BuffLuf13)
+        if status ~= nil then
+            return status
+        end
+    end
+    return nil
+end
+
+function suit.IsCreatorCreatureSelf(argument)
+    local self = argument.Get("this")
+    local creature = argument.Get("creature")
+
+    return self == creature
+end
+
+return suit

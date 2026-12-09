@@ -1,0 +1,35 @@
+local eventUtility  = require("Event/EventUtility")
+local characterUtility  = require("CharacterUtility")
+
+local suit = {}
+
+function suit.IsAttributeRestraintTriggeredBySkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local statusCaster = argument.Get("statusCaster")
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+
+    local isAlly = characterUtility.IsAlly(statusCaster, caster)
+    local isStatusCasterAlive = not statusCaster.Health.IsDead
+
+    return statusCaster ~= caster
+        and isAlly
+        and isStatusCasterAlive
+        and eventUtility.IsCharacterAttackBySkillWithAttributeRestraint(skillEvent, self, false, false, false)
+end
+
+function suit.ShouldIncreaseToken(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isRoundEnd = eventUtility.IsRoundEndSkill(argument)
+    local isArtifactSkillEnabled = self.Get("isArtifactSkillEnabled")
+
+    return
+        isArtifactSkillEnabled
+        and (not self.Health.IsDead)
+        and self == caster
+        and isRoundEnd
+end
+
+
+return suit

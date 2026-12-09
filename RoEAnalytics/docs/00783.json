@@ -1,0 +1,36 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local eventUtility     = require("Event.EventUtility")
+
+local suit             = {}
+
+function suit.GetDamageAppliedToSelf(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+    local statusCaster = argument.Get("statusCaster")
+
+    if persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.BuffAmano1)(statusCaster) then
+        return eventUtility.GetCharacterTotalDamageOfSkill(skillEvent, self)
+    else
+        return 0
+    end
+end
+
+function suit.GetPassiveBuffAmano1AbsorptionCondition(argument)
+    local self = argument.Get("this")
+    local damageAmount = argument.Get("damage", true)
+
+    return
+        (not self.Health.IsDead) and
+        damageAmount > 0
+end
+
+function suit.GetPassiveBuffAmano1ImmunityLifeData(argument)
+    local statusCaster = argument.Get("statusCaster")
+
+    local isAlive = not statusCaster.Health.IsDead
+    local hasStatus = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.BuffAmano1)(statusCaster)
+
+    return isAlive and hasStatus
+end
+
+return suit

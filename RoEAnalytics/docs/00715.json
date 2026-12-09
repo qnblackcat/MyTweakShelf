@@ -1,0 +1,23 @@
+local eventUtility = require("Event/EventUtility")
+
+local demonicProtection = {}
+
+function demonicProtection.IsSelfAttackedBySkill(argument)
+    local self              = argument.Get("this")
+    local skillEvent        = argument.Get("skillEvent")
+    local isAttackedBySkill = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, true)
+
+    return
+        (not self.Health.IsDead) and
+        isAttackedBySkill
+end
+
+function demonicProtection.IsSelfKilledBySkill(argument)
+    local self            = argument.Get("this")
+    local skillEvent      = argument.Get("skillEvent")
+    local isKilledBySkill = eventUtility.IsCharacterKilledBySkill(skillEvent, self)
+
+    return isKilledBySkill
+end
+
+return demonicProtection

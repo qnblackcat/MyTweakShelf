@@ -1,0 +1,53 @@
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+local characterFilter = require("CharacterFilter")
+
+local suit = {}
+
+function suit.IsBuffLynn6Max(argument)
+    local self = argument.Get("this")
+    local buffLynn6 = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.BuffLynn6)
+
+    return 
+        buffLynn6 ~= nil and
+        buffLynn6.Effects[1].Get("level") == buffLynn6.Effects[1].Get("maxLevel")        
+end
+
+function suit.GetAddBuffLynn6Condition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local alliesWithIceShield = argument.Get("alliesWithIceShield")
+    local alliesWithShield = argument.Get("alliesWithShield")
+
+    local attackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, true, false, true)
+
+    local hasAnyMatchingAllyAttacked = utility.Any(
+        attackedCharacters,
+        function (target)
+            -- return utility.Contains(alliesWithIceShield, target)
+            return utility.Contains(alliesWithShield, target)
+        end
+    )
+    
+    return 
+        (not self.Health.IsDead) and
+        hasAnyMatchingAllyAttacked
+end
+
+function suit.GetAliveAlliesWithShield(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+
+    return utility.Where(
+        aliveAllies,
+        function (ally)
+            return utility.Any(
+                persistentEffect.GetAllEffectsFromCharacter(ally),
+                function (effect)
+                    return effect.Get("type").Name == persistentEffect.Type.ShieldEffect and effect.Get("shieldPoints") > 0
+                end)
+        end)
+end
+
+return suit

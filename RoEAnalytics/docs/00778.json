@@ -1,0 +1,580 @@
+local constant         = require("Constant")
+local characterUtility = require("CharacterUtility")
+local eventUtility     = require("Event/EventUtility")
+local utility          = require("Utility")
+
+local condtion = Table.Create()
+
+local localConstant =
+{
+    -- VariableName for creature
+    creature = "creature",
+
+    -- VariableName for characterUnit attribute
+    typeId  = "typeId",
+    currentAttributes = "currentAttributes",
+    element = "element",
+    pvpType = "pvpType",
+    level   = "level",
+    characterId = "characterId",
+}
+
+-- Enum Name Mapping(According to project heros-gameplay)
+
+-- 屬性: ElementType
+local elementType =
+{
+    None  = ElementType.None,
+    Earth = ElementType.Earth,
+    Water = ElementType.Water,
+    Fire  = ElementType.Fire,
+    Wood  = ElementType.Wood,
+}
+
+-- 戰紋: PvpType
+local pvpType =
+{
+    Sun  = PvpType.Sun,
+    Moon = PvpType.Moon,
+    Star = PvpType.Star,
+}
+
+-- 戰裝類型: CharacterType
+local characterType =
+{
+    Offense = CharacterType.Offense ,
+    Defense = CharacterType.Defense,
+    Assist  = CharacterType.Assist,
+    Heal    = CharacterType.Heal,
+}
+
+-- 戰裝類型: CharacterType
+local characterId =
+{
+    Ines = "character_Ines" ,
+    Kart = "character_Kart",
+    Misa = "character_Misa",
+    Erin = "character_Erin",
+    Miri = "character_Miri",
+    Rana = "character_Rana",
+    Luf  = "character_Luf",
+    Fen  = "character_Fen",
+    Sera = "character_Sera",
+    Lynn = "character_Lynn",
+    SFox = "character_Sfox",
+    Keleira = "character_Keleira",
+    Amano = "character_Amano"
+}
+-- 陣營
+local Faction =
+{
+    Player = 0,
+    Enemy  = 1,
+}
+
+-- 桐
+local function GetCreature(argument)
+    return argument.Get(localConstant.creature)
+end
+
+
+-- 取得TypeId
+local function GetTypeId(character)
+    return character.Get(localConstant.typeId)
+end
+
+-- 取得屬性(ElementType)
+local function GetElement(character)
+    return character.Get(localConstant.element)
+end
+
+-- 取得戰紋(PvpType)
+local function GetPvpType(character)
+    return character.Get(localConstant.pvpType)
+end
+
+-- 取得等級
+local function GetLevel(character)
+    return character.Get(localConstant.level)
+end
+
+-- 取得角色Id
+local function GetCharacterId(character)
+    return character.Get(localConstant.characterId)
+end
+
+-- 取得戰裝類型(CharacterType)
+local function GetCharacterType(character)
+    return character.Get(constant.VariableName.CharacterType)
+end
+
+local function GetFactionId(character)
+    return character.PlayerFaction.FactionId
+end
+
+-- 判斷為玩家陣營
+local function IsPlayerFaction(character)
+    return GetFactionId(character) == Faction.Player
+end
+
+-- 判斷為敵方陣營
+local function IsEnemyFaction(character)
+    return GetFactionId(character) == Faction.Enemy
+end
+
+-- 以上為取得角色資訊
+-- 以下為條件判斷
+
+-- (測試用)
+function condtion.TestCondition(argument)
+    local creature = GetCreature(argument)
+    return IsPlayerFaction(creature)
+end
+
+-- (測試用)
+function condtion.TestCondition2(argument)
+    local creature = GetCreature(argument)
+    return IsEnemyFaction(creature)
+end
+
+-- 是否為玩家陣營
+function condtion.IsPlayerCondition(argument)
+    local creature = GetCreature(argument)
+    return IsPlayerFaction(creature)
+end
+
+-- 是否為敵方陣營
+function condtion.IsEnemyCondition(argument)
+    local creature = GetCreature(argument)
+    return IsEnemyFaction(creature)
+end
+
+-- 是否為玩家陣營且為水屬性
+function condtion.IsPlayerWaterCondition(argument)
+    local creature = GetCreature(argument)
+    return GetElement(creature) == elementType.Water and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為火屬性
+function condtion.IsPlayerFireCondition(argument)
+    local creature = GetCreature(argument)
+    return GetElement(creature) == elementType.Fire and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為土屬性
+function condtion.IsPlayerEarthCondition(argument)
+    local creature = GetCreature(argument)
+    return GetElement(creature) == elementType.Earth and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為木屬性
+function condtion.IsPlayerWoodCondition(argument)
+    local creature = GetCreature(argument)
+    return GetElement(creature) == elementType.Wood and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為土與火屬性
+function condtion.IsPlayerFireEarthCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetElement(creature) == elementType.Earth or GetElement(creature) == elementType.Fire) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為輔助型角色
+function condtion.IsPlayerAssistCondition(argument)
+    local creature = GetCreature(argument)
+    return GetCharacterType(creature) == characterType.Assist and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為攻擊型角色
+function condtion.IsPlayerOffenseCondition(argument)
+    local creature = GetCreature(argument)
+    return GetCharacterType(creature) == characterType.Offense and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Amano或Ines
+function condtion.IsPlayerAmanoInesCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Amano or GetCharacterId(creature) == characterId.Ines) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Amano或Lynn
+function condtion.IsPlayerAmanoLynnCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Amano or GetCharacterId(creature) == characterId.Lynn) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Amano或Kart或Keleira
+function condtion.IsPlayerAmanoKartKeleiraCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Amano or GetCharacterId(creature) == characterId.Kart or GetCharacterId(creature) == characterId.Keleira) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Erin或Fen
+function condtion.IsPlayerErinFenCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Erin or GetCharacterId(creature) == characterId.Fen) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Fen或Lynn
+function condtion.IsPlayerFenLynnCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Fen or GetCharacterId(creature) == characterId.Lynn) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Fen或Rana
+function condtion.IsPlayerFenRanaCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Fen or GetCharacterId(creature) == characterId.Rana) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Ines或Kart或Luf
+function condtion.IsPlayerInesKartLufCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Ines or GetCharacterId(creature) == characterId.Kart or GetCharacterId(creature) == characterId.Luf) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Ines或Rana
+function condtion.IsPlayerRanaInesCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Rana or GetCharacterId(creature) == characterId.Ines) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Kart或Rana
+function condtion.IsPlayerRanaKartCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Rana or GetCharacterId(creature) == characterId.Kart) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Luf或Miri
+function condtion.IsPlayerLufMiriCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Luf or GetCharacterId(creature) == characterId.Miri) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Luf或Misa
+function condtion.IsPlayerLufMisaCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Luf or GetCharacterId(creature) == characterId.Misa) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Miri
+function condtion.IsPlayerMiriCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Miri) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Miri或Rana
+function condtion.IsPlayerMiriRanaCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Miri or GetCharacterId(creature) == characterId.Rana) and IsPlayerFaction(creature)
+end
+
+
+-- 是否為玩家陣營且為Miri或Lynn
+function condtion.IsPlayerMiriLynnCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Miri or GetCharacterId(creature) == characterId.Lynn) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Miri或Sera
+function condtion.IsPlayerMiriSeraCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Miri or GetCharacterId(creature) == characterId.Sera) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Erin或Lynn
+function condtion.IsPlayerErinLynnCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Erin or GetCharacterId(creature) == characterId.Lynn) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Ines或Misa或Lynn
+function condtion.IsPlayerInesMisaLynnCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Ines or GetCharacterId(creature) == characterId.Misa or GetCharacterId(creature) == characterId.Lynn) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Lynn或Miri或Misa
+function condtion.IsPlayerLynnMiriMisaCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Lynn or GetCharacterId(creature) == characterId.Miri or GetCharacterId(creature) == characterId.Misa) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Erin或Kart
+function condtion.IsPlayerErinKartCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Erin or GetCharacterId(creature) == characterId.Kart) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Ines或Kart
+function condtion.IsPlayerInesKartCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Ines or GetCharacterId(creature) == characterId.Kart) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營為Ines
+function condtion.IsPlayerInesCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Ines) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Ines或Miri
+function condtion.IsPlayerInesMiriCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Ines or GetCharacterId(creature) == characterId.Miri) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Fen或Kart
+function condtion.IsPlayerFenKartCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Fen or GetCharacterId(creature) == characterId.Kart) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Kart或Lynn
+function condtion.IsPlayerKartLynnCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Kart or GetCharacterId(creature) == characterId.Lynn) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Keleira或Kart
+function condtion.IsPlayerKeleiraKartCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Keleira or GetCharacterId(creature) == characterId.Kart) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Keleira或Luf
+function condtion.IsPlayerKeleiraLufCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Keleira or GetCharacterId(creature) == characterId.Luf) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Keleira或Lynn
+function condtion.IsPlayerKeleiraLynnCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Keleira or GetCharacterId(creature) == characterId.Lynn) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Keleira或Rana
+function condtion.IsPlayerKeleiraRanaCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Keleira or GetCharacterId(creature) == characterId.Rana) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Lynn或Rana
+function condtion.IsPlayerLynnRanaCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Lynn or GetCharacterId(creature) == characterId.Rana) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Luf
+function condtion.IsPlayerLufCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Luf) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為Rana或Sera
+function condtion.IsPlayerRanaSeraCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.Rana or GetCharacterId(creature) == characterId.Sera) and IsPlayerFaction(creature)
+end
+
+-- 是否為玩家陣營且為SFox
+function condtion.IsPlayerSFoxCondition(argument)
+    local creature = GetCreature(argument)
+    return (GetCharacterId(creature) == characterId.SFox) and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S3 Gacha角色
+function condtion.IsTowerRealmS3Condition(argument)
+    local creature = GetCreature(argument)
+    local typeId = GetTypeId(creature)
+    return (typeId == "suit_Ines_7" or typeId == "suit_Rana_7" ) and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S4 Gacha角色
+function condtion.IsTowerRealmS4Condition(argument)
+    local creature = GetCreature(argument)
+    local typeId = GetTypeId(creature)
+    return (typeId == "suit_Luf_8" or typeId == "suit_Miri_6" ) and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S5 Gacha角色
+function condtion.IsTowerRealmS5Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Ines_8" or GetTypeId(creature) == "suit_Kart_8" or GetTypeId(creature) == "suit_Luf_9" ) and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S6 Gacha角色
+function condtion.IsTowerRealmS6Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Erin_6" or GetTypeId(creature) == "suit_Lynn_3") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S7 Gacha角色
+function condtion.IsTowerRealmS7Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Fen_7" or GetTypeId(creature) == "suit_Rana_8") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S8 Gacha角色
+function condtion.IsTowerRealmS8Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Ines_9" or GetTypeId(creature) == "suit_Misa_7" or GetTypeId(creature) == "suit_Lynn_4" ) and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S9 Gacha角色
+function condtion.IsTowerRealmS9Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Erin_7" or GetTypeId(creature) == "suit_Kart_9") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S10 Gacha角色
+function condtion.IsTowerRealmS10Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Miri_7" or GetTypeId(creature) == "suit_Rana_9") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S11 Gacha角色
+function condtion.IsTowerRealmS11Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Kart_10" or GetTypeId(creature) == "suit_Ines_10") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S12 Gacha角色
+function condtion.IsTowerRealmS12Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Luf_10" or GetTypeId(creature) == "suit_Misa_8") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S13 Gacha角色
+function condtion.IsTowerRealmS13Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Miri_8" or GetTypeId(creature) == "suit_Lynn_5") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S14 Gacha角色
+function condtion.IsTowerRealmS14Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Luf_11" or GetTypeId(creature) == "suit_SFox_1") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S15 Gacha角色
+function condtion.IsTowerRealmS15Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Keleira_2" or GetTypeId(creature) == "suit_Lynn_6") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S16 Gacha角色
+function condtion.IsTowerRealmS16Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Fen_8" or GetTypeId(creature) == "suit_Kart_11") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S17 Gacha角色
+function condtion.IsTowerRealmS17Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Lynn_7" or GetTypeId(creature) == "suit_Miri_9" or GetTypeId(creature) == "suit_Misa_9") and IsPlayerFaction(creature)
+end
+
+function condtion.IsOwnerAttackEnemy(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    
+    local isSelfSkill = self == caster
+    local attackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, true, true, true)
+    local isEnemyAttacked = utility.Any(
+        attackedCharacters,
+        function (character) 
+            return characterUtility.IsEnemy(self, character)
+        end)
+
+    return isSelfSkill and isEnemyAttacked
+end
+
+-- 是否為TowerRealm S18 Gacha角色
+function condtion.IsTowerRealmS18Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Ines_11") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S20 Gacha角色
+function condtion.IsTowerRealmS20Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Kart_12" or GetTypeId(creature) == "suit_Keleira_5") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S21 Gacha角色
+function condtion.IsTowerRealmS21Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Rana_10" or GetTypeId(creature) == "suit_Lynn_8") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S22 Gacha角色
+function condtion.IsTowerRealmS22Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Ines_12" or GetTypeId(creature) == "suit_Miri_10") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S23 Gacha角色
+function condtion.IsTowerRealmS23Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Keleira_3" or GetTypeId(creature) == "suit_Luf_12") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S24 Gacha角色
+function condtion.IsTowerRealmS24Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Kart_13" or GetTypeId(creature) == "suit_Lynn_9") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S25 Gacha角色
+function condtion.IsTowerRealmS25Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Keleira_6" or GetTypeId(creature) == "suit_Rana_11") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S26 Gacha角色
+function condtion.IsTowerRealmS26Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Erin_9" or GetTypeId(creature) == "suit_Fen_9") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S27 Gacha角色
+function condtion.IsTowerRealmS27Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Luf_13" or GetTypeId(creature) == "suit_Misa_10") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S28 Gacha角色
+function condtion.IsTowerRealmS28Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Amano_2" or GetTypeId(creature) == "suit_Lynn_10") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S29 Gacha角色
+function condtion.IsTowerRealmS29Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Amano_3" or GetTypeId(creature) == "suit_Kart_14" or GetTypeId(creature) == "suit_Keleira_7") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S30 Gacha角色
+function condtion.IsTowerRealmS30Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Miri_11") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S31 Gacha角色
+function condtion.IsTowerRealmS31Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Rana_13" or GetTypeId(creature) == "suit_Sera_5") and IsPlayerFaction(creature)
+end
+
+-- 是否為TowerRealm S32 Gacha角色
+function condtion.IsTowerRealmS32Condition(argument)
+    local creature = GetCreature(argument)
+    return (GetTypeId(creature) == "suit_Amano_4" or GetTypeId(creature) == "suit_Ines_13") and IsPlayerFaction(creature)
+end
+
+return condtion
+

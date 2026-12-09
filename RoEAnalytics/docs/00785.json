@@ -1,0 +1,76 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local weaknessMark = require("PersistentStatus/WeaknessMark")
+local eventUtility  = require("Event/EventUtility")
+local characterUtility  = require("CharacterUtility")
+local utility = require("Utility")
+
+local suit = {}
+
+local function HasTokenAmano3(character)
+    local status = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.TokenAmano3)
+    return status ~= nil
+end
+
+function suit.GetAttackValueUpAmount(argument)
+    local self = argument.Get("this")
+    local target = argument.Get("targets")[1]
+    local attackCoefficient = argument.Get("attackCoefficient", true)
+    local attackCoefficientPerWeaknessMarkLevel = argument.Get("attackCoefficientPerWeaknessMarkLevel", true)
+    local weaknessMarkLevel = weaknessMark.GetWeaknessMarkLevel(target)
+
+    local tokenAmano3ExtraLevel = argument.Get("tokenAmano3ExtraLevel", true)
+    local extraLevel = HasTokenAmano3(self) and tokenAmano3ExtraLevel or 0
+
+    local maxEffectiveWeaknessMarkLevel = argument.Get("maxEffectiveWeaknessMarkLevel", true)
+    local attack = self.CurrentAttributes.Get("Attack")
+
+    local effectiveWeaknessMarkLevel = utility.Clamp(weaknessMarkLevel + extraLevel, 0, maxEffectiveWeaknessMarkLevel)
+
+    local finalCoefficient = attackCoefficient + attackCoefficientPerWeaknessMarkLevel * effectiveWeaknessMarkLevel
+
+    return attack * finalCoefficient
+end
+
+function suit.IsAttributeRestraintTriggeredBySkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local statusCaster = argument.Get("statusCaster")
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+
+    local isCasterAlly = characterUtility.IsAlly(statusCaster, caster)
+    local isTargetEnemy = characterUtility.IsEnemy(self, caster)
+
+    return isCasterAlly
+        and isTargetEnemy
+        and eventUtility.IsCharacterAttackBySkillWithAttributeRestraint(skillEvent, self, false, false, false)
+end
+
+function suit.GetExtraSkill2ReactorTargets(argument)
+    local actionNameEventMap = argument.Get("skillEvent/actionNameEventMap")
+    local hurtTargetsResult  = Enumerable.FromDictionary(actionNameEventMap)
+        :First([[ kvp => kvp.key == "hurt.targets" ]])
+
+    if hurtTargetsResult == nil then
+        return {}
+    end
+
+    local hurtTargetsVariableStore = hurtTargetsResult.value
+    local hurtTargets = hurtTargetsVariableStore.Get("targets")
+
+    return Enumerable.CastAsEnumerable(hurtTargets)
+        :Where([[ character => not character.Health.IsDead ]])
+        :ToList()
+end
+
+function suit.GetExtraSkill2ReactorCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local targets = argument.Get("targets")
+
+    return self == caster
+        and (not self.Health.IsDead)
+        and eventUtility.IsSkill2Name(argument)
+        and #targets > 0
+end
+
+return suit

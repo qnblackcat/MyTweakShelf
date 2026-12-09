@@ -1,0 +1,55 @@
+local utility = require("Utility")
+local common = require("Suit/common")
+local characterUtility = require("CharacterUtility")
+local characterFilter = require("CharacterFilter")
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local constant = require("Constant")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Passive Reactors
+-------------------------------------------------------------------------------
+--]]
+function suit.GetPassiveHealCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local isSkill2Evolved = self.Get("isSkill2Evolved")
+    local checkIsEnemy = function(character)
+        return characterUtility.IsEnemy(self, character)
+    end
+
+    if isSkill2Evolved then
+        local debuffedCharacters =  eventUtility.GetCharactersAddStatusTypeBySkill(
+        skillEvent, persistentStatusClassifier, PersistentStatusType.Debuff)
+        return
+            (not self.Health.IsDead) and
+            utility.Any(debuffedCharacters, checkIsEnemy)
+    else
+        local frostbiteCharacters = eventUtility.GetCharactersAddSpecificStatusBySkill(
+            skillEvent, persistentStatus.Name.Frostbite)
+        return
+            (not self.Health.IsDead) and
+            utility.Any(frostbiteCharacters, checkIsEnemy)
+    end
+end
+
+function suit.GetSkill3ArtifactAbsorptionCondition(argument)
+    local self = argument.Get(constant.VariableName.This)
+    local caster = argument.Get(constant.VariableName.Caster)
+    local isArtifactSkillEnabled = self.Get("isArtifactSkillEnabled")
+    local skillId = argument.Get(constant.VariableName.SkillEventSkillId)
+    local skillDamage = argument.Get("damage", true)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isArtifactSkillEnabled and
+        skillId == common.SkillName.Skill3Artifact and
+        skillDamage > 0
+end
+
+return suit

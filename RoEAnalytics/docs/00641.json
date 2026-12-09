@@ -1,0 +1,463 @@
+﻿local utility = require("Utility")
+
+local common = {}
+
+common.AiStatus =
+{
+    None = -1,
+    Berserk = 0,
+    PowerUp = 1,
+    Weaken = 2,
+}
+common.HealRelateSettingKeys = {"Heal", "HealByCountStatus(DamageTransfer)", "AdvancedHeal"}
+common.HpRateThreshold = decimal.convert(0.75)
+
+---return status if exist, otherwise return nil
+function common.getStatus(characterWrapper, statusName)
+    local statusCollection = characterWrapper.statusCollection
+    for index, status in ipairs(statusCollection) do
+        if status.Id == statusName then
+            return status
+        end
+    end
+    return nil
+
+end
+
+---return statusLevel if exist, otherwise return 0
+function common.getStatusLevel(status)
+    if status ~= nil then
+        return status.Effects[1].Get("level")
+    else
+        return 0
+    end
+end
+
+---returns a value indicating whether statusLevel reaches MaxLevel or not
+function common.isStatusReachMaxLevel(status)
+    if status ~= nil then
+        return status.Effects[1].Get("level") == status.Effects[1].Get("maxLevel")
+    else
+        return false
+    end
+end
+
+function common.getCharactersWithMin(characters, evaluateFunc)
+    if characters == nil or #characters == 0 then
+        return {}
+    end
+    local ret = {}
+    local min = evaluateFunc(characters[1])
+
+    for _, c in ipairs(characters) do
+        local evaluation = evaluateFunc(c)
+        if evaluation < min then
+            ret =  { c }
+            min = evaluation
+        elseif evaluation == min then
+            table.insert(ret, c)
+        end
+    end
+
+    return ret
+end
+
+function common.getFactionCharacters(selfFactionId, allCharacters, requestFaction)
+    local factionCharacters = {}
+
+    for _, c in pairs(allCharacters) do
+        if requestFaction == "a" then
+            if c.factionId == selfFactionId then
+                table.insert(factionCharacters, c)
+            end
+        elseif requestFaction == "e" then
+            if c.factionId ~= selfFactionId then
+                table.insert(factionCharacters, c)
+            end
+        end
+    end
+
+    return factionCharacters
+end
+
+--[[
+    return all alive allies (characterAgentWrapper) for given battleStatus and character
+--]]
+---@return table
+function common.getAliveAllies(battleStatus, character)
+    return
+        common
+            .getFactionCharacters(
+                character.factionId,
+                utility
+                    .Where(
+                        battleStatus.allCharacters,
+                        function (c)
+                            return not c.isDead;
+                        end),
+                "a")
+end
+
+--[[
+    return all alive enemy (characterAgentWrapper) for given battleStatus and character
+--]]
+---@return table
+function common.getAliveEnemies(battleStatus, character)
+    return
+        common
+            .getFactionCharacters(
+                character.factionId,
+                utility
+                    .Where(
+                        battleStatus.allCharacters,
+                        function (c)
+                            return not c.isDead;
+                        end),
+                "e")
+end
+
+--阿文寫的我不知道如何使用
+function common.valueOrDefault(value, default)
+
+    if value == nil then
+        return default
+    end
+
+    return value
+end
+
+--傳入一批角色(table)，回傳其中某項數值最大/最小的角色
+function common.getCharacter(characters, minORmax, state)
+    local returnChar = nil
+    local minState = decimal.max
+    local maxState = decimal.min
+
+    for _, c in pairs(characters) do
+        if c.isDead == false then --濾除死人
+
+            if state == "hp" then
+                if minORmax == "min" then
+                    if c.Health < minState then
+                        minState = c.Health
+                        returnChar = c
+                    end
+                elseif minORmax == "max" then
+                    if c.Health > maxState then
+                        maxState = c.Health
+                        returnChar = c
+                    end
+                end
+
+            elseif state == "atk" then
+                if minORmax == "min" then
+                    if c.Attack < minState then
+                        minState = c.Attack
+                        returnChar = c
+                    end
+                elseif minORmax == "max" then
+                    if c.Attack > maxState then
+                        maxState = c.Attack
+                        returnChar = c
+                    end
+                end
+            end
+
+        end
+    end
+
+    return returnChar
+end
+
+
+--傳入一個指定的tag[string]及一批技能[table]，回傳其中符合該tag的技能[table]
+function common.getTagSkills(requestTag, inputSkills)
+    local matchSkills = {}
+
+    for i, s in pairs(inputSkills) do
+
+        for _, array in pairs(common.tagStrsIntoTable(s.Tags)) do
+            local arraysBreak = 0
+
+            for _, element in pairs(array) do
+                if element == requestTag then
+                    matchSkills[i] = s
+                    arraysBreak = 1 --只要找到一個符合的tag就把該招記錄下來，該招剩下的tag就不用找了
+                    break
+                end
+            end
+            if arraysBreak==1 then
+                break
+            end
+        end
+    end
+
+    return matchSkills
+end
+
+
+--傳入一批技能，回傳其中沒在CD、可以使用的技能
+function common.getBootableSkills(skills)
+    local bootableSkills = {}
+
+    for i, s in pairs(skills) do
+        if s.IsActive == true then
+            bootableSkills[i] = s
+        end
+    end
+
+    return bootableSkills
+end
+
+--傳入一批技能(限同一角色)[table]，回傳裡面最大招的技能[table]
+function common.getBiggestSkill(skills)
+
+    local biggestSkillindex = 0
+    for i, _ in pairs(skills) do
+        if i > biggestSkillindex then
+            biggestSkillindex = i
+        end
+    end
+
+    local biggestSkill = {}  --因為要保有 skill 的 index，所以必須用陣列來存
+    biggestSkill[biggestSkillindex] = skills[biggestSkillindex]
+    return biggestSkill
+end
+
+--傳入一個只擁有一個值的array[table]，回傳該array中該唯一值的 index 及 value
+--用於獲取單個skill的內容，因為單個skill也是用{}包著的
+function common.getOnlyElement(array)
+    for i, v in pairs(array) do
+        return i, v
+    end
+end
+
+--傳入一個陣列，回傳該陣列裡的值的數量
+--因為用 #array 的方式無法正確給出index跳號的陣列，所以才需要這個function
+function common.amountOfValues(array)
+    local amount = 0
+
+    for i, _ in pairs(array) do
+        amount = amount +1
+    end
+
+    return amount
+end
+
+
+function common.removeElement(targetValue, array)
+
+    for i = common.amountOfValues(array), 1, -1 do  --要從陣列的後面開始刪，從前面刪的話，刪下去後面的東西補上來，會造成錯亂
+        if array[i] == targetValue then
+            table.remove(array, i)
+        end
+    end
+
+    return array
+end
+
+--傳入多個tag字串的集合[table]，以","為分隔將其拆分，每一個拆分完的tag字串做成一個array，回傳這些array的集合[table]
+function common.tagStrsIntoTable(inputTagStrs)
+    local outputTable = {}
+
+    for _, tagStr in pairs(inputTagStrs) do
+        local tagStrTable = {}
+
+        local i = 1
+        for w in string.gmatch(tagStr, "[^,]+" ) do
+            tagStrTable[i] = w
+            i = i+1
+        end
+
+        table.insert(outputTable, tagStrTable)
+    end
+
+    return outputTable
+end
+
+function common.getHpRate(character)
+    return character.health / character.MaxHealth
+end
+
+function common.getCharacterWithMinHpRate(characters)
+    local returnChar = nil
+    local min = decimal.max
+
+    for _, c in pairs(characters) do
+        local hpRate = common.getHpRate(c)
+        if c.isDead == false and hpRate < min then
+            returnChar = c
+            min = hpRate
+        end
+    end
+
+    return returnChar, min
+end
+
+-- 優先使用selectedTarget
+function common.tryToChooseSelectedTarget(skill, selectedTarget)
+    if #skill.PotentialTargets == 0 then
+        return {}
+    elseif common.containsElement(skill.potentialTargets, selectedTarget) then
+        return {selectedTarget}
+    else
+        return common.tryChooseDesireTarget(skill.PotentialTargets)
+    end
+end
+
+function common.containsElement(list, element)
+    if(element == nil) then
+        return false
+    end
+
+    for _, v in pairs(list) do
+        if v == element then
+            return true
+        end
+    end
+
+    return false;
+end
+
+function common.getActionTargetKeysTagBySettingKey(actions, settingKey)
+    for i, action in pairs(actions) do
+        if common.containsElement(action.setting, settingKey) then
+            return action.target
+        end
+    end
+    return nil
+end
+
+function common.tryGetHealRelativeTargetKey(actions)
+    for _, settingKey in pairs(common.HealRelateSettingKeys) do
+        local ret = common.getActionTargetKeysTagBySettingKey(actions, settingKey)
+        if ret ~= nil then
+            return ret
+        end
+    end
+
+    return nil
+end
+
+function common.containsAny(list, keys)
+    for _, key in pairs(keys) do
+        if common.containsElement(list, key) then
+            return true;
+        end
+    end
+    return false;
+end
+
+function common.tryChooseDesireTarget(characters)
+    if characters == nil then
+        return {}
+    elseif #characters < 2 then
+        return characters
+    end
+
+    local bossCharacters = utility.Where(characters, function(c) return c.isBoss end)
+    if #bossCharacters > 0 then
+        characters = bossCharacters
+        if #characters == 1 then
+            return characters
+        end
+    end
+
+    local minHpRateCharacters = common.getCharactersWithMin(characters, common.getHpRate)
+    if #minHpRateCharacters < 2 then
+        return minHpRateCharacters
+    end
+
+    local minHpCharacters =
+        common.getCharactersWithMin(
+            minHpRateCharacters, function (character) return character.MaxHealth end)
+    if #minHpCharacters < 2 then
+        return minHpCharacters
+    end
+
+    local minActionTimeCharacters =
+        common.getCharactersWithMin(
+            minHpCharacters,
+            function (character)
+                local progress = character.progress
+                return (progress.Max - progress.current) / progress.speed
+            end)
+    -- skill command can choose one target only
+    if #minActionTimeCharacters > 1 then
+        return { minActionTimeCharacters[1] }
+    end
+
+    return minActionTimeCharacters
+end
+
+function common.tryChooseMinHpRateTarget(characters)
+    if characters == nil or #characters == 0 then
+        return {}
+    end
+    local target, _ = common.getCharacterWithMinHpRate(characters)
+    return { target }
+end
+
+function common.chooseRamdomCharacter(characters)
+    if characters == nil or #characters == 0 then
+        return {}
+    end
+    return { common.getRamdonElement(characters) }
+end
+
+function common.getRamdonElement(list)
+    -- use another table to avoid discontinuous index
+    local lotterBox = {}
+    for _, value in ipairs(list) do
+        table.insert(lotterBox, value)
+    end
+
+    return lotterBox[math.random(#lotterBox)];
+end
+
+function common.isHealingSkill(skill)
+    return common.tryGetHealRelativeTargetKey(skill.tags.actions) ~= nil
+end
+
+function common.tryGetSkillPotentialHealingSet(info, skill)
+    local targetKeys = common.tryGetHealRelativeTargetKey(skill.tags.actions)
+
+    -- if it is not a healing skill then return nil
+    if targetKeys == nil then
+        return nil
+    end
+
+    if #skill.PotentialTargets ~= 0 and common.containsElement(targetKeys, "Target") then
+        -- if it heals single target, then find if theres is a character that reaches the threshold.
+        return skill.PotentialTargets
+    elseif common.containsElement(targetKeys, "Self") then
+        -- if it only heals self, then check if self's hp rate is reach the threshold
+        return { info.Self }
+    elseif common.containsAny(targetKeys, { "LeastHealthAlly(ExcludeSelf)", "AliveAllies(ExcludeSelf)" }) then
+        -- if it only heals teammates, then check if teammates' hp rate is reach the threshold
+        local teammates = common.getFactionCharacters(info.Self.factionId, info.allCharacters, "a")
+        return common.removeElement(info.Self, teammates)
+    elseif common.containsAny(targetKeys, { "AliveAllies", "InjuredAliveAllies", "RandomAliveAlly", "LeastHealthInjuredAllyOrRandom" }) then
+        -- if it only heals teammates, then check if teammates' hp rate is reach the threshold
+        return common.getFactionCharacters(info.Self.factionId, info.allCharacters, "a")
+    else
+        return {}
+    end
+end
+
+function common.TryGetQualifiedHealingTarget(info, skill, threshold)
+    local healingPotentialTargets = common.tryGetSkillPotentialHealingSet(info, skill)
+
+    if healingPotentialTargets == nil or #healingPotentialTargets == 0 then
+        return nil
+    end
+
+    local lowestHpRatioTarget, rate = common.getCharacterWithMinHpRate(healingPotentialTargets)
+
+    if rate < threshold then
+        return lowestHpRatioTarget
+    end
+
+    return nil
+end
+
+return common

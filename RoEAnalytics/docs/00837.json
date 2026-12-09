@@ -1,0 +1,315 @@
+require("ActionOperation/Skill")
+local action = require("ActionOperation/Action")
+local skillTargets = require("ActionOperation/SkillTargets")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local effect = require("PersistentEffect/PersistentEffect")
+local lifeData = require("PersistentLifeData/PersistentLifeData")
+local constant = require("Constant")
+local utility = require("Utility")
+local characterFilter = require("CharacterFilter")
+local eventUtility      = require("Event.EventUtility")
+local suit = Table.Create()
+
+local function getBuffLuf10Level(character)
+    local status = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.BuffLuf10)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+local skill1Argument = Table.Create({
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/advancedHeal/maxHealthPointsCoefficient"
+})
+
+local function skill1(argument)
+    local caster, targets, self
+    local mode
+    local isCritical, hurtPointsFunc, healPointsFunc
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+
+        targets = skillTargets.Target.execute(argument)
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+
+        local rate = argument.Get(skill1Argument[1], true)
+        local constantPart = argument.Get(skill1Argument[2], true)
+        local maxHealthPointsCoefficient = argument.Get(skill1Argument[3], true)
+
+
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)
+        healPointsFunc = function (caster, target)
+            return maxHealthPointsCoefficient * caster.Get("currentAttributes/MaxHealthPoints")
+        end
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewAction("advancedHeal",  function (...)
+            return AddHealAction(caster, {self}, healPointsFunc, false, constant.decimalZero, constant.decimalZero)
+        end),
+
+    })
+
+    return actions
+end
+
+local skill2Argument = Table.Create({
+    "skill2/hurt/rate",
+    "skill2/splashHurt/rate",
+    "skill2/buffLuf10/percentHealthUnit",
+    "skill2/buffLuf10/levelPerUnit",
+    "skill2/buffLuf10/baseLevelPerUnit"
+})
+
+local function getHealthRatio(agent)
+    return decimal.convert(agent.Health.CurrentHealth) / agent.Health.MaxHealth
+end
+
+local function skill2(argument)
+    local caster, targets, splashHurtTargets, self
+    local mode
+    local isCritical, hurtPointsFunc, splashHurtPointsFunc
+    local level = 0
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+
+        targets = skillTargets.Target.execute(argument)
+        splashHurtTargets = characterFilter.SplashTargetsInRange(argument, targets, 1)
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+
+        local rate = argument.Get(skill2Argument[1], true)
+        local splashHurtRate = argument.Get(skill2Argument[2], true)
+        local percentHealthUnit = argument.Get(skill2Argument[3], true)
+        local levelPerUnit = argument.Get(skill2Argument[4], true)
+        local baseLevelPerUnit = argument.Get(skill2Argument[5], true)
+
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constant.decimalZero, rate, criticalHitDamageRate)
+        splashHurtPointsFunc = GetAttackHurtPointsFunc(constant.decimalZero, splashHurtRate, criticalHitDamageRate)
+
+        local allTargets = {}
+        utility.Concat(targets, splashHurtTargets, allTargets)
+        for i, target in ipairs(allTargets) do
+            level = level + baseLevelPerUnit
+
+            if getHealthRatio(target) >= percentHealthUnit then
+                level = level + levelPerUnit
+            end
+        end
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewAction("splashHurt",  function (...)
+            return AddHurtAction(caster, splashHurtTargets, splashHurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewAction("buffLuf10",  function (...)
+            return
+            AdjustStatusLevelAction(
+                caster,
+                {self},
+                function (target)
+                    return persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.BuffLuf10)
+                end,
+                level)
+        end),
+    })
+
+    return actions
+end
+
+local skill3Argument = Table.Create({
+    "skill3/hurt/rate",
+    "skill3/hurt/constantPart",
+    "skill3/hurt/initLevel",
+    "skill3/hurt/extraRatePerLevel",
+    "skill3/effectHurt/ratePerLevel"
+})
+
+
+---@param rate decimal
+---@param targetsCount integer?
+---@return function
+local function GetEffectHurtPointsFunc(rate, targetsCount)
+    return
+        function (caster, target)
+            return targetsCount > 0 and caster.Get("currentAttributes/Attack")*rate/targetsCount or 0
+        end
+end
+
+local function skill3(argument)
+    local caster, targets, self
+    local mode
+    local isCritical, hurtPointsFunc
+    local effectHurtRatePerLevel = constant.decimalZero
+    local buffLuf10Level = 0
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+
+        targets = skillTargets.AliveEnemies.execute(argument)
+
+        buffLuf10Level = getBuffLuf10Level(self)
+
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+
+        local rate = argument.Get(skill3Argument[1], true)
+        local constantPart = argument.Get(skill3Argument[2], true)
+        local initLevel = argument.Get(skill3Argument[3], true)
+        local extraRatePerLevel = argument.Get(skill3Argument[4], true)
+        local extraRate = utility.Clamp(buffLuf10Level - initLevel, 0, buffLuf10Level) * extraRatePerLevel
+        effectHurtRatePerLevel = argument.Get(skill3Argument[5], true)
+
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, rate + extraRate, criticalHitDamageRate)
+    end
+    local actions = Table.Create(
+    {
+        NewAction("resetBuffLuf10",  function (...)
+            return
+            ResetStatusLevelAction(
+                caster,
+                {self},
+                function (target)
+                    return persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.BuffLuf10)
+                end,
+                0)
+            end),
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true)
+        end),
+        NewAction("effectHurt", function (newArgument)
+            if not self.Get("isSkill3Evolved", true) then
+                return {}
+            end
+            local effectHurtTargets = skillTargets.AliveEnemies.execute(newArgument)
+            local rate = effectHurtRatePerLevel * buffLuf10Level
+            local effectHurtPointsFunc = GetEffectHurtPointsFunc(rate, #effectHurtTargets)
+            return AddEffectHurtActionWithoutExtensiveAttributes(caster, effectHurtTargets, effectHurtPointsFunc, caster)
+        end),
+    })
+
+    return actions
+end
+
+suit.skill1 = NewSkill(skill1)
+suit.skill2 = NewSkill(skill2)
+suit.skill3 = NewSkill(skill3)
+
+--[[
+    Reactor Skill
+]]--
+
+function suit.PassiveBuffLuf10Condition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isHealed = eventUtility.IsCharacterHealedBySkill(skillEvent, self)
+    return not self.Health.isDead and isHealed
+end
+
+local function passiveBuffLuf10Skill(argument)
+    local caster, mode, self
+
+    local level = 0
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        mode = argument.Get("gameMode")
+
+        level = argument.Get("passive_buffLuf10/buffLuf10/level", true)
+    end
+    local actions = Table.Create(
+    {
+
+        NewAction("buffLuf10",  function (...)
+            return
+            AdjustStatusLevelAction(
+                caster,
+                {self},
+                function (target)
+                    return persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.BuffLuf10)
+                end,
+                level)
+        end),
+    })
+
+    return actions
+end
+
+function suit.PassiveCdResetCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+    local initLevel = argument.Get(skill3Argument[3], true)
+    local skillIndex = argument.Get("passive_CdOverrite/skillCdOverwrite/skillIndex", true)
+
+--[[
+------------------------------------------------------------------------------------------------
+    Get skillCD from characterAgent.SkillStatuses (Need to inject ISkillStatus)
+------------------------------------------------------------------------------------------------
+--]]
+    local skillStatusList =
+        Enumerable.FromList(self.SkillStatuses)
+            :Where(function (skillStatus)
+                return skillStatus.IsEnabled -- Filter disabled skill, e.g. artifact_skill with no artifact
+            end)
+            :ToList()
+    local skillStatus = skillStatusList[skillIndex]
+    local skillCD = skillStatus.CoolDown
+
+    return
+        not self.Health.isDead
+        and caster == self
+        and isRoundStart
+        and getBuffLuf10Level(self) >= initLevel
+        and skillCD > 0
+
+end
+
+
+
+local function passiveCdResetSkill(argument)
+
+    local caster, mode, self
+
+    local skillIndex, newCd
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        mode = argument.Get("gameMode")
+        skillIndex = argument.Get("passive_CdOverrite/skillCdOverwrite/skillIndex", true)
+        newCd = argument.Get("passive_CdOverrite/skillCdOverwrite/newCd", true)
+    end
+    local actions = Table.Create(
+    {
+        NewAction("skillCdOverwrite",  function (...)
+            return
+            SkillCdOverwriteAction(
+                caster,
+                {self},
+                skillIndex,
+                newCd,
+                true,
+                constant.decimalZero)
+        end),
+    })
+
+    return actions
+end
+
+suit.passiveBuffLuf10Skill = NewSkill(passiveBuffLuf10Skill)
+suit.passiveCdResetSkill = NewSkill(passiveCdResetSkill)
+
+return suit

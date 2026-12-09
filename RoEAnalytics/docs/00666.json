@@ -1,0 +1,42 @@
+--[[
+    Skill condition module.
+    Provides condition checks (HasXxx) for skill types.
+    Condition checks query the state of the affected characters of a skill.
+--]]
+
+local actionTargetResolver = require("AIModule.v2.ActionTargetResolver")
+local targeting = require("AIModule.v2.Targeting")
+local constants = require("AIModule.v2.Constants")
+
+local skillCondition = {}
+
+--[[
+    Check if any affected character of the skill has HP rate below threshold.
+--]]
+---@return boolean
+function skillCondition.HasAffectedCharacterBelowHpThreshold(info, skill, threshold)
+    local characters = actionTargetResolver.ResolveAllAffectedCharactersOfSetting(info, skill, constants.SettingKeys.Heal)
+
+    if #characters == 0 then
+        return false
+    end
+
+    local _, lowestRate = targeting.TryGetCharacterWithMinHpRate(characters)
+    return lowestRate < threshold
+end
+
+--[[
+    Check if any affected character of the skill has a removable debuff.
+--]]
+---@return boolean
+function skillCondition.HasAffectedCharacterWithDebuff(info, skill)
+    local characters = actionTargetResolver.ResolveAllAffectedCharactersOfSetting(info, skill, constants.SettingKeys.RemoveDebuff)
+
+    if #characters == 0 then
+        return false
+    end
+
+    return targeting.TryGetCharacterWithRemovableStatus(characters, info.PersistentStatusClassifier, PersistentStatusType.Debuff) ~= nil
+end
+
+return skillCondition

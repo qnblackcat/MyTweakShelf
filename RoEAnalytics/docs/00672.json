@@ -1,0 +1,737 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+local duel             = require("PersistentStatus/Duel")
+local utility          = require("Utility")
+local constant         = require("Constant")
+
+local characterFilter = {}
+
+--input : variableStore, bool, return : function (characterAgent > bool)
+local function CheckFaction(argument, isAlly)
+    local baseCharacter = argument.Get("this")
+    return
+        function (character)
+            return (baseCharacter.PlayerFaction.FactionId == character.PlayerFaction.FactionId) == isAlly
+        end
+end
+
+--input : variableStore, return function (characterAgent > bool)
+local function CheckIsNotSelf(argument)
+    local baseCharacter = argument.Get("this")
+    return
+        function (character)
+            return baseCharacter ~= character
+        end
+end
+
+--input : bool, return function (characterAgent > bool)
+local function CheckDead(isDead)
+    return
+        function (character)
+            return character.Health.IsDead == isDead
+        end
+end
+
+--input : number, bool, return function (characterAgent > bool) [note that index start from 1]
+local function CheckInjured(healthGaugeIndex, isInjured)
+    return
+        function (character)
+            local healthGuage = character.Health.HealthGauges[healthGaugeIndex]
+            return (healthGuage.MaxHealthPoints ~= healthGuage.CurrentHealthPoints) == isInjured
+        end
+end
+
+--input : list[characterAgent], return : list[characterAgent]
+local function RandomChoose(characters)
+    if characters == nil or #characters == 0 then
+        return {}
+    end
+
+    return { characters[math.random(#characters)] }
+end
+
+
+---@param characters characterAgent[]
+---@param useHpRatio boolean
+---@return characterAgent[]
+function characterFilter.GetLowestHpCharacter(characters, useHpRatio)
+    if characters == nil or #characters == 0 then
+        return {}
+    end
+
+    local minHp = decimal.max
+    local candidate = nil
+
+    for _, characater in pairs(characters) do
+        local currnetHealth = decimal.convert(characater.Health.CurrentHealth)
+        local maxHealth = decimal.convert(characater.Health.MaxHealth)
+        local hp = useHpRatio and currnetHealth/maxHealth or currnetHealth
+        if hp < minHp then
+            minHp = hp
+            candidate = characater
+        end
+    end
+
+    return { candidate }
+end
+
+---@param characters characterAgent[]
+---@param useHpRatio boolean
+---@return characterAgent[]
+function characterFilter.GetHighestHpCharacter(characters, useHpRatio)
+    if characters == nil or #characters == 0 then
+        return {}
+    end
+
+    local maxHp = constant.decimalZero
+    local candidate = nil
+
+    for _, characater in pairs(characters) do
+        local currnetHealth = decimal.convert(characater.Health.CurrentHealth)
+        local maxHealth = decimal.convert(characater.Health.MaxHealth)
+        local hp = useHpRatio and currnetHealth/maxHealth or currnetHealth
+        if hp > maxHp then
+            maxHp = hp
+            candidate = characater
+        end
+    end
+
+    return { candidate }
+end
+
+function characterFilter.GetHighestAttackCharacter(characters)
+    if characters == nil or #characters == 0 then
+        return {}
+    end
+
+    local maxAttack = constant.decimalZero
+    local candidate = nil
+
+    for _, characater in pairs(characters) do
+        local attack = characater.CurrentAttributes.Get("Attack")
+        if attack > maxAttack then
+            maxAttack = attack
+            candidate = characater
+        end
+    end
+
+    return { candidate }
+end
+
+function characterFilter.GetHighestDefenseCharacter(characters)
+    if characters == nil or #characters == 0 then
+        return {}
+    end
+
+    local maxDefense = constant.decimalZero
+    local candidate = nil
+
+    for _, character in pairs(characters) do
+        local defense = character.CurrentAttributes.Get("Defense")
+        if defense > maxDefense then
+            maxDefense = defense
+            candidate = character
+        end
+    end
+
+    return { candidate }
+end
+
+local function AliveAllyCondition(argument)
+    local isAlive = CheckDead(false)
+    local isAlly = CheckFaction(argument, true)
+    return
+        function (character)
+            return isAlive(character) and isAlly(character)
+        end
+end
+
+local function AliveEnemyCondition(argument)
+    local isAlive = CheckDead(false)
+    local isEnemy = CheckFaction(argument, false)
+    return
+        function (character)
+            return isAlive(character) and isEnemy(character)
+        end
+end
+
+local function DeadAllyCondition(argument)
+    local isDead = CheckDead(true)
+    local isAlly = CheckFaction(argument, true)
+    return
+        function (character)
+            return isDead(character) and isAlly(character)
+        end
+end
+
+local function InjuredAliveAllyCondition(argument)
+    local isAliveAlly = AliveAllyCondition(argument)
+    local isInjured = CheckInjured(1, true)
+    return
+        function (character)
+            return isAliveAlly(character) and isInjured(character)
+        end
+end
+
+local function ExcludeSelfAliveAllyCondition(argument)
+    local isAliveAlly = AliveAllyCondition(argument)
+    local isNotSelf = CheckIsNotSelf(argument)
+    return
+        function (character)
+            return isAliveAlly(character) and isNotSelf(character)
+        end
+
+end
+
+-- Sort input characters according to remaining rounds of specified status.
+local function CharactersSortedWithLeastRemainingRoundsStatus(characters, statusName)
+    -- return bool value to indicate if characterA is less than characterB (in sorting order)
+    local function SortWithLeastStatusRoundComparison(characterA, characterB)
+        local function GetTargetStatusRemainingRounds(character)
+            local targetStatus = persistentStatus.GetCharacterFirstStatus(character, statusName)
+            if targetStatus == nil then
+                return 0
+            end
+
+            return persistentStatus.GetRemainingRoundsOrZero(targetStatus)
+        end
+
+        local roundA = GetTargetStatusRemainingRounds(characterA)
+        local roundB = GetTargetStatusRemainingRounds(characterB)
+
+        return roundA < roundB
+    end
+
+    return table.sort(characters, SortWithLeastStatusRoundComparison)
+end
+
+function characterFilter.AliveAllies(argument)
+    return utility.Where(argument.Get("characters"), AliveAllyCondition(argument))
+end
+
+function characterFilter.AllEnemies(argument)
+    return utility.Where(argument.Get("characters"), CheckFaction(argument, false))
+end
+
+function characterFilter.AliveEnemies(argument)
+    return utility.Where(argument.Get("characters"), AliveEnemyCondition(argument))
+end
+
+function characterFilter.AliveEnemiesExcludeTargets(argument)
+    local targets = argument.Get("targets")
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    local result = utility.Except(aliveEnemies, targets)
+    return result
+end
+
+function characterFilter.AliveEnemiesTargets(argument)
+    return utility.Where(argument.Get("targets"), AliveEnemyCondition(argument))
+end
+
+function characterFilter.AliveAndDeadAllies(argument)
+    return utility.Where(argument.Get("characters"), CheckFaction(argument, true))
+end
+
+function characterFilter.DeadAllies(argument)
+    return utility.Where(argument.Get("characters"), DeadAllyCondition(argument))
+end
+
+function characterFilter.RandomAliveEnemy(argument)
+    return RandomChoose(characterFilter.AliveEnemies(argument))
+end
+
+function characterFilter.RandomTwoAliveEnemies(argument)
+    return utility.RandomPick(characterFilter.AliveEnemies(argument), 2)
+end
+
+function characterFilter.RandomAliveEnemyExcludeTargets(argument)
+    return RandomChoose(characterFilter.AliveEnemiesExcludeTargets(argument))
+end
+
+function characterFilter.RandomAliveAlly(argument)
+    return RandomChoose(characterFilter.AliveAllies(argument))
+end
+
+function characterFilter.RandomTwoAliveAllies(argument)
+    return utility.RandomPick(characterFilter.AliveAllies(argument), 2)
+end
+
+function characterFilter.RandomAliveAllyExcludeTargets(argument)
+    return RandomChoose(characterFilter.ExcludeSelfAliveAllies(argument))
+end
+
+function characterFilter.RandomDeadAlly(argument)
+    return RandomChoose(characterFilter.DeadAllies(argument))
+end
+
+function characterFilter.SelfAndOtherRandomAliveAlly(argument)
+    local ret = RandomChoose(characterFilter.ExcludeSelfAliveAllies(argument))
+    table.insert(ret, argument.Get("this"))
+    return ret
+end
+
+function characterFilter.InjuredAliveAllies(argument)
+    return utility.Where(argument.Get("characters"), InjuredAliveAllyCondition(argument))
+end
+
+function characterFilter.ExcludeSelfAliveAllies(argument)
+    return utility.Where(characterFilter.AliveAllies(argument), ExcludeSelfAliveAllyCondition(argument))
+end
+
+function characterFilter.ExcludeSelfLeastHealthAlly(argument)
+    return characterFilter.GetLowestHpCharacter(characterFilter.ExcludeSelfAliveAllies(argument), true)
+end
+
+function characterFilter.ExcludeSelfLeastHealthPointsAlly(argument)
+    return characterFilter.GetLowestHpCharacter(characterFilter.ExcludeSelfAliveAllies(argument), false)
+end
+
+function characterFilter.LeastHealthPointsAlly(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local lowestHpAlly = characterFilter.GetLowestHpCharacter(aliveAllies, false)
+
+    if lowestHpAlly ~= nil and #lowestHpAlly == 1 then
+        return lowestHpAlly
+    else
+        return RandomChoose(aliveAllies)
+    end
+end
+
+function characterFilter.LeastHealthTwoAllies(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    if #aliveAllies <= 2 then
+        return aliveAllies
+    end
+
+    local leastHealthAlly = characterFilter.GetLowestHpCharacter(aliveAllies, true)
+    local candidate1 = leastHealthAlly[1]
+    aliveAllies = utility.Except(aliveAllies, leastHealthAlly)
+    local candidate2 = characterFilter.GetLowestHpCharacter(aliveAllies, true)[1]
+
+    return { candidate1, candidate2 }
+end
+
+function characterFilter.HighestAttackTwoAllies(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+
+    if #aliveAllies <= 2 then
+        return aliveAllies
+    end
+
+    local leastAttackAlly = characterFilter.GetHighestAttackCharacter(aliveAllies)
+    local candidate1 = leastAttackAlly[1]
+    aliveAllies = utility.Except(aliveAllies, leastAttackAlly)
+    local candidate2 = characterFilter.GetHighestAttackCharacter(aliveAllies)[1]
+
+    return { candidate1, candidate2 }
+end
+
+local function splitArray(array, target)
+    local targetIndex;
+    local left, right = {}, {}
+    for index, c in pairs(array) do
+        if c == target then
+            targetIndex = index
+        end
+    end
+
+    if targetIndex == nil then
+        return left, right
+    end
+
+    for index, c in pairs(array) do
+        if index < targetIndex then
+            table.insert(left, c)
+        elseif index > targetIndex then
+            table.insert(right, c)
+        end
+    end
+    return left, right
+end
+
+function characterFilter.ClosestLeftAlly(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local self = argument.Get("this")
+    local left, _ = splitArray(aliveAllies, self)
+    if #left > 0 then
+        return { left[#left] }
+    else
+        return {}
+    end
+end
+
+function characterFilter.ClosestLeftOrRandomAlly(argument)
+    local closestLeft = characterFilter.ClosestLeftAlly(argument)
+    if #closestLeft > 0 then
+        return closestLeft
+    end
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local self = argument.Get("this")
+    local _, right = splitArray(aliveAllies, self)
+    return RandomChoose(right)
+end
+
+function characterFilter.ClosestRightAndSelf(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local self = argument.Get("this")
+    local left, right = splitArray(aliveAllies, self)
+    local result = { self }
+    if #right > 0 then
+        table.insert(result, right[1])
+    end
+    return result
+end
+
+---@return table?
+function characterFilter.LeastHealthInjuredAllyOrRandom(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local injuredAllies = utility.Where(aliveAllies, CheckInjured(1, true))
+    local lowestHpAlly = characterFilter.GetLowestHpCharacter(injuredAllies, true)
+
+    if lowestHpAlly == nil or #lowestHpAlly == 0 then
+        return RandomChoose(aliveAllies)
+    else
+        return lowestHpAlly
+    end
+end
+
+function characterFilter.LeastHealthPointsEnemyOrRandom(argument)
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    local shuffledEnemies = utility.Shuffle(aliveEnemies)
+    local lowestHpEnemy = characterFilter.GetLowestHpCharacter(shuffledEnemies, false)
+
+    if lowestHpEnemy == nil or #lowestHpEnemy == 0 then
+        return RandomChoose(aliveEnemies)
+    else
+        return lowestHpEnemy
+    end
+end
+
+function characterFilter.LeastHealthEnemyOrRandom(argument)
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    local shuffledEnemies = utility.Shuffle(aliveEnemies)
+    local lowestHpEnemy = characterFilter.GetLowestHpCharacter(shuffledEnemies, true)
+
+    if lowestHpEnemy == nil or #lowestHpEnemy == 0 then
+        return RandomChoose(aliveEnemies)
+    else
+        return lowestHpEnemy
+    end
+end
+
+function characterFilter.IronyTarget(argument)
+    local ironyTarget = argument.Get("ironyTarget").Get("value")
+
+    if ironyTarget ~= nil then
+        return { ironyTarget }
+    end
+
+    return argument.Get("targets")
+end
+
+function characterFilter.PlayerSelectTargets(argument)
+    return argument.Get("targets")
+end
+
+--[[
+    Return expectedCount charcters sorted with least persistent status.
+    It only uses remaining rounds as selection criteria.
+
+    expectedCount:
+        expected count of generated characters, if it exceeds the number of characters,
+        this function will only generate characters with that count.
+--]]
+local function GetCharactersWithLeastRemainingRoundsStatus(characters, expectedCount, statusName)
+    local shuffledCharacters = utility.Shuffle(characters)
+    local sortedCharacters   = CharactersSortedWithLeastRemainingRoundsStatus(shuffledCharacters , statusName)
+
+    return utility.Subarray(sortedCharacters, 1, expectedCount)
+end
+
+function characterFilter.AliveAlliesWithLeastRemainingRoundsStatus(argument, expectedCount, statusName)
+    return
+        GetCharactersWithLeastRemainingRoundsStatus(
+            characterFilter.AliveAllies(argument),
+            expectedCount,
+            statusName)
+end
+
+
+function characterFilter.AliveAlliesExcludeSelfWithLeastRemainingRoundsStatus(argument, expectedCount, statusName)
+    return
+        GetCharactersWithLeastRemainingRoundsStatus(
+            characterFilter.ExcludeSelfAliveAllies(argument),
+            expectedCount,
+            statusName)
+end
+
+function characterFilter.RandomAliveAlliesWithDebuff(argument)
+    local targetCount                = argument.Get("targetCount", true)
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local function IsCharacterHasAnyDebuff(character)
+        return
+            utility.Any(
+                character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+                function (status)
+                    return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+                end)
+    end
+
+    local validEnemies = utility.Where(
+        characterFilter.AliveAllies(argument),
+        IsCharacterHasAnyDebuff)
+
+    return utility.RandomPick(validEnemies, targetCount)
+end
+
+function characterFilter.RandomAliveEnemiesWithRemovableBuff(argument)
+    local targetCount                = argument.Get("targetCount", true)
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local function IsCharacterHasAnyBuff(character)
+        return
+            utility.Any(
+                character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+                function (status)
+                    return
+                        persistentStatusClassifier.IsRemovable(status.Id) and
+                        persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Buff
+                end)
+    end
+
+    local validEnemies = utility.Where(
+        characterFilter.AliveEnemies(argument),
+        IsCharacterHasAnyBuff)
+
+    return utility.RandomPick(validEnemies, targetCount)
+
+end
+
+--[[
+    statusQueryFunc:
+        function(status)
+            return status.Id == statusName
+        end
+--]]
+function characterFilter.QueryWithTargetStatus(characters, statusQueryFunc, includedPassive)
+    local characterQueryCondition =
+        function (character)
+            local statusCollection
+            if includedPassive then
+                statusCollection = character.PersistentStatusInfoManager.AllStatusCollection
+            else
+                statusCollection = character.PersistentStatusInfoManager.NonPassiveStatusCollection
+            end
+            return
+                utility.Any(statusCollection, statusQueryFunc)
+        end
+    return utility.Where(characters, characterQueryCondition)
+end
+
+function characterFilter.GetAliveAlliesWithTargetStatus(argument, statusName, includePassive)
+    return
+        characterFilter.QueryWithTargetStatus(
+            characterFilter.AliveAllies(argument),
+            function(status)
+                return status.Id == statusName
+            end,
+            includePassive)
+
+end
+
+function characterFilter.GetTargetsFromReference(argument)
+    local targets = argument.Get("reference")
+    return targets
+end
+
+---@param argument variableStore
+---@return characterAgent[]
+function characterFilter.GetAliveEnemiesDuelAgainstReference(argument)
+    local reference = argument.Get("reference")
+    return utility.Where(
+        argument.Get("characters"),
+        function (character)
+            return
+                (not character.Health.IsDead) and
+                (character.PlayerFaction.FactionId ~= reference.PlayerFaction.FactionId) and
+                duel.IsCharacterHasDuelTargetEqual(character, reference)
+        end)
+end
+
+---@param argument variableStore
+---@return characterAgent[]
+function characterFilter.GetCharactersReferenceWithFallBack(argument)
+    local reference1 = argument.Get("reference")
+    local reference2 = argument.Get("fallback")
+
+    if #reference1 > 0 then
+        return reference1
+    else
+        return reference2
+    end
+end
+
+---@param argument variableStore
+---@param _mainTargets characterAgent[]?
+---@param _splashRange integer?
+function characterFilter.SplashTargetsInRange(argument, _mainTargets, _splashRange)
+    local mainTargets = _mainTargets or argument.Get("reference")
+    local splashRange = _splashRange or argument.Get("splashRange", true)
+    local results = {}
+
+    -- Find the potential candidates from mainTarget belongs
+    local allAllies = characterFilter.AliveAndDeadAllies(argument)
+    local allEnemies = characterFilter.AllEnemies(argument)
+    local candidates = {}
+    local selectFunc = function(character)
+        return (not character.Health.IsDead) or
+            utility.Contains(mainTargets, character)
+        end
+    if utility.Any(
+        mainTargets,
+        function (target) return utility.Contains(allEnemies, target) end) then
+        candidates = utility.Where(allEnemies, selectFunc)
+    elseif utility.Any(
+        mainTargets,
+        function (target) return utility.Contains(allAllies, target) end) then
+        candidates = utility.Where(allAllies, selectFunc)
+    end
+
+    -- get indexes of targets
+    local mainIndexes = {}
+    for idx, candidate in pairs(candidates) do
+        for _, target in pairs(mainTargets) do
+            if candidate == target then
+                table.insert(mainIndexes, idx)
+            end
+        end
+    end
+
+    for idx, candidate in pairs(candidates) do
+        for _, mainIndex in pairs(mainIndexes) do
+            if (idx ~= mainIndex and
+                math.abs(idx - mainIndex) <= splashRange) then
+                table.insert(results, candidate)
+                break
+            end
+        end
+    end
+
+    return results
+end
+
+---@param characters characterAgent[]
+---@param statusIds string[]
+---@return characterAgent[]
+function characterFilter.GetCharacterWithSpecificStatus(characters, statusIds)
+    local hasStatus = persistentStatus.CharacterHasAnyStatusCondition(statusIds)
+    local validTargets = utility.Where(
+        characters,
+        function (target)
+            return hasStatus(target)
+        end
+    )
+    return validTargets
+end
+
+function characterFilter.ActionTargetsWithSpecificPersistentStatus(argument)
+    local actionTargets = argument.Get("actionTargets/value")
+    local statusName    = argument.Get("persistentStatus")
+    return characterFilter.GetCharacterWithSpecificStatus(actionTargets, { statusName })
+end
+
+function characterFilter.ActionTargetsWithAnySpecificPersistentStatus(argument)
+    local actionTargets = argument.Get("actionTargets/value")
+    local statusGroup = argument.Get("persistentStatusGroup")
+    local statusNames = utility.SplitString(statusGroup, constant.VariableName.StringSeparator)
+    return characterFilter.GetCharacterWithSpecificStatus(actionTargets, statusNames)
+end
+
+function characterFilter.TargetsWithSpecificStatus(argument)
+    local targets = argument.Get("targets")
+    local statusId = argument.Get("statusID")
+    return characterFilter.GetCharacterWithSpecificStatus(targets, { statusId })
+end
+
+
+
+function characterFilter.MinInvisibilityTargets(argument)
+    local targets = argument.Get("targets")
+    local isEnemy = CheckFaction(argument, false)
+
+    local invisiblityFunc = function (target)
+        if (isEnemy(target) and
+            Enumerable.CastAsEnumerable(persistentEffect.GetAllEffectsFromCharacter(target))
+            :Any(
+                [[ effect, invisibilityEffect => effect.Get("type").Name == invisibilityEffect ]],
+                persistentEffect.Type.InvisibilityEffect)) then
+            return 1
+        else
+            return 0
+        end
+    end
+
+    local targetsWithInvisibility =
+        Enumerable.CastAsEnumerable(targets)
+        :Select([[ target, invisiblityFunc => { target, invisiblityFunc(target) } ]], invisiblityFunc)
+        :ToList()
+
+    local minInvisibility =
+        Enumerable.CastAsEnumerable(targetsWithInvisibility)
+        :Min([[ t => t[2] ]])
+
+    return
+        Enumerable.CastAsEnumerable(targetsWithInvisibility)
+        :Where([[ t, minInvisibility => t[2] == minInvisibility ]], minInvisibility)
+        :Select([[ t => t[1] ]])
+        :ToList()
+end
+
+--[[
+    Used SchedulerManager
+    we dont know how slow the next ally will be, and we cant try forever
+    so we stopped if we cant find before 999 times try.
+--]]
+local function findNextScheduledCharacter(argument, condition)
+    local schedulerManager = argument.Get(constant.VariableName.SchedulerManager)
+
+    local index = 0
+    while (index < 999)
+    do
+        local scheduledCharacter = schedulerManager.GetScheduledCharacterAtIndex(index)
+        if condition(scheduledCharacter) then
+            return { scheduledCharacter }
+        end
+        index = index + 1
+    end
+
+    return {}
+end
+
+function characterFilter.NextScheduledAlly(argument)
+    local isAllyFunc = CheckFaction(argument, true)
+    return findNextScheduledCharacter(argument, isAllyFunc)
+end
+
+function characterFilter.NextScheduledAllyExcludeSelf(argument)
+    local self = argument.Get("this")
+    local excludeSelfAliveAllies = characterFilter.ExcludeSelfAliveAllies(argument)
+    if #excludeSelfAliveAllies == 0 then
+        return {}
+    end
+
+    local isAllyFunc = CheckFaction(argument, true)
+    return findNextScheduledCharacter(
+        argument,
+        function (character)
+            return isAllyFunc(character) and self ~= character
+        end)
+end
+
+function characterFilter.NextScheduledEnemy(argument)
+    local isEnemyFunc = CheckFaction(argument, false)
+    return findNextScheduledCharacter(argument, isEnemyFunc)
+end
+
+return characterFilter

@@ -1,0 +1,20 @@
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, table, param)
+    ---should trigger error here
+    local _ = info.NoneExistKey
+end
+
+return ai
+
+
+

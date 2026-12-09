@@ -1,0 +1,34 @@
+local utility = require("Utility")
+local eventUtility = require("Event/EventUtility")
+
+local hibernateThreshold = 1
+
+local hibernate = {}
+
+function hibernate.IsActionDisabled(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, true, false)
+    local HealthChangeApplieds = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return tuple.Character == self and
+                utility.Any(
+                    tuple.Ev.Get("healthChangeAppliedVaraibles"),
+                    function (healthChangeApplied)
+                        return healthChangeApplied.Get("item1") == HealthEventTarget.Blood and
+                            healthChangeApplied.Get("item2") > 0
+                    end)
+        end)
+
+    return #HealthChangeApplieds > 0 and self.Health.CurrentHealth <= hibernateThreshold
+end
+
+function hibernate.IsAlive(argument)
+    local self = argument.Get("this")
+    
+    return self.Health.CurrentHealth <= hibernateThreshold
+end
+
+return hibernate

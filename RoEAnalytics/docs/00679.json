@@ -1,0 +1,34 @@
+-- Store all event-related types and constants corresponding to engine setup
+local eventConstant = 
+{
+    ActionEventType =
+    {
+        ActionCommandEvent = "ActionCommandEvent",
+        ActionTargetEvent  = "ActionTargetEvent",
+    },
+
+    CharacterEventType = 
+    {
+        DamageTransferEvent         = "DamageTransferEvent",
+        HealthEvent                 = "HealthEvent",
+        InstantEffectEvent          = "InstantEffectEvent",
+        PersistentStatusEvent       = "PersistentStatusEvent",
+        PersistentStatusUpdateEvent = "PersistentStatusUpdateEvent",
+    },
+
+    ActionCommandType =
+    {
+        EffectHurtCommand                      = "EffectHurtCommand",
+        HealCommand                            = "HealCommand",
+        HurtCommand                            = "HurtCommand",
+        InstantEffectCommand                   = "InstantEffectCommand",
+        PersistentStatusCommand                = "PersistentStatusCommand",
+        PersistentStatusLevelAdjustCommand     = "PersistentStatusLevelAdjustCommand",
+        PersistentStatusLifeCountAdjustCommand = "PersistentStatusLifeCountAdjustCommand",
+        PersistentStatusReplaceCommand         = "PersistentStatusReplaceCommand",
+        ReviveCommand                          = "ReviveCommand",
+        SacrificeCommand                       = "SacrificeCommand",
+    },
+}
+
+return eventConstant

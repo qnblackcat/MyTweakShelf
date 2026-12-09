@@ -1,0 +1,191 @@
+local command = {}
+
+-- ActionCommand
+function NewActionCommand(commandHit, actionCommand, target, extensiveAttributes)
+    return Table.Create({
+        CommandHit = commandHit,
+        ActionCommand = actionCommand,
+        Target = target,
+        ExtensiveAttributes = extensiveAttributes,
+    })
+end
+
+function NewActionCommandWithoutExtensiveAttributes(commandHit, actionCommand, target)
+    return NewActionCommand(commandHit, actionCommand, target, {})
+end
+
+-- ActionCommandHit
+local function NewCommandHit(type, isMustHit, hitType, hitValue, extraHitRate)
+    local newCommand = Table.Create(
+    {
+        Type = type,
+        IsMustHit = isMustHit,
+        HitType = hitType,
+        HitValue = hitValue,
+        ExtraHitRate = extraHitRate,
+    })
+    return newCommand
+end
+
+function NewStageHit()
+    return NewCommandHit("StageHit")
+end
+
+function NewHealthHit(isMustHit, hitValue, extraHitRate)
+    return NewCommandHit("ActionCommandHit", isMustHit, HitType.Health, hitValue, extraHitRate)
+end
+
+function NewEffectHit(isMustHit, hitValue, extraHitRate)
+    return NewCommandHit("ActionCommandHit", isMustHit, HitType.Effect, hitValue, extraHitRate)
+end
+
+-- Pair.Key MUST equal name of VariableNameConst
+function NewHurtCommand(hurtPoints, extraDamageRate, ignoreDamageReductionRate, isCritical, isIgnoreShield, isMustRestraint, isAllEnemyAttack, extraCriticalHitDamageRate, additionalRestraintDamageRate)
+    return Table.Create({
+        Type = "HurtCommand",
+        extraDamageRate = extraDamageRate,
+        hurtPoints = hurtPoints,
+        isCritical = isCritical,
+        isMustRestraint = isMustRestraint,
+        extraIgnoreDamageReductionRate = ignoreDamageReductionRate,
+        isIgnoreShield = isIgnoreShield,
+        isAllEnemyAttack = isAllEnemyAttack,
+        extraCriticalHitDamageRate = extraCriticalHitDamageRate,
+        additionalRestraintDamageRate = additionalRestraintDamageRate
+    })
+end
+
+ function NewEffectHurtCommand(hurtPoints, ignoreDamageReductionRate, isIgnoreRecordingStatisticDataOnCaster, statisticCaster)
+    return Table.Create({
+        Type = "EffectHurtCommand",
+        effectHurtPoints = hurtPoints,
+        extraIgnoreDamageReductionRate = ignoreDamageReductionRate,
+        isIgnoreRecordingStatisticDataOnCaster = isIgnoreRecordingStatisticDataOnCaster,
+        statisticCaster = statisticCaster,
+    })
+ end
+
+ function NewHealCommand(healPoints, isDamageAbsorb, extraHealGivenRate)
+    return Table.Create({
+        Type = "HealCommand",
+        healPoints = healPoints,
+        isDamageAbsorb = isDamageAbsorb,
+        extraHealGivenRate = extraHealGivenRate,
+        gaugeIndex = 0,
+    })
+ end
+
+ function NewDirectHealCommand(healPoints)
+    return Table.Create({
+        Type = "DirectHealCommand",
+        directHealPoints = healPoints,
+        gaugeIndex = 0,
+    })
+ end
+-- ============
+-- PersistentStatusCommand
+local function NewPersistentStatusCommand(operationType, status, isForced)
+    return Table.Create({
+        Type = "PersistentStatusCommand",
+        OperationType = operationType,
+        Status = status,
+        IsForced = isForced,
+    })
+end
+
+function AddPersistentStatusCommand(status)
+    return NewPersistentStatusCommand(0, status, false)
+end
+
+function RemovePersistentStatusCommand(status, isForced)
+    return NewPersistentStatusCommand(1, status, isForced)
+end
+-- ============
+-- InstantEffectCommand
+local function NewInstantEffectCommand(effect)
+    return Table.Create({
+        Type = "InstantEffectCommand",
+        InstantEffect = effect,
+    })
+end
+
+function AddProgressEffectCommand(progressValue)
+    local effect = Table.Create({
+        Type = "ProgressEffect",
+        ProgressValue = progressValue,
+        })
+    return NewInstantEffectCommand(effect)
+end
+
+local function skillCoolDownEffectCommand(skillIndex, changeType, value)
+    local effect = Table.Create(
+        {
+            Type = "SkillCoolDownEffect",
+            SkillIndex = skillIndex,
+            ChangeType = changeType,
+            Value = value,
+        })
+    return NewInstantEffectCommand(effect)
+end
+
+-- changeType: Pinkcore.Gameplay.ArithmeticChangeType
+-- public enum ArithmeticChangeType
+-- {
+--     Overwrite = 1,
+--     Add = 2
+-- }
+---@enum arithmeticChangeType
+local ArithmeticChangeType = {
+    Overwrite = 1,
+    Add = 2
+}
+function SkillCdResetCommand(skillIndex, value)
+    return skillCoolDownEffectCommand(skillIndex, ArithmeticChangeType.Overwrite, value)
+end
+
+function SkillCdAdjustCommand(skillIndex, value)
+    return skillCoolDownEffectCommand(skillIndex, ArithmeticChangeType.Add, value)
+end
+
+---comment
+---@param changeType arithmeticChangeType
+---@return table
+local function persistentStatusLevelAdjustCommand(status, changeType, deltaLevel)
+    return Table.Create({
+        Type = "PersistentStatusLevelAdjustCommand",
+        Status = status,
+        ChangeType = changeType,
+        DeltaLevel = deltaLevel
+    })
+end
+
+function PersistentStatusLevelAdjustCommand(status, deltaLevel)
+    return persistentStatusLevelAdjustCommand(status, ArithmeticChangeType.Add, deltaLevel)
+end
+
+function PersistentStatusLevelResetCommand(status, level)
+    return persistentStatusLevelAdjustCommand(status, ArithmeticChangeType.Overwrite, level)
+end
+--[[
+
+-- wait for update LuaSkillParser
+
+local function persistentStatusLifeCountAdjustCommand(status, changeType, deltaCount)
+    return Table.Create({
+        Type = "PersistentStatusLifeCountAdjustCommand",
+        Status = status,
+        ChangeType = changeType,
+        DeltaCount = deltaCount
+    })
+end
+---@deprecated
+function PersistentStatusLifeCountAdjustCommand(status, deltaCount)
+    return persistentStatusLifeCountAdjustCommand(status, ArithmeticChangeType.Add, deltaCount)
+end
+---@deprecated
+function PersistentStatusLifeCountResetCommand(status, count)
+    return persistentStatusLifeCountAdjustCommand(status, ArithmeticChangeType.Overwrite, count)
+end
+
+]]
+return command

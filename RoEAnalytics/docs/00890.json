@@ -1,0 +1,281 @@
+local constant = require("Constant")
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local skillTargets = require("ActionOperation/SkillTargets")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local effect           = require("PersistentEffect.PersistentEffect")
+local eventUtility     = require("Event.EventUtility")
+local common = require("Suit/common")
+
+local suit = Table.Create({})
+
+local skill1Argument = Table.Create(
+{
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/buffSFox1LevelAdjust/level"
+})
+
+local function skill1(argument)
+    local caster
+    local targets
+    local hurtPointsFunc
+    local isCritical
+    local statusFunc
+    local level
+
+    if argument~= nil then
+        local mode = argument.Get("gameMode")
+        caster = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+        local hurtRate = argument.Get(skill1Argument[1], true)
+        local constantPart = argument.Get(skill1Argument[2], true)
+        level = argument.Get(skill1Argument[3], true)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, hurtRate, criticalDamageRate)
+        statusFunc = function (character)
+            return persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.BuffSFox1)
+        end
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...) return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false) end),
+        NewAction("buffSFox1LevelAdjust", function (...)
+            return AdjustStatusLevelAction(caster, {caster}, statusFunc, level)
+        end)
+    })
+    return actions
+end
+
+local skill2Argument = Table.Create(
+{
+    "skill2/hurt/rate",
+    "skill2/hurt/constantPart",
+})
+
+local function skill2(argument)
+    local caster
+    local targets
+    local hurtPointsFunc
+    local isCritical
+    if argument~= nil then
+        local mode = argument.Get("gameMode")
+        caster = argument.Get("this")
+        targets = skillTargets.AliveEnemies.execute(argument)
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+        local hurtRate = argument.Get(skill2Argument[1], true)
+        local constantPart = argument.Get(skill2Argument[2], true)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, hurtRate, criticalDamageRate)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...) return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true) end),
+    })
+    return actions
+end
+
+local skill3Argument = Table.Create(
+{
+    "skill3/hurt/rate",
+    "skill3/hurt/constantPart",
+})
+
+local function skill3(argument)
+    local caster
+    local targets
+    local hurtPointsFunc
+    local isCritical
+    if argument~= nil then
+        local mode = argument.Get("gameMode")
+        caster = argument.Get("this")
+        targets = skillTargets.AliveEnemies.execute(argument)
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+        local hurtRate = argument.Get(skill3Argument[1], true)
+        local constantPart = argument.Get(skill3Argument[2], true)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, hurtRate, criticalDamageRate)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...) return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true) end),
+    })
+    return actions
+end
+
+suit.skill1 = NewSkill(skill1)
+suit.skill2 = NewSkill(skill2)
+suit.skill3 = NewSkill(skill3)
+
+--[[
+-------------------------------------------------------------------------------
+    Passive Reactors
+-------------------------------------------------------------------------------
+--]]
+
+local function getBuffSFox1Level(character)
+    local buffSFox1Status = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.BuffSFox1)
+    return buffSFox1Status and buffSFox1Status.Effects[1].Get("level") or 0
+end
+
+function suit.GetExtraCrticalHitDamage(argument, localVariables)
+    local statusBinder = localVariables.Get("statusBinder", true)
+    local extraCriticalHitDamageRatePerLevel = localVariables.Get("extraCriticalHitDamageRatePerLevel", true)
+    local level = getBuffSFox1Level(statusBinder)
+    return level * extraCriticalHitDamageRatePerLevel
+end
+
+function suit.GetExtraAllEnemyAttackDamageRate(argument, localVariables)
+    local statusBinder = localVariables.Get("statusBinder", true)
+    local extraAllEnemyAttackDamageRatePerLevel = localVariables.Get("extraAllEnemyAttackDamageRatePerLevel", true)
+    local level = getBuffSFox1Level(statusBinder)
+
+    return level * extraAllEnemyAttackDamageRatePerLevel
+end
+
+local function passiveBuffSFox1(argument)
+    local caster
+    local targets
+    local status
+    if argument~= nil then
+        local mode = argument.Get("gameMode")
+        local self = argument.Get("this")
+        caster = self
+        targets = skillTargets.Target.execute(argument)
+        local extraAllEnemyAttackDamageRatePerLevel = argument.Get("creator/passive/extraAllEnemyAttackDamageRatePerLevel", true)
+
+        local effects =
+        {
+            effect.CreateLuaFunctionBasicAttributeEffect(
+                constant.AttributeType.ExtraAllEnemyAttackDamageRate,
+                "Suit/suit_SFox_1",
+                "GetExtraAllEnemyAttackDamageRate",
+                self,
+                {
+                    ["statusBinder"] = self,
+                    ["extraAllEnemyAttackDamageRatePerLevel"] = extraAllEnemyAttackDamageRatePerLevel
+                }
+            )
+        }
+
+
+        if self.Get("isSkill3Evolved", true) then
+            local extraCriticalHitDamageRatePerLevel = argument.Get("creator/passive/extraCriticalHitDamageRatePerLevel", true)
+            local extraCriticalHitDamageRateEffect = effect.CreateLuaFunctionBasicAttributeEffect(
+                constant.AttributeType.ExtraCriticalHitDamage,
+                "Suit/suit_SFox_1",
+                "GetExtraCrticalHitDamage",
+                self,
+                {
+                    ["statusBinder"] = self,
+                    ["extraCriticalHitDamageRatePerLevel"] = extraCriticalHitDamageRatePerLevel
+                })
+            table.insert(effects, extraCriticalHitDamageRateEffect)
+        end
+        status = persistentStatus.Passive(effects)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("passive", function (...)
+            return AddPersistentStatusAction(caster, targets, status, false, constant.decimalZero)
+        end)
+    })
+    return actions
+end
+
+function suit.GetPassiveCondition(argument)
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+    local caster = argument.Get("caster")
+    local self       = argument.Get("this")
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundStart
+end
+
+local function getReduceLevelPerRound(argument)
+    local provider = argument.Get("persistentStatusArgumentProvider")
+    local statusStore = provider.GetPersistentStatusVariableStoreInfo(persistentStatus.Name.BuffSFox1)
+    return statusStore.Get("reduceLevelPerRound", true)
+end
+function suit.GetPassiveReduceLevel(argument)
+    local self = argument.Get("this")
+
+    local deltaLevel = getReduceLevelPerRound(argument)
+    local level = getBuffSFox1Level(self)
+
+    return math.max(-level, deltaLevel)
+end
+
+function suit.GetAttackedCharacterCount(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local caster     = argument.Get("caster")
+
+    if self.Health.IsDead or caster ~= self then
+        return 0
+    end
+
+    local isAttackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+    return #isAttackedCharacters
+end
+
+function suit.GetSkill2PassiveCondition(argument)
+    local self       = argument.Get(constant.VariableName.This)
+    local skillEvent = argument.Get(constant.VariableName.SkillEvent)
+    local skillId    = argument.Get(constant.VariableName.SkillEventSkillId)
+    local caster     = argument.Get(constant.VariableName.Caster)
+    local isAttackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        skillId == common.SkillName.Skill2 and
+        #isAttackedCharacters > 0
+end
+
+function suit.GetSkill2PassiveDeltaLevel(argument)
+    local self       = argument.Get("this")
+    local levelPerCount = argument.Get("skill2_passive/buffSFox1LevelAdjust/levelPerCount", true)
+    local initLevel = argument.Get("skill2_passive/buffSFox1LevelAdjust/initLevel", true)
+    local threshold = argument.Get("skill2_passive/buffSFox1LevelAdjust/threshold", true)
+    local attackedCharacterCount = argument.Get("attackedCharacterCount")
+    return
+        attackedCharacterCount > threshold
+            and initLevel + (attackedCharacterCount - threshold) * levelPerCount
+            or initLevel
+
+end
+
+function suit.GetSkill3PassiveCondition(argument)
+    local self       = argument.Get(constant.VariableName.This)
+    local skillEvent = argument.Get(constant.VariableName.SkillEvent)
+    local skillId    = argument.Get(constant.VariableName.SkillEventSkillId)
+    local caster     = argument.Get(constant.VariableName.Caster)
+    local isAttackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        (skillId == common.SkillName.Skill3 or skillId == common.SkillName.Skill3Artifact) and
+        #isAttackedCharacters > 0
+end
+
+function suit.GetSkill3PassiveDeltaLevel(argument)
+    local levelPerCount = argument.Get("skill3_passive/buffSFox1LevelAdjust/levelPerCount", true)
+    local attackedCharacterCount = argument.Get("attackedCharacterCount")
+    return attackedCharacterCount * levelPerCount
+end
+
+suit.passiveBuffSFox1 = NewSkill(passiveBuffSFox1)
+
+return suit

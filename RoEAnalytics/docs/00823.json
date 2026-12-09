@@ -1,0 +1,81 @@
+local eventUtility         = require("Event.EventUtility")
+local utility              = require("Utility")
+local characterFilter      = require("CharacterFilter")
+local extremeDamageTransfer = require("PersistentStatus.ExtremeDamageTransfer")
+local constant             = require("Constant")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+function suit.GetPassiveTargets(argument)
+    local self = argument.Get("this")
+    -- early return => No targets if self dead
+    if self.Health.IsDead then
+        return {}
+    end
+
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local statusQueryFunc = function (status)
+        return extremeDamageTransfer.IsStatusTransferToTarget(status, self)
+    end
+    local targets = Table.Create(characterFilter.QueryWithTargetStatus(aliveAllies, statusQueryFunc))
+    table.insert(targets, self)
+    return targets -- return self with queryTargets
+end
+
+local function passiveSkillCondition(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local probability = argument.Get("skill/probability", true)
+    local passiveTargets = argument.Get("passiveTargets")
+    local targets    = argument.Get("targets")
+
+    return
+        (not self.Health.IsDead) and
+        #passiveTargets >0 and
+        targets and
+        #targets > 0 and
+        (not targets[1].Health.IsDead ) and
+        utility.ProbabilityCheck("passiveSkillCondition", probability) and
+        eventUtility.IsAnyCharacterAttackedBySkill(skillEvent, passiveTargets, true, false, true)
+end
+
+function suit.GetPassiveSkill1Condition(argument)
+    local isEvolved = argument.Get("isEvolved")
+    return
+        not isEvolved and
+        passiveSkillCondition(argument)
+end
+
+function suit.GetPassiveSkill2Condition(argument)
+    local isEvolved = argument.Get("isEvolved")
+    return isEvolved and passiveSkillCondition(argument)
+end
+
+function suit.GetPassiveRecoverCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local passiveCaster = argument.Get("passiveCaster")
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+
+    local hasExtremeDamageTransferTargetPassiveCaster = utility.Any(
+        self.PersistentStatusInfoManager.AllStatusCollection,
+        function (status)
+            return extremeDamageTransfer.IsStatusTransferToTarget(status, passiveCaster)
+        end
+    )
+
+    return
+        caster == self and
+        isActiveSkill and
+        (not self.Health.IsDead) and
+        (not passiveCaster.Health.IsDead) and
+        hasExtremeDamageTransferTargetPassiveCaster
+end
+
+return suit

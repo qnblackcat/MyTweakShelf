@@ -1,0 +1,70 @@
+require("ActionOperation.Skill")
+require("ActionOperation/Action")
+local utility          = require("Utility")
+local skillTargets = require("ActionOperation.SkillTargets")
+local burnAmplifyEffect = require("PersistentEffect/BurnAmplifyEffect")
+local eventUtility = require("Event/EventUtility")
+local burn = {}
+
+function burn.IsSelfRoundStart(argument)
+    local target     = argument.Get("target")
+    local caster     = argument.Get("caster")
+
+    return
+        target == caster and
+        (not target.Health.IsDead) and
+        eventUtility.IsRoundStartSkill(argument)
+end
+
+--[[
+    Used at PersistentStatus CustomLogicLifeData Logic
+    return true while lifedata still remain, return false when status is expired
+--]]
+function burn.IsAlive(argument)
+    local self       = argument.Get("this")
+    local roundEvent = argument.Get("roundEvent")
+    local caster     = roundEvent.Character
+    local isRoundStart = roundEvent.EventType == RoundEventType.RoundStart
+
+    if self == caster and isRoundStart then
+        local probability = argument.Get("expired/probability", true)
+        local isExpired = utility.ProbabilityCheck("burn/expired/probability", probability)
+
+        return not isExpired
+    else
+        return true
+    end
+end
+
+local function skill(argument)
+
+    local targets, caster, statisticCaster = nil, nil, nil
+    local hurtPoints = nil
+    if argument ~= nil then
+
+        caster = argument.Get("this")
+        statisticCaster = argument.Get("statisticCaster")
+        targets = skillTargets.Target.execute(argument)
+
+        hurtPoints = function (caster, target)
+            return argument.Get("effectHurt/burnDamagePoint", true) * burnAmplifyEffect.GetAmplifyRate(target)
+        end
+
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("effectHurt", function (...)
+            return AddEffectHurtActionWithoutExtensiveAttributes(
+                caster,
+                targets,
+                hurtPoints,
+                statisticCaster)
+        end)
+    })
+    return actions
+end
+
+burn.skill = NewSkill(skill, {}, {}, {})
+
+return burn

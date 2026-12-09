@@ -1,0 +1,29 @@
+local common = require("AIModule.common")
+local skillSequence = require("AIModule.skillSequence")
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, table, param)
+    --check skill from the last to the second one
+    for i = #info.Self.Skills, 3, -1 do
+        local skill = info.Self.Skills[i]
+        if skill.IsActive then
+            -- TODO: use player choose target if it exists and belongs to potentialTargets
+            return i - 1, common.tryToChooseSelectedTarget(info.Self.Skills[i], info.Selected)
+        end
+
+    end
+
+    -- fallback to skill 1
+    -- TODO: use player choose target if it exists and belongs to potentialTargets
+    return skillSequence.QueryCommand(info, table, param)
+end
+return ai

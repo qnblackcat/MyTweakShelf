@@ -1,0 +1,305 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local skillTargets = require("ActionOperation/SkillTargets")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local effect = require("PersistentEffect/PersistentEffect")
+local lifeData = require("PersistentLifeData/PersistentLifeData")
+local constant = require("Constant")
+local utility = require("Utility")
+local characterFilter = require("CharacterFilter")
+local eventUtility = require("Event/EventUtility")
+
+local suit = Table.Create()
+
+local skill1Argument = Table.Create({
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/hurt/probability",
+})
+
+local function skill1(argument)
+    local caster, targets = nil, nil
+    local mode = nil
+    local probability, constantPart, rate, isCritical, hurtPointsFunc = nil, nil, nil, nil, nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+        rate = argument.Get(skill1Argument[1], true)
+        constantPart = argument.Get(skill1Argument[2], true)
+        probability = argument.Get(skill1Argument[3], true)
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)
+
+    end
+    local actions = Table.Create(
+    {
+        NewProbabilityAction("hurt", function (...)
+            return probability, AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+    })
+
+    return actions
+end
+local skill2Argument = Table.Create({
+    "skill2/hurt/rate",
+    "skill2/hurt/extraRateForMarked",
+    "skill2/hurt/constantPart",
+    "skill2/hurt/probability",
+    "skill2/skillCdOverwrite/skillIndex",
+    "skill2/skillCdOverwrite/newCd",
+})
+
+local function skill2(argument)
+    local caster, targets, self = nil, nil, nil
+    local mode = nil
+    local probability, isCritical, hurtPointsFunc = nil, nil, nil
+    local skillIndex, newCd = nil, nil
+    local selectedTarget = nil
+    local selectTargetIsMarked = false
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        self = argument.Get("this")
+
+        selectedTarget = skillTargets.Target.execute(argument)[1]
+        local markedEnemies =
+            utility.Where(
+                characterFilter.AliveEnemies(argument),
+                persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Marked))
+
+        local randomMarkedEnemy =
+            #markedEnemies ~= 0
+                and markedEnemies[math.random(1, #markedEnemies)]
+                or nil
+
+        targets =
+            selectedTarget == randomMarkedEnemy
+                and {selectedTarget}
+                or {selectedTarget, randomMarkedEnemy}
+
+        local rate = argument.Get(skill2Argument[1], true)
+        local extraRate = argument.Get(skill2Argument[2], true)
+        local constantPart = argument.Get(skill2Argument[3], true)
+        probability = argument.Get(skill2Argument[4], true)
+
+        local singleTargetRate = #markedEnemies == 0 and rate or rate + extraRate
+
+        mode = argument.Get("gameMode")
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc =
+            #targets == 1
+                and
+                    GetAttackHurtPointsFunc(constantPart, singleTargetRate, criticalHitDamageRate)
+                or
+                    function (caster, target)
+                        return target == selectedTarget
+                            and GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)(caster, target)
+                            or GetAttackHurtPointsFunc(0, extraRate, criticalHitDamageRate)(caster, target)
+                    end
+
+        skillIndex = argument.Get(skill2Argument[5], true)
+        newCd = argument.Get(skill2Argument[6], true)
+
+        selectTargetIsMarked = persistentStatus.GetCharacterFirstStatus(selectedTarget, persistentStatus.Name.Marked) ~= nil
+    end
+
+
+    local actions = Table.Create(
+    {
+        NewProbabilityAction("hurt", function (...)
+            return probability, AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewAction("skillCdOverwrite",  function (...)
+            return selectTargetIsMarked and SkillCdOverwriteAction(caster, {self}, skillIndex, newCd, true, constant.decimalZero) or {}
+        end),
+        NewTargetAction("targets", function (newArgument)
+            return {selectedTarget}
+        end),
+    })
+
+    return actions
+end
+
+local skill3Argument = Table.Create({
+    "skill3/hurt/rate",
+    "skill3/hurt/extraRateForMarked",
+    "skill3/hurt/constantPart",
+    "skill3/hurt/probability",
+})
+
+local function skill3(argument)
+    local caster, targets, self = nil, nil, nil
+    local mode = nil
+    local probability, isCritical, hurtPointsFunc = nil, nil, nil
+    local selectedTarget = nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        self = argument.Get("this")
+
+        selectedTarget = skillTargets.Target.execute(argument)[1]
+        local markedEnemies =
+            utility.Where(
+                characterFilter.AliveEnemies(argument),
+                persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Marked))
+
+        local randomMarkedEnemy =
+            #markedEnemies ~= 0
+                and markedEnemies[math.random(1, #markedEnemies)]
+                or nil
+
+        -- targets would be {selectedTarget} if randomTarget == selectedTarget or randomTarget == nil(No markedEnemies)
+        targets =
+            (randomMarkedEnemy == nil or randomMarkedEnemy == selectedTarget)
+                and {selectedTarget}
+                or {selectedTarget, randomMarkedEnemy}
+
+        local rate = argument.Get(skill3Argument[1], true)
+        local extraRate = argument.Get(skill3Argument[2], true)
+        local constantPart = argument.Get(skill3Argument[3], true)
+        probability = argument.Get(skill3Argument[4], true)
+
+        local singleTargetRate = #markedEnemies == 0 and rate or rate + extraRate
+
+        mode = argument.Get("gameMode")
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc =
+            #targets == 1
+                and
+                    GetAttackHurtPointsFunc(constantPart, singleTargetRate, criticalHitDamageRate)
+                or
+                    function (caster, target)
+                        return target == selectedTarget
+                            and GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)(caster, target)
+                            or GetAttackHurtPointsFunc(0, extraRate, criticalHitDamageRate)(caster, target)
+                    end
+    end
+
+    local actions = Table.Create(
+    {
+        NewTargetAction("targets", function (newArgument)
+            return {selectedTarget}
+        end),
+        NewProbabilityAction("hurt", function (...)
+            return probability, AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+    })
+
+    return actions
+
+end
+
+suit.skill1 = NewSkill(skill1, skill1Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+suit.skill2 = NewSkill(skill2, skill2Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+suit.skill3 = NewSkill(skill3, skill3Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+
+--[[
+------------------------------------------------------------------------------------------------
+    Reactor Skill
+------------------------------------------------------------------------------------------------
+--]]
+
+function suit.GetSelfRoundCondition(argument)
+    local self         = argument.Get("this")
+    local caster       = argument.Get("caster")
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundStart
+end
+local passiveMarkedArgument = Table.Create({
+    "passiveMarked/marked/rounds",
+})
+local function passiveMarked(argument)
+    local caster, targets = nil, nil
+    local status = nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+
+        local enemiesNotMarked =
+            utility.Where(
+                characterFilter.AliveEnemies(argument),
+                function (character)
+                    return persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.Marked) == nil
+                end
+            )
+
+        targets = #enemiesNotMarked ~=0
+            and {enemiesNotMarked[math.random(1, #enemiesNotMarked)]}
+            or {}
+
+        local rounds = argument.Get(passiveMarkedArgument[1], true)
+        status = persistentStatus.Marked(rounds)
+    end
+    local actions = Table.Create(
+    {
+        NewAction("marked",  function (...)
+            return AddPersistentStatusAction(caster, targets, status, true, constant.decimalZero)
+         end),
+    })
+
+    return actions
+end
+
+function suit.GetDamageRateForCasteeMarked(argument, castee, localVariables)
+    local casteeMarkedStatus = persistentStatus.GetCharacterFirstStatus(castee, persistentStatus.Name.Marked)
+
+    return casteeMarkedStatus and localVariables.Get("extraDamageRate", true) or constant.decimalZero
+end
+
+local skill3PassiveArgument = Table.Create({
+    "markedExtraRate/extraDamageRate",
+})
+
+local function skill3Passive(argument)
+    local caster, targets = nil, nil
+    local status = nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        targets = {caster}
+
+        local extraDamageRate = argument.Get(skill3PassiveArgument[1], true)
+
+        status = persistentStatus.Passive(
+        {
+            effect.CreateLuaFunctionCasterAttributeEffect(
+                constant.AttributeType.DamageRate,
+                "Suit/suit_Lynn_3",
+                "GetDamageRateForCasteeMarked",
+                caster,
+                {
+                    ["extraDamageRate"] = extraDamageRate
+                }
+            )
+        },
+        {
+            lifeData.TargetExistLifeData(caster)
+        })
+    end
+    local actions = Table.Create(
+    {
+        NewAction("markedExtraRate",  function (...)
+            return AddPersistentStatusAction(caster, targets, status, false, constant.decimalZero)
+         end),
+    })
+
+    return actions
+
+end
+
+suit.passiveMarked = NewSkill(passiveMarked, {}, {}, {NewActionTag({"Marked"})})
+suit.skill3Passive = NewSkill(skill3Passive, {}, {}, {})
+
+
+return suit

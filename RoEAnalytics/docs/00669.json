@@ -1,0 +1,162 @@
+local utility = require("Utility")
+local constant = require("Constant")
+local basicBattleAttributes = {}
+
+function basicBattleAttributes.SpeedRate(attributes)
+    local speed = attributes.Get("Speed")
+
+    return decimal.round(speed / (speed + constant.speedRateConstant) + attributes.Get("SpeedRate"), 4)
+end
+
+function basicBattleAttributes.HealthHitRateWithLog(hitInfo, casteeAttributes)
+    local skillAvoidance = casteeAttributes.Get("SkillAvoidance")
+    local skillAvoidanceRate = casteeAttributes.Get("SkillAvoidanceRate")
+
+    local factor = constant.decimalZero
+    local quotient = hitInfo.Value + skillAvoidance
+    local extraSkillHitRate = hitInfo.ExtraSkillHitRate or constant.decimalZero
+    local extraHitRate = hitInfo.ExtraHitRate or constant.decimalZero
+
+    if quotient ~= constant.decimalZero then
+        factor = hitInfo.Value / quotient
+    end
+
+    local finalHealthHitRate = decimal.round(
+        utility.Clamp(
+            constant.baseHealthHitRate + factor + extraSkillHitRate + extraHitRate - skillAvoidanceRate,
+            constant.healthHitRateLower,
+            constant.healthHitRateUpper),
+        4)
+
+    local log = string.format("(%s+ caster.SkillHit[%s]/(caster.SkillHit[%s] + castee.SkillAvoidance[%s])%s%s)",
+        tostring(constant.baseHealthHitRate),
+        tostring(hitInfo.Value),
+        tostring(hitInfo.Value),
+        tostring(skillAvoidance),
+        extraSkillHitRate  > constant.decimalZero and " + caster.ExtraSkillHitRate["..  tostring(extraSkillHitRate)  .."]" or "",
+        skillAvoidanceRate > constant.decimalZero and " - castee.SkillAvoidanceRate[".. tostring(skillAvoidanceRate) .."]" or "")
+
+    return {
+        Value = finalHealthHitRate,
+        Log   = log
+    }
+end
+
+function basicBattleAttributes.CriticalHitRate(attributes)
+    local criticalHit = attributes.Get("CriticalHit")
+    local criticalHitRate = decimal.round(criticalHit / (criticalHit + constant.criticalHitRateConstant) + attributes.Get("CriticalHitRate"), 4)
+
+    if (criticalHitRate > constant.decimalZero) then
+        return criticalHitRate
+    end
+
+    return constant.decimalZero
+end
+
+function basicBattleAttributes.CriticalHitDamage(attributes)
+    local criticalHitDamage = constant.baseCriticalHitDamageRate + attributes.Get("CriticalHitDamage")
+    return utility.Clamp(criticalHitDamage,constant.criticalHitDamageLower, criticalHitDamage)
+end
+
+function basicBattleAttributes.EffectHitRateWithLog(hitInfo, casteeAttributes)
+    local effectResistance = casteeAttributes.Get("EffectResistance")
+
+    local unclampedEffectHitRate = hitInfo.Value + hitInfo.ExtraHitRate - effectResistance
+
+    local finalEffectHitRate = utility.Clamp(
+        unclampedEffectHitRate,
+        constant.effectHitRateLower,
+        constant.effectHitRateUpper
+    )
+
+    local log = string.format(
+        "caster.EffectHit[%s]%s - castee.EffectResistance[%s]",
+        tostring(hitInfo.Value),
+        (hitInfo.ExtraHitRate ~= constant.decimalZero) and " + ExtraHitRate["..tostring(hitInfo.ExtraHitRate).."]" or "",
+        tostring(effectResistance)
+    )
+
+    return {
+        Value = finalEffectHitRate,
+        UnclampedValue = unclampedEffectHitRate,
+        Log = log
+    }
+end
+
+function basicBattleAttributes.DamageReductionRate(attributes)
+    local defense = attributes.Get("Defense")
+    local damageReductionRate = attributes.Get("DamageReductionRate")
+
+    local totalDamageReductionRate = utility.Clamp(
+        defense / (defense + constant.defenseConstant) + damageReductionRate,
+        constant.damageDiscountRateLower,
+        constant.damageDiscountRateUpper)
+
+    return decimal.round(totalDamageReductionRate, 4)
+end
+
+local pvpBattleAttributes = {}
+
+function pvpBattleAttributes.SpeedRate(attributes)
+    return basicBattleAttributes.SpeedRate(attributes)
+end
+
+function pvpBattleAttributes.HealthHitRateWithLog(hitInfo, casteeAttributes)
+    return basicBattleAttributes.HealthHitRateWithLog(hitInfo, casteeAttributes)
+end
+
+function pvpBattleAttributes.CriticalHitRate(attributes)
+    return basicBattleAttributes.CriticalHitRate(attributes)
+end
+
+function pvpBattleAttributes.CriticalHitDamage(attributes)
+    return basicBattleAttributes.CriticalHitDamage(attributes)
+end
+
+function pvpBattleAttributes.EffectHitRateWithLog(hitInfo, casteeAttributes)
+    return basicBattleAttributes.EffectHitRateWithLog(hitInfo, casteeAttributes)
+end
+
+function pvpBattleAttributes.DamageReductionRate(attributes)
+    return basicBattleAttributes.DamageReductionRate(attributes)
+end
+
+local modeBattleAttributesMap = {}
+modeBattleAttributesMap["PvP"] = pvpBattleAttributes;
+
+local function GetBattleAttributes(mode)
+    if modeBattleAttributesMap[mode] == nil then
+        return basicBattleAttributes
+    end
+
+    return modeBattleAttributesMap[mode]
+end
+
+local battleAttributes = {}
+
+function battleAttributes.SpeedRate(gameMode, attributes)
+    return GetBattleAttributes(gameMode).SpeedRate(attributes)
+end
+
+function battleAttributes.HealthHitRateWithLog(gameMode, hitInfo, casteeAttributes)
+    local result = GetBattleAttributes(gameMode).HealthHitRateWithLog(hitInfo, casteeAttributes)
+    return result
+end
+
+function battleAttributes.CriticalHitRate(gameMode, attributes)
+    return GetBattleAttributes(gameMode).CriticalHitRate(attributes)
+end
+
+function battleAttributes.CriticalHitDamage(gameMode, attributes)
+    return GetBattleAttributes(gameMode).CriticalHitDamage(attributes)
+end
+
+function battleAttributes.EffectHitRateWithLog(gameMode, hitValue, casteeAttributes)
+    return GetBattleAttributes(gameMode).EffectHitRateWithLog(hitValue, casteeAttributes)
+end
+
+function battleAttributes.DamageReductionRate(gameMode, attributes)
+    return GetBattleAttributes(gameMode).DamageReductionRate(attributes)
+end
+
+return battleAttributes

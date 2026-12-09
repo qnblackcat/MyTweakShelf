@@ -1,0 +1,66 @@
+local eventUtility = require("Event/EventUtility")
+local characterFilter = require("CharacterFilter")
+local utility = require("Utility")
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+
+local suit = {}
+
+function suit.GetBuffMiri9Condition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isHealed = eventUtility.IsCharacterHealedBySkill(skillEvent, self)
+    return not self.Health.isDead and isHealed
+end
+
+function suit.GetHealAmount(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, true, false)
+    local totalHealthChangeReceived = utility.Sum(
+        healthEventTuples or {},
+        function (tuple)
+            if tuple and tuple.Character == self and 
+            (tuple.Ev.Get("healthEffectType") == HealthEventType.Recover or
+            tuple.Ev.Get("healthEffectType") == HealthEventType.Absorb or
+            tuple.Ev.Get("healthEffectType") == HealthEventType.DirectHeal) then
+                local value = tuple.Ev:Get("healthChangeReceived") or nil
+                return value or 0
+            else
+                return 0
+            end
+        end,
+        0
+    )
+    return decimal.convert(totalHealthChangeReceived)
+end
+
+local function _BuffMiri9Skill(argument)
+    local caster, targets = nil, nil
+    local recover, effectHurtPointsFunc = nil, nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        recover = argument.Get("recover")
+
+        targets = characterFilter.RandomAliveEnemy(argument);
+
+        effectHurtPointsFunc = function (caster, target)
+            return utility.Clamp(recover, recover, decimal.convert(caster.Health.MaxHealth))
+        end
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("effectHurt",  function (...)
+            return AddEffectHurtActionWithoutExtensiveAttributes(caster, targets, effectHurtPointsFunc, caster)
+        end),
+    })
+
+    return actions
+end
+
+suit.BuffMiri9Skill = NewSkill(_BuffMiri9Skill)
+
+return suit

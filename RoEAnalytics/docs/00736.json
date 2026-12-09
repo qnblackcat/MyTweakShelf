@@ -1,0 +1,16 @@
+local constant        = require("Constant")
+
+local regen = {}
+
+function regen.IsSelfRoundStart(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+    local skillId    = argument.Get(constant.VariableName.SkillEventSkillId)
+
+    return
+        self == caster and
+        (not self.Health.IsDead) and
+        skillId == "RoundStart"
+end
+
+return regen

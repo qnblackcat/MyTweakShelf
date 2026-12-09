@@ -1,0 +1,208 @@
+--[[
+    Targeting module.
+    Provides character querying and target picking for AI decisions.
+    - Query functions (TryGet*): find characters matching criteria, may return nil
+    - Pick functions: select target(s), always return a value
+    - Utility functions (Get*): always return a value
+--]]
+
+local collections = require("AIModule.v2.Collections")
+local actionUtility = require("ActionOperation/ActionUtility")
+
+local targeting = {}
+
+-- ============================================================
+-- Utility functions (always return a value)
+-- ============================================================
+
+--[[
+    Get the HP rate (health / maxHealth) for a character.
+--]]
+---@return decimal
+local function GetHpRate(character)
+    return character.health / character.MaxHealth
+end
+
+--[[
+    Get the max health for a character.
+--]]
+---@return decimal
+local function GetMaxHealth(character)
+    return character.MaxHealth
+end
+
+--[[
+    Get the remaining time until a character's next action.
+--]]
+---@return decimal
+local function GetRemainingTimeToNextAction(character)
+    local progress = character.progress
+    return (progress.Max - progress.current) / progress.speed
+end
+
+--[[
+    Get all allied characters (same faction).
+--]]
+---@return table
+function targeting.GetAllies(selfFactionId, allCharacters)
+    local allies = {}
+
+    for _, character in pairs(allCharacters) do
+        if character.factionId == selfFactionId then
+            table.insert(allies, character)
+        end
+    end
+
+    return allies
+end
+
+--[[
+    Get all enemy characters (different faction).
+--]]
+---@return table
+function targeting.GetEnemies(selfFactionId, allCharacters)
+    local enemies = {}
+
+    for _, character in pairs(allCharacters) do
+        if character.factionId ~= selfFactionId then
+            table.insert(enemies, character)
+        end
+    end
+
+    return enemies
+end
+
+--[[
+    From a list of characters, return those with the minimum value
+    of the given evaluateFunc. Returns all tied characters.
+--]]
+---@return table
+function targeting.GetCharactersWithMin(characters, evaluateFunc)
+    if characters == nil or #characters == 0 then
+        return {}
+    end
+    local ret = {}
+    local min = evaluateFunc(characters[1])
+
+    for _, character in ipairs(characters) do
+        local evaluation = evaluateFunc(character)
+        if evaluation < min then
+            ret = { character }
+            min = evaluation
+        elseif evaluation == min then
+            table.insert(ret, character)
+        end
+    end
+
+    return ret
+end
+
+-- ============================================================
+-- Query functions (may return nil -> Try prefix)
+-- ============================================================
+
+--[[
+    Find the alive character with the lowest HP rate from the given list.
+    Returns the character and its HP rate, or nil if none found.
+--]]
+---@return table|nil, decimal
+function targeting.TryGetCharacterWithMinHpRate(characters)
+    local returnChar = nil
+    local min = decimal.max
+
+    for _, character in pairs(characters) do
+        local hpRate = GetHpRate(character)
+        if character.isDead == false and hpRate < min then
+            returnChar = character
+            min = hpRate
+        end
+    end
+
+    return returnChar, min
+end
+
+--[[
+    Find the first alive character with a removable status of the given type.
+    Returns the character, or nil if none found.
+--]]
+---@return table|nil
+function targeting.TryGetCharacterWithRemovableStatus(characters, persistentStatusClassifier, statusType)
+    for _, character in pairs(characters) do
+        local removableStatus = actionUtility.GetAllRemovableStatusFromCharacter(
+            character.CharacterAgent,
+            persistentStatusClassifier,
+            statusType
+        )
+
+        if character.isDead == false and #removableStatus > 0 then
+            return character
+        end
+    end
+
+    return nil
+end
+
+-- ============================================================
+-- Internal pick helpers
+-- ============================================================
+
+--[[
+    Pick the most vulnerable target by priority:
+    boss first -> lowest HP rate -> lowest max HP -> nearest to next action(first in list).
+--]]
+function targeting.PickMostVulnerableTarget(characters)
+    if #characters < 2 then
+        return characters[1]
+    end
+
+    local bossCharacters = collections.Where(characters, function(c) return c.isBoss end)
+    if #bossCharacters > 0 then
+        characters = bossCharacters
+        if #characters == 1 then
+            return characters[1]
+        end
+    end
+
+    local minHpRateCharacters = targeting.GetCharactersWithMin(characters, GetHpRate)
+    if #minHpRateCharacters < 2 then
+        return minHpRateCharacters[1]
+    end
+
+    local minHpCharacters = targeting.GetCharactersWithMin(minHpRateCharacters, GetMaxHealth)
+    if #minHpCharacters < 2 then
+        return minHpCharacters[1]
+    end
+
+    local minActionTimeCharacters = targeting.GetCharactersWithMin(minHpCharacters, GetRemainingTimeToNextAction)
+    return minActionTimeCharacters[1]
+end
+
+-- ============================================================
+-- Selector factories (return function(characters) -> character|nil)
+-- ============================================================
+
+--[[
+    Make a strategy that finds the first character with a removable status of the given type.
+--]]
+---@return function(characters) -> character|nil
+function targeting.CreateRemovableStatusSelector(persistentStatusClassifier, statusType)
+    return function(characters)
+        return targeting.TryGetCharacterWithRemovableStatus(characters, persistentStatusClassifier, statusType)
+    end
+end
+
+--[[
+    Make a strategy that returns the selected target if it is in the list.
+--]]
+---@return function(characters) -> character|nil
+function targeting.CreateSelectedTargetSelector(selectedTarget)
+    return function(characters)
+        if collections.ContainsElement(characters, selectedTarget) then
+            return selectedTarget
+        end
+
+        return nil
+    end
+end
+
+return targeting

@@ -1,0 +1,30 @@
+--[[
+------------------------------------------------------------------------------------------------
+    MTA-LuaLINQ: Lua LINQ library
+
+	source: https://github.com/forkerer/MTA-LuaLINQ
+------------------------------------------------------------------------------------------------
+--]]
+require("Plugin.MTA-LuaLINQ.Scripts.LuaLinq.Classes.Enumerable")
+require("Plugin.MTA-LuaLINQ.Scripts.LuaLinq.Classes.KeyValuePair")
+require("Plugin.MTA-LuaLINQ.Scripts.LuaLinq.Classes.PredicateParser")
+require("Plugin.Table")
+
+---@see IVariableStoreInfo in heros-gameplay
+---@class variableStore
+---@field Get function
+
+---@see IPersistentStatus in heros-gameplay
+---@class persistentStatus: variableStore
+---@field Id string
+---@field Effects variableStore[]
+---@field LifeData variableStore[]
+
+---@see ICharacterAgent in heros-gameplay
+---@class characterAgent: variableStore
+
+Csharp = {}
+
+function Csharp.GetType(typeStr)
+    return GetType(typeStr)
+end

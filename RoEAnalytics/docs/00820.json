@@ -1,0 +1,15 @@
+local characterFilter     = require("CharacterFilter")
+local constant            = require("Constant")
+local persistentStatus    = require("PersistentStatus/PersistentStatus")
+local utility             = require("Utility")
+
+local suit = {}
+
+function suit.GetSkill3DefenseUpTargets(argument)
+    return
+        utility.Where(
+            characterFilter.AliveAllies(argument),
+            persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Regen))
+end
+
+return suit

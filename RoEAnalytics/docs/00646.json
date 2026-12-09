@@ -1,0 +1,53 @@
+local common = require("AIModule.common")
+local utility = require("Utility")
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+    -- print("In randomTargetForTest Update")
+    -- if memoryTable.state == nil then
+    --     memoryTable.state = 0
+    --     memoryTable.level = agent.Level
+    -- elseif memoryTable.state == 0 and agent.Health/agent.MaxHealth < utility.Decimal(0.7) then
+    --     memoryTable.state = 1
+    -- elseif memoryTable.state == 1 and agent.Health/agent.MaxHealth < utility.Decimal(0.5) then
+    --     memoryTable.state = 2
+    -- end
+    -- print(agent.Health/agent.MaxHealth)
+    -- print(Table.Create(memoryTable))
+end
+
+function ai.QueryCommand(info, table, param)
+    --check skill from the last to the second one
+    for i = #info.Self.Skills, 2, -1 do
+        local skill = info.Self.Skills[i]
+        if skill.IsActive then
+            if common.isHealingSkill(skill) then
+                local healingTarget = common.TryGetQualifiedHealingTarget(info, skill, common.HpRateThreshold)
+                if healingTarget ~= nil then
+                    --determine select target by potentialTargets
+                    if skill.potentialTargets == nil then
+                        return i - 1, {}
+                    --if healingTarget is not relative to potentialTargets
+                    elseif common.containsElement(skill.potentialTargets, healingTarget) == false then
+                        return i - 1, common.chooseRamdomCharacter(skill.potentialTargets)
+                    else
+                        return i - 1, { healingTarget }
+                    end
+                end
+            else
+                return i - 1, common.chooseRamdomCharacter(skill.potentialTargets)
+            end
+        end
+    end
+
+    -- fallback to skill 1
+    return 0, common.chooseRamdomCharacter(info.Self.Skills[1].potentialTargets)
+end
+
+return ai
+

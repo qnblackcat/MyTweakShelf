@@ -1,0 +1,63 @@
+require("ActionOperation.Skill")
+require("ActionOperation/Action")
+local skillTargets = require("ActionOperation.SkillTargets")
+local frostbiteAmplifyEffect = require("PersistentEffect/FrostbiteAmplifyEffect")
+local constant = require("Constant")
+local frostbite = {}
+
+
+function frostbite.IsSelfRoundStart(argument)
+    local target     = argument.Get("target")
+    local caster     = argument.Get("caster")
+    local skillId    = argument.Get(constant.VariableName.SkillEventSkillId)
+
+    return
+        target == caster and
+        (not target.Health.IsDead) and
+        skillId == "RoundStart"
+end
+
+function frostbite.FrostbiteTag()
+    return { Type = constant.ActionCommandExtensiveType.Frostbite }
+end
+
+function frostbite.FrostbiteCommandExtensiveAttributes()
+    return
+        {
+            frostbite.FrostbiteTag(),
+        }
+end
+
+local function skill(argument)
+
+    local targets, caster, statisticCaster = nil, nil, nil
+    local hurtPoints = nil
+    local extensiveAttributes = {}
+    if argument ~= nil then
+        caster = argument.Get("this")
+        statisticCaster = argument.Get("statisticCaster")
+        targets = skillTargets.Target.execute(argument)
+        hurtPoints = function (caster, target)
+            return argument.Get("effectHurt/frostbiteDamagePoint", true) * frostbiteAmplifyEffect.GetAmplifyRate(target)
+        end
+        extensiveAttributes = frostbite.FrostbiteCommandExtensiveAttributes()
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("effectHurt", function (...)
+            return
+                AddEffectHurtAction(
+                caster,
+                targets,
+                hurtPoints,
+                statisticCaster,
+                extensiveAttributes)
+        end)
+    })
+    return actions
+end
+
+frostbite.skill = NewSkill(skill, {}, {}, {})
+
+return frostbite

@@ -1,0 +1,71 @@
+local common           = require("Suit/common")
+local eventUtility     = require("Event/EventUtility")
+local utility          = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local battleFormula    = require("BattleFormula")
+local constant    = require("Constant")
+
+local suit = {}
+
+function suit.GetSkill2ExtraDamageRate(argument)
+    local self = argument.Get("this")
+    local mode = argument.Get("gameMode")
+    local baseCRITD = argument.Get("baseCRITD", true)
+    local overUnitCRITD = argument.Get("overUnitCRITD", true)
+    local extraDamageRatePerUnit = argument.Get("extraDamageRatePerUnit", true)
+    local maxExtraDamageRate =  argument.Get("maxExtraDamageRate", true)
+    -- print("--- baseCRITD?" .. tostring(baseCRITD))
+    -- print("--- overUnitCRITD?" .. tostring(overUnitCRITD))
+    -- print("--- extraDamageRatePerUnit?" .. tostring(extraDamageRatePerUnit))
+    -- print("--- maxExtraDamageRate?" .. tostring(maxExtraDamageRate))
+
+    local criticalDamageRate = battleFormula.GetCharacterBattleCriticalDamage(self, mode)
+    -- print("--- criticalDamageRate?" .. tostring(criticalDamageRate))
+    if criticalDamageRate > baseCRITD then
+        local overUnits = decimal.floor((criticalDamageRate - baseCRITD) / overUnitCRITD)
+        local extraDamageRate = overUnits * extraDamageRatePerUnit
+        -- print("--- extraDamageRate?" .. tostring(extraDamageRate))
+        return utility.Clamp(extraDamageRate, extraDamageRate, maxExtraDamageRate)
+    else
+        return constant.decimalZero
+    end
+end
+
+function suit.GetBuffFen8Level(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isSkill3 = eventUtility.IsSkill3Name(argument)
+
+    if  self == caster and isSkill3 then
+        local isArtifactSkillEnabled = self.Get("isArtifactSkillEnabled")
+        local notHavePassiveFen8 = (persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.PassiveFen8)) == nil
+
+        if isArtifactSkillEnabled and notHavePassiveFen8 then
+            return argument.Get("passive/buffFen8/maxLevel", true)
+        else
+            local skillEvent = argument.Get("skillEvent")
+            local criticalAttackedCharacters = eventUtility.GetCharactersCriticalAttackedBySkill(skillEvent, true)
+            local isCritical = #criticalAttackedCharacters > 0
+
+    -- print("--- isCritical?" .. tostring(isCritical))
+            return isCritical and 2 or 1
+        end
+    else
+        return 0
+    end
+end
+
+function suit.GetBuffFen8Condition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local buffFen8Level = argument.Get("buffFen8Level", true)
+    local isSkill3 = eventUtility.IsSkill3Name(argument)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isSkill3 and
+        (buffFen8Level > 0)
+end
+
+return suit

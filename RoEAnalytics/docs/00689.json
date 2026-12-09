@@ -1,0 +1,28 @@
+local constant         = require("Constant")
+local utility          = require("Utility")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+
+local bleedingAmplifyEffect = {}
+
+function bleedingAmplifyEffect.GetAmplifyRate(target)
+    local effects = persistentEffect.GetAllEffectsFromCharacter(target)
+    local bleedingAmplifyEffect = utility.Where(effects,
+    function (effect)
+        return
+            effect.Get("type").Name == persistentEffect.Type.CustomStatusDataEffect and
+            effect.Get("id") == persistentEffect.CustomStatusDataEffectType.BleedingAmplifyEffect
+    end)
+
+    local amplifyRate =
+        utility
+            .Sum(
+            bleedingAmplifyEffect,
+            function (effect)
+                return effect.Get(persistentEffect.CustomStatusDataEffectVariableName.BleedingAmplifyEffect.Rate)
+            end,
+            constant.decimalOne)
+
+    return amplifyRate
+end
+
+return bleedingAmplifyEffect

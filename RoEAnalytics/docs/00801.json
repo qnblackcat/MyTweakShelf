@@ -1,0 +1,243 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local skillTargets = require("ActionOperation/SkillTargets")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local constant = require("Constant")
+local utility = require("Utility")
+local characterFilter = require("CharacterFilter")
+local characterUtility = require("CharacterUtility")
+
+local suit = Table.Create()
+
+local skill1Argument = Table.Create({
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+})
+
+local function skill1(argument)
+    local caster, targets = nil, nil
+    local mode = nil
+    local constantPart, rate, isCritical, hurtPointsFunc = nil, nil, nil, nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+        rate = argument.Get(skill1Argument[1], true)
+        constantPart = argument.Get(skill1Argument[2], true)
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)
+
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+         end),
+    })
+
+    return actions
+end
+
+local skill2Argument = Table.Create({
+    "skill2/hurt/rate",
+    "skill2/hurt/constantPart",
+    "skill2/godFen/healthRatio",
+    "skill2/godFen/rounds",
+    "skill2/damageIncrease/rounds",
+    "skill2/damageIncrease/damageRate",
+    "skill2/damageIncrease/healthRatio"
+})
+
+local function skill2(argument)
+    local caster, targets, self, targetAllies = nil, nil, nil, nil
+    local mode = nil
+    local constantPart, rate, isCritical, hurtPointsFunc = nil, nil, nil, nil
+    local godFenTargetHealthRatio, godFenStatusFunc = nil, nil
+    local damageIncreaseRounds, damageIncreaseRate, damageIncreaseTargetHealthRatio = nil, nil, nil
+    local damageIncreaseStatus, damageIncreaseTargetAllies = nil, nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        self    = argument.Get("this")
+        targets = skillTargets.AliveEnemies.execute(argument)
+
+        rate = argument.Get(skill2Argument[1], true)
+        constantPart = argument.Get(skill2Argument[2], true)
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)
+
+        godFenTargetHealthRatio = argument.Get(skill2Argument[3], true)
+        targetAllies = utility.Where(characterFilter.AliveAllies(argument),
+            function (ally)
+                local healthRatio = decimal.convert(ally.Health.CurrentHealth) / ally.Health.MaxHealth
+                return healthRatio < godFenTargetHealthRatio
+            end)
+
+        local rounds = argument.Get(skill2Argument[4], true)
+        godFenStatusFunc = function(target)
+            return persistentStatus.GodFen(rounds, target, argument)
+        end
+
+        damageIncreaseRounds = argument.Get(skill2Argument[5], true)
+        damageIncreaseRate = argument.Get(skill2Argument[6], true)
+        damageIncreaseStatus = persistentStatus.DamageIncrease(damageIncreaseRate, damageIncreaseRounds, self)
+        damageIncreaseTargetHealthRatio = argument.Get(skill2Argument[7], true)
+
+        damageIncreaseTargetAllies = utility.Where(characterFilter.AliveAllies(argument),
+            function (ally)
+                local healthRatio = decimal.convert(ally.Health.CurrentHealth) / ally.Health.MaxHealth
+                return healthRatio >= damageIncreaseTargetHealthRatio
+            end)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true)
+        end),
+        NewAction("godFen", function (...)
+            return AddPersistentStatusActionForStatusFunc(caster, targetAllies, godFenStatusFunc, true, constant.decimalZero)
+        end),
+        NewAction("damageIncrease", function (...)
+            local attribute = caster.Get("currentAttributes")
+            local hitValue = attribute.Get("EffectHit")
+            local commandHit = NewEffectHit(true, hitValue, constant.decimalZero)
+            local command = AddPersistentStatusCommand(damageIncreaseStatus)
+            local count = damageIncreaseTargetAllies and #damageIncreaseTargetAllies or 0
+            local commands = {}
+            for i = 1, count do
+                table.insert(commands, NewActionCommandWithoutExtensiveAttributes(commandHit, command, self))
+            end
+            return commands
+        end)
+    })
+
+    return actions
+end
+
+local skill3Argument = Table.Create({
+    "skill3/hurt/rate",
+    "skill3/hurt/constantPart",
+    "skill3/hurt/extraIgnoreRate",
+    "skill3/hurt/conditionalExtraIgnoreRate",
+    "skill3/directHeal/conditionRatio",
+    "skill3/directHeal/targetRatio"
+})
+local function skill3(argument)
+    local caster, targets, self, healTargets = nil, nil, nil, nil
+    local mode = nil
+    local constantPart, rate, isCritical, hurtPointsFunc = nil, nil, nil, nil
+    local extraIgnoreRate, conditionalExtraIgnoreRate = nil, nil
+    local criticalHitDamageRate = nil
+    local isSkill3Evolved, hasDamageIncreaseStatus, hasBuff = false, false, false
+    local conditionMet = false
+    local finalIgnoreRate = nil
+    local conditionRatio, targetRatio, healPointsFunc = nil, nil, nil
+    local persistentStatusClassifier = nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        self    = argument.Get("this")
+        targets = skillTargets.AliveEnemies.execute(argument)
+        persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+        isSkill3Evolved = self.Get("isSkill3Evolved", true)
+        hasDamageIncreaseStatus = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.DamageIncrease)(self)
+        hasBuff = utility.Any(
+            self.PersistentStatusInfoManager.NonPassiveStatusCollection,
+            function(status)
+                return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Buff
+            end)
+
+        rate = argument.Get(skill3Argument[1], true)
+        constantPart = argument.Get(skill3Argument[2], true)
+        extraIgnoreRate = argument.Get(skill3Argument[3], true)
+        conditionalExtraIgnoreRate = argument.Get(skill3Argument[4], true)
+
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+        criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+        conditionMet = (not isSkill3Evolved and hasDamageIncreaseStatus)
+            or (isSkill3Evolved and hasBuff)
+        finalIgnoreRate = extraIgnoreRate + (conditionMet and conditionalExtraIgnoreRate or constant.decimalZero)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)
+
+        conditionRatio = argument.Get(skill3Argument[5], true)
+        targetRatio = argument.Get(skill3Argument[6], true)
+        healPointsFunc = function(target)
+            return target.Health.MaxHealth * targetRatio - target.Health.CurrentHealth
+        end
+
+        healTargets = utility.Where(characterFilter.AliveAllies(argument),
+            function (ally)
+                local healthRatio = decimal.convert(ally.Health.CurrentHealth) / ally.Health.MaxHealth
+                return healthRatio < conditionRatio
+            end)
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, finalIgnoreRate, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true)
+        end),
+        NewAction("directHeal", function (...)
+            return #healTargets > 0 and AddDirectHealAction(caster, healTargets, healPointsFunc, constant.decimalZero) or {}
+        end)
+    })
+
+    return actions
+end
+
+
+suit.skill1 = NewSkill(skill1, {}, {}, {})
+suit.skill2 = NewSkill(skill2, {}, {}, {})
+suit.skill3 = NewSkill(skill3, {}, {}, {})
+
+--[[
+    Reactor
+--]]
+
+function suit.Skill3PassiveCondition(argument)
+    local passiveCaster = argument.Get("passiveCaster")
+    if (not passiveCaster.Health.IsDead) then
+        local healthBefore = argument.Get("targetHealthBefore", true)
+        local healthAfter = argument.Get("targetHealthAfter", true)
+        local healthThreshold = argument.Get("damageIncrease/healthThreshold", true)
+
+        return healthBefore >= healthThreshold and healthAfter < healthThreshold
+    end
+
+    return false
+end
+
+local function passiveSkill(argument)
+    local self, targets = nil, nil
+    local statusFunc = nil
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        local rounds = argument.Get("godFen/rounds", true)
+        statusFunc = function(target)
+            return persistentStatus.GodFen(rounds, target, argument)
+        end
+        targets = argument.Get("targets")
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("godFen", function (...)
+            return AddPersistentStatusActionForStatusFunc(self, targets, statusFunc, true, constant.decimalZero)
+        end),
+    })
+
+    return actions
+end
+
+suit.skill2_passive = NewSkill(passiveSkill, {}, {}, {})
+
+return suit
+

@@ -1,0 +1,51 @@
+local constant         = require("Constant")
+local utility          = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = {}
+
+function suit.GetBuffMisa9DamageReductionRate(argument, localVariables)
+    local self = argument.Get("this")
+    local damageReductionRate = localVariables.Get("damageReductionRate", true)
+    local maxDamageReductionRate = localVariables.Get("maxDamageReductionRate", true)
+    local bleedingCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.Bleeding)
+    local strongBleedingCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.StrongBleeding)
+    local frostbiteCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.Frostbite)
+    local burnCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.Burn)
+    local finalDamageReductionRate = (bleedingCount + strongBleedingCount + frostbiteCount + burnCount) * damageReductionRate
+    return utility.Clamp(finalDamageReductionRate, maxDamageReductionRate, finalDamageReductionRate) -- value is negative so need to reverse max and min
+end
+
+function suit.GetPassiveExtraDamageTakenRate(argument, localVariables)
+    local self = argument.Get("this")
+    local extraDamageTakenRate = localVariables.Get("extraDamageTakenRate", true)
+    local maxExtraDamageTakenRate = localVariables.Get("maxExtraDamageTakenRate", true)
+    local bleedingCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.Bleeding)
+    local strongBleedingCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.StrongBleeding)
+    local frostbiteCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.Frostbite)
+    local burnCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.Burn)
+    local finalExtraDamageTakenRate = (bleedingCount + strongBleedingCount + frostbiteCount + burnCount) * extraDamageTakenRate
+    return utility.Clamp(finalExtraDamageTakenRate, finalExtraDamageTakenRate, maxExtraDamageTakenRate)
+end
+
+function suit.GetPassiveAttackRate(argument, localVariables)
+    local passiveCaster = localVariables.Get("passiveCaster")
+    local attackRate = localVariables.Get("attackRate", true)
+    local firstThreshold = localVariables.Get("firstThreshold", true)
+    local secondThreshold = localVariables.Get("secondThreshold", true)
+    local finalAttackRate = constant.decimalZero
+
+    local healthPercent = decimal.convert(passiveCaster.Health.CurrentHealth / passiveCaster.Health.MaxHealth)
+
+    if (healthPercent < firstThreshold) then
+        finalAttackRate = finalAttackRate + attackRate
+    end
+
+    if (healthPercent < secondThreshold) then
+        finalAttackRate = finalAttackRate + attackRate
+    end
+
+    return finalAttackRate
+end
+
+return suit

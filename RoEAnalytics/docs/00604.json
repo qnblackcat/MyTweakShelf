@@ -1,0 +1,2526 @@
+{
+  "$id": "1",
+  "$type": "Pinkcore.Gameplay.ArgumentSkillTrigger, Gameplay",
+  "_casterOp": {
+    "$id": "2",
+    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+    "_variableName": "this"
+  },
+  "_skillOps": {
+    "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Optional.Option`1[[Pinkcore.Gameplay.Skill, Gameplay]], Optional]][], Gameplay",
+    "$values": [
+      {
+        "$id": "3",
+        "$type": "Pinkcore.Gameplay.OptionSomeOperation`1[[Pinkcore.Gameplay.Skill, Gameplay]], Gameplay",
+        "_op": {
+          "$id": "4",
+          "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[Pinkcore.Gameplay.Skill, Gameplay]], Gameplay",
+          "_variableStoreInfoOp": {
+            "$id": "5",
+            "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+            "_variableStoreInfoOps": {
+              "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+              "$values": [
+                {
+                  "$id": "6",
+                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_op": {
+                    "$id": "7",
+                    "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                  }
+                },
+                {
+                  "$id": "8",
+                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_op": {
+                    "$id": "9",
+                    "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                    "_tuples": {
+                      "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                      "$values": [
+                        {
+                          "$id": "10",
+                          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                          "Item1": "targets",
+                          "Item2": {
+                            "$id": "11",
+                            "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                            "_op": {
+                              "$id": "12",
+                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                              "_value": {
+                                "$id": "13",
+                                "$type": "System.Collections.Generic.List`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib",
+                                "$values": []
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "_op": {
+            "$id": "14",
+            "$type": "Pinkcore.Gameplay.SkillOperation, Gameplay",
+            "_skillViewInfoName": "familiaSkill",
+            "_skillEventName": "FamiliaSkill_Luf_1",
+            "_skillInfoName": "skillInfo",
+            "_skillInfo": {
+              "$id": "15",
+              "$type": "Pinkcore.Gameplay.SkillInfo, Gameplay",
+              "isSkill": false,
+              "isActiveSkill": false,
+              "skillTags": {
+                "$id": "16",
+                "$type": "System.Collections.Generic.List`1[[System.String, mscorlib]], mscorlib",
+                "$values": []
+              }
+            },
+            "_skillSetting": {
+              "$id": "17",
+              "$type": "Pinkcore.Gameplay.SkillOperation+SkillSetting, Gameplay",
+              "_variableStoreInfoOp": {
+                "$id": "18",
+                "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                "_variableStoreInfoOps": {
+                  "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                  "$values": [
+                    {
+                      "$id": "19",
+                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                      "_op": {
+                        "$id": "20",
+                        "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                      }
+                    },
+                    {
+                      "$id": "21",
+                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                      "_op": {
+                        "$id": "22",
+                        "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                        "_tuples": {
+                          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                          "$values": [
+                            {
+                              "$id": "23",
+                              "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                              "Item1": "actionTargets",
+                              "Item2": {
+                                "$id": "24",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableData`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay],[System.Object, mscorlib]], Gameplay",
+                                "_op": {
+                                  "$id": "25",
+                                  "$type": "Pinkcore.Gameplay.NewVariableDataOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                                  "_initValue": null
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "_actionTuples": {
+                "$type": "System.Collections.Generic.List`1[[Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay]], mscorlib",
+                "$values": [
+                  {
+                    "$id": "26",
+                    "$type": "Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay",
+                    "_name": "targets",
+                    "_operation": {
+                      "$id": "27",
+                      "$type": "Pinkcore.Gameplay.ActionTargetOperation, Gameplay",
+                      "_targetsOp": {
+                        "$id": "28",
+                        "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                        "_variableName": "targets"
+                      }
+                    }
+                  },
+                  {
+                    "$id": "29",
+                    "$type": "Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay",
+                    "_name": "",
+                    "_operation": {
+                      "$id": "30",
+                      "$type": "Pinkcore.Gameplay.ThenOperation`2[[CoreSDK.Mast.None, CoreSDK.Mast.Runtime],[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                      "_op1": {
+                        "$id": "31",
+                        "$type": "Pinkcore.Gameplay.VariableStoreSetOperation, Gameplay",
+                        "_variableStoreOp": {
+                          "$id": "32",
+                          "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                        },
+                        "_attributeName": "isCritical",
+                        "_valueOp": {
+                          "$id": "33",
+                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Boolean, mscorlib],[System.Object, mscorlib]], Gameplay",
+                          "_op": {
+                            "$id": "34",
+                            "$type": "Pinkcore.Gameplay.EvaluateProbabilityCondition, Gameplay",
+                            "_randomGeneratorOp": {
+                              "$id": "35",
+                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.SimpleRandomGenerator, Gameplay]], Gameplay",
+                              "_variableName": "randomGenerator"
+                            },
+                            "_probabilityOp": {
+                              "$id": "36",
+                              "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                              "_op": {
+                                "$id": "37",
+                                "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+                                "_luaFunctionCallerOp": {
+                                  "$id": "38",
+                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+                                  "_variableName": "luaFunctionCaller"
+                                },
+                                "_modelId": "BattleFormula",
+                                "_functionName": "GetBattleCriticalHitRate",
+                                "_parametersOp": {
+                                  "$id": "39",
+                                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                  "_op": {
+                                    "$id": "40",
+                                    "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "_op2": {
+                        "$id": "41",
+                        "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                        "_value": {
+                          "$id": "42",
+                          "$type": "System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib",
+                          "Item1": {
+                            "$id": "43",
+                            "$type": "Pinkcore.Gameplay.ActionCommandViewInfo, Gameplay",
+                            "_content": {
+                              "$type": "System.ValueTuple`2[[Pinkcore.Gameplay.ICharacterAgent, Gameplay],[Pinkcore.Gameplay.CharacterViewInfo, Gameplay]][], mscorlib",
+                              "$values": []
+                            }
+                          },
+                          "Item2": {
+                            "$id": "44",
+                            "$type": "Pinkcore.Gameplay.ActionCommandEvent, Gameplay"
+                          }
+                        }
+                      },
+                      "_resultName": ""
+                    }
+                  },
+                  {
+                    "$id": "45",
+                    "$type": "Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay",
+                    "_name": "",
+                    "_operation": {
+                      "$id": "46",
+                      "$type": "Pinkcore.Gameplay.ThenOperation`2[[CoreSDK.Mast.None, CoreSDK.Mast.Runtime],[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                      "_op1": {
+                        "$id": "47",
+                        "$type": "Pinkcore.Gameplay.VariableStoreSetOperation, Gameplay",
+                        "_variableStoreOp": {
+                          "$id": "48",
+                          "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                        },
+                        "_attributeName": "targets",
+                        "_valueOp": {
+                          "$id": "49",
+                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                          "_op": {
+                            "$id": "50",
+                            "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                            "_conditionOp": {
+                              "$id": "51",
+                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                              "_variableName": "twoLeastHealthAllies/isActivated"
+                            },
+                            "_successOp": {
+                              "$id": "52",
+                              "$type": "Pinkcore.Gameplay.CollectionSelectOperation`2[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter],[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                              "_collectionOp": {
+                                "$id": "53",
+                                "$type": "Pinkcore.Gameplay.DynValueTableOperation, Gameplay",
+                                "_op": {
+                                  "$id": "54",
+                                  "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+                                  "_luaFunctionCallerOp": {
+                                    "$id": "55",
+                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+                                    "_variableName": "luaFunctionCaller"
+                                  },
+                                  "_modelId": "CharacterFilter",
+                                  "_functionName": "LeastHealthTwoAllies",
+                                  "_parametersOp": {
+                                    "$id": "56",
+                                    "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                    "_op": {
+                                      "$id": "57",
+                                      "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                                    }
+                                  }
+                                }
+                              },
+                              "_selectorOp": {
+                                "$id": "58",
+                                "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "59",
+                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                                  "_variableName": "e"
+                                }
+                              },
+                              "_elementName": "e"
+                            },
+                            "_failureOp": {
+                              "$id": "60",
+                              "$type": "Pinkcore.Gameplay.CollectionSelectOperation`2[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter],[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                              "_collectionOp": {
+                                "$id": "61",
+                                "$type": "Pinkcore.Gameplay.DynValueTableOperation, Gameplay",
+                                "_op": {
+                                  "$id": "62",
+                                  "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+                                  "_luaFunctionCallerOp": {
+                                    "$id": "63",
+                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+                                    "_variableName": "luaFunctionCaller"
+                                  },
+                                  "_modelId": "CharacterFilter",
+                                  "_functionName": "AliveAllies",
+                                  "_parametersOp": {
+                                    "$id": "64",
+                                    "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                    "_op": {
+                                      "$id": "65",
+                                      "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                                    }
+                                  }
+                                }
+                              },
+                              "_selectorOp": {
+                                "$id": "66",
+                                "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "67",
+                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                                  "_variableName": "e"
+                                }
+                              },
+                              "_elementName": "e"
+                            }
+                          }
+                        }
+                      },
+                      "_op2": {
+                        "$ref": "41"
+                      },
+                      "_resultName": ""
+                    }
+                  },
+                  {
+                    "$id": "68",
+                    "$type": "Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay",
+                    "_name": "advancedHeal.targets",
+                    "_operation": {
+                      "$id": "69",
+                      "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                      "_variableStoreInfoOp": {
+                        "$id": "70",
+                        "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                        "_variableStoreInfoOps": {
+                          "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                          "$values": [
+                            {
+                              "$id": "71",
+                              "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                              "_op": {
+                                "$id": "72",
+                                "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                              }
+                            },
+                            {
+                              "$id": "73",
+                              "$type": "Pinkcore.Gameplay.ConditionOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                              "_conditionOp": {
+                                "$id": "74",
+                                "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                                "_variableName": "advancedHeal"
+                              },
+                              "_successOp": {
+                                "$id": "75",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_variableName": "advancedHeal"
+                              },
+                              "_failureOp": {
+                                "$id": "76",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.VariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "77",
+                                  "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.VariableStore, Gameplay]], Gameplay",
+                                  "_value": {
+                                    "$id": "78",
+                                    "$type": "Pinkcore.Gameplay.VariableStore, Gameplay",
+                                    "_nameVariableDictionary": {
+                                      "$id": "79",
+                                      "$type": "System.Collections.Generic.Dictionary`2[[System.String, mscorlib],[System.Object, mscorlib]], mscorlib"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "_op": {
+                        "$id": "80",
+                        "$type": "Pinkcore.Gameplay.ThenOperation`2[[CoreSDK.Mast.None, CoreSDK.Mast.Runtime],[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                        "_op1": {
+                          "$id": "81",
+                          "$type": "Pinkcore.Gameplay.VariableDataSetOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                          "_variableDataOp": {
+                            "$id": "82",
+                            "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IVariableData`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay]], Gameplay",
+                            "_variableName": "actionTargets"
+                          },
+                          "_valueOp": {
+                            "$id": "83",
+                            "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                            "_variableName": "targets"
+                          }
+                        },
+                        "_op2": {
+                          "$id": "84",
+                          "$type": "Pinkcore.Gameplay.ActionTargetOperation, Gameplay",
+                          "_targetsOp": {
+                            "$id": "85",
+                            "$type": "Pinkcore.Gameplay.VariableInfoValueOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                            "_variableInfoOp": {
+                              "$id": "86",
+                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IVariableInfo`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay]], Gameplay",
+                              "_variableName": "actionTargets"
+                            }
+                          }
+                        },
+                        "_resultName": ""
+                      }
+                    }
+                  },
+                  {
+                    "$id": "87",
+                    "$type": "Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay",
+                    "_name": "advancedHeal",
+                    "_operation": {
+                      "$id": "88",
+                      "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                      "_variableStoreInfoOp": {
+                        "$ref": "70"
+                      },
+                      "_op": {
+                        "$id": "89",
+                        "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                        "_variableStoreInfoOp": {
+                          "$id": "90",
+                          "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                          "_variableStoreInfoOps": {
+                            "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                            "$values": [
+                              {
+                                "$id": "91",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "92",
+                                  "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                                  "_tuples": {
+                                    "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                                    "$values": [
+                                      {
+                                        "$id": "93",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "probability",
+                                        "Item2": {
+                                          "$id": "94",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "95",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "96",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 1.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "97",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "maxHealthPointsCoefficient",
+                                        "Item2": {
+                                          "$id": "98",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "99",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "100",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "101",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "attackCoefficient",
+                                        "Item2": {
+                                          "$id": "102",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "103",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "104",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "105",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "defenseCoefficient",
+                                        "Item2": {
+                                          "$id": "106",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "107",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "108",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "109",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "speedCoefficient",
+                                        "Item2": {
+                                          "$id": "110",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "111",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "112",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "113",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "skillHitCoefficient",
+                                        "Item2": {
+                                          "$id": "114",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "115",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "116",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "117",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "skillAvoidanceCoefficient",
+                                        "Item2": {
+                                          "$id": "118",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "119",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "120",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "121",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "criticalHitCoefficient",
+                                        "Item2": {
+                                          "$id": "122",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "123",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "124",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "125",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "casteeMaxHealthPointsCoefficient",
+                                        "Item2": {
+                                          "$id": "126",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "127",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "128",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "129",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "casteeAttackCoefficient",
+                                        "Item2": {
+                                          "$id": "130",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "131",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "132",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "133",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "casteeDefenseCoefficient",
+                                        "Item2": {
+                                          "$id": "134",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "135",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "136",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "137",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "casteeSpeedCoefficient",
+                                        "Item2": {
+                                          "$id": "138",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "139",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "140",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "141",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "casteeSkillHitCoefficient",
+                                        "Item2": {
+                                          "$id": "142",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "143",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "144",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "145",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "casteeSkillAvoidanceCoefficient",
+                                        "Item2": {
+                                          "$id": "146",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "147",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "148",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "149",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "casteeCriticalHitCoefficient",
+                                        "Item2": {
+                                          "$id": "150",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "151",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "152",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "153",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "constantPart",
+                                        "Item2": {
+                                          "$id": "154",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "155",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "156",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "$id": "157",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "158",
+                                  "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                                  "_tuples": {
+                                    "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                                    "$values": [
+                                      {
+                                        "$id": "159",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "isMustHit",
+                                        "Item2": {
+                                          "$id": "160",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Boolean, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "161",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                            "_value": true
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "162",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "isAllEnemyAttack",
+                                        "Item2": {
+                                          "$id": "163",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Boolean, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "164",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                            "_value": false
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "$id": "165",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "166",
+                                  "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                                }
+                              },
+                              {
+                                "$id": "167",
+                                "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                                "_variableStoreInfoOps": {
+                                  "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                                  "$values": []
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "_op": {
+                          "$id": "168",
+                          "$type": "Pinkcore.Gameplay.ThenOperation`2[[System.Decimal, mscorlib],[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                          "_op1": {
+                            "$id": "169",
+                            "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                            "_conditionOp": {
+                              "$id": "170",
+                              "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                              "_variableName": "probability"
+                            },
+                            "_successOp": {
+                              "$id": "171",
+                              "$type": "Pinkcore.Gameplay.LogProbabilityAndReturnOperation, Gameplay",
+                              "_nameOperation": {
+                                "$id": "172",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.String, mscorlib]], Gameplay",
+                                "_variableName": "currentActionName"
+                              },
+                              "_dataKey": "probability"
+                            },
+                            "_failureOp": {
+                              "$id": "173",
+                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                              "_value": 0.0
+                            }
+                          },
+                          "_op2": {
+                            "$id": "174",
+                            "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                            "_conditionOp": {
+                              "$id": "175",
+                              "$type": "Pinkcore.Gameplay.EvaluateProbabilityCondition, Gameplay",
+                              "_randomGeneratorOp": {
+                                "$id": "176",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.SimpleRandomGenerator, Gameplay]], Gameplay",
+                                "_variableName": "randomGenerator"
+                              },
+                              "_probabilityOp": {
+                                "$id": "177",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                "_variableName": "probability"
+                              }
+                            },
+                            "_successOp": {
+                              "$id": "178",
+                              "$type": "Pinkcore.Gameplay.ActionCommandExecutionOperation, Gameplay",
+                              "_casterOp": {
+                                "$id": "179",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                                "_variableName": "this"
+                              },
+                              "_skillInfoOp": {
+                                "$id": "180",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.SkillInfo, Gameplay]], Gameplay",
+                                "_variableName": "skillInfo"
+                              },
+                              "_targetCommandCollectionOp": {
+                                "$id": "181",
+                                "$type": "Pinkcore.Gameplay.CollectionSelectOperation`2[[Pinkcore.Gameplay.ICharacterUnit, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_collectionOp": {
+                                  "$id": "182",
+                                  "$type": "Pinkcore.Gameplay.VariableInfoValueOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                                  "_variableInfoOp": {
+                                    "$id": "183",
+                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IVariableInfo`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay]], Gameplay",
+                                    "_variableName": "actionTargets"
+                                  }
+                                },
+                                "_selectorOp": {
+                                  "$id": "184",
+                                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                  "_op": {
+                                    "$id": "185",
+                                    "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                                    "_tuples": {
+                                      "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                                      "$values": [
+                                        {
+                                          "$id": "186",
+                                          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                          "Item1": "target",
+                                          "Item2": {
+                                            "$id": "187",
+                                            "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Object, mscorlib]], Gameplay",
+                                            "_variableName": "target"
+                                          }
+                                        },
+                                        {
+                                          "$id": "188",
+                                          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                          "Item1": "commands",
+                                          "Item2": {
+                                            "$id": "189",
+                                            "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ActionCommand, Gameplay]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                                            "_op": {
+                                              "$id": "190",
+                                              "$type": "Pinkcore.Gameplay.ReadOnlyCollectionAdaptorOperation`1[[Pinkcore.Gameplay.ActionCommand, Gameplay]], Gameplay",
+                                              "_op": {
+                                                "$id": "191",
+                                                "$type": "Pinkcore.Gameplay.NewActionCommandOperation, Gameplay",
+                                                "_hitOp": {
+                                                  "$id": "192",
+                                                  "$type": "Pinkcore.Gameplay.NewActionCommandHitOperation, Gameplay",
+                                                  "_hitTypeOp": {
+                                                    "$id": "193",
+                                                    "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.HitType, Gameplay]], Gameplay",
+                                                    "_value": 0
+                                                  },
+                                                  "_isMustHitOp": {
+                                                    "$id": "194",
+                                                    "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                    "_conditionOp": {
+                                                      "$id": "195",
+                                                      "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                                                      "_variableName": "isMustHit"
+                                                    },
+                                                    "_successOp": {
+                                                      "$id": "196",
+                                                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                      "_variableName": "isMustHit"
+                                                    },
+                                                    "_failureOp": {
+                                                      "$id": "197",
+                                                      "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                      "_value": false
+                                                    }
+                                                  },
+                                                  "_extraHitRateOp": {
+                                                    "$id": "198",
+                                                    "$type": "Pinkcore.Gameplay.VariableInfoValueOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                    "_variableInfoOp": {
+                                                      "$id": "199",
+                                                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[Pinkcore.Gameplay.IVariableInfo`1[[System.Decimal, mscorlib]], Gameplay]], Gameplay",
+                                                      "_op": {
+                                                        "$id": "200",
+                                                        "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                                        "_value": {
+                                                          "$id": "201",
+                                                          "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                                          "_serializedValue": 0.0
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  "_hitValueOp": {
+                                                    "$id": "202",
+                                                    "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                    "_basicAttributesOp": {
+                                                      "$id": "203",
+                                                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                      "_variableName": "this/currentAttributes"
+                                                    },
+                                                    "_attributeType": 5
+                                                  },
+                                                  "_isIgnoreSkillAvoidanceResistanceOp": {
+                                                    "$id": "204",
+                                                    "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                    "_conditionOp": {
+                                                      "$id": "205",
+                                                      "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                                                      "_variableName": "isIgnoreSkillAvoidanceResistance"
+                                                    },
+                                                    "_successOp": {
+                                                      "$id": "206",
+                                                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                      "_variableName": "isIgnoreSkillAvoidanceResistance"
+                                                    },
+                                                    "_failureOp": {
+                                                      "$id": "207",
+                                                      "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                      "_value": false
+                                                    }
+                                                  }
+                                                },
+                                                "_commandOp": {
+                                                  "$id": "208",
+                                                  "$type": "Pinkcore.Gameplay.NewHealCommandOperation, Gameplay",
+                                                  "_variableOpDict": {
+                                                    "$id": "209",
+                                                    "$type": "System.Collections.Generic.Dictionary`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                                    "gaugeIndex": {
+                                                      "$id": "210",
+                                                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Int32, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                                      "_op": {
+                                                        "$id": "211",
+                                                        "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Int32, mscorlib]], Gameplay",
+                                                        "_value": 0
+                                                      }
+                                                    },
+                                                    "healPoints": {
+                                                      "$id": "212",
+                                                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Decimal, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                                      "_op": {
+                                                        "$id": "213",
+                                                        "$type": "Pinkcore.Gameplay.DecimalSumOperation, Gameplay",
+                                                        "_collectionOp": {
+                                                          "$id": "214",
+                                                          "$type": "Pinkcore.Gameplay.SequenceOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                          "_operations": {
+                                                            "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[System.Decimal, mscorlib]][], Gameplay",
+                                                            "$values": [
+                                                              {
+                                                                "$id": "215",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "216",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "217",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "this/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 0
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "218",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "maxHealthPointsCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "219",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "220",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "221",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "this/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 1
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "222",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "attackCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "223",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "224",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "225",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "this/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 2
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "226",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "defenseCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "227",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "228",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "229",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "this/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 3
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "230",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "speedCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "231",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "232",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "233",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "this/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 5
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "234",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "skillHitCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "235",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "236",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "237",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "this/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 6
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "238",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "skillAvoidanceCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "239",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "240",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "241",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "this/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 8
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "242",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "criticalHitCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "243",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "244",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "245",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "target/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 0
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "246",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "casteeMaxHealthPointsCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "247",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "248",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "249",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "target/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 1
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "250",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "casteeAttackCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "251",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "252",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "253",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "target/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 2
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "254",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "casteeDefenseCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "255",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "256",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "257",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "target/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 3
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "258",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "casteeSpeedCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "259",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "260",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "261",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "target/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 5
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "262",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "casteeSkillHitCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "263",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "264",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "265",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "target/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 6
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "266",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "casteeSkillAvoidanceCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "267",
+                                                                "$type": "Pinkcore.Gameplay.DecimalArithmeticOperation, Gameplay",
+                                                                "_valueOp1": {
+                                                                  "$id": "268",
+                                                                  "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                                  "_basicAttributesOp": {
+                                                                    "$id": "269",
+                                                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                                    "_variableName": "target/currentAttributes"
+                                                                  },
+                                                                  "_attributeType": 8
+                                                                },
+                                                                "_valueOp2": {
+                                                                  "$id": "270",
+                                                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                  "_variableName": "casteeCriticalHitCoefficient"
+                                                                },
+                                                                "_arithmeticOperator": 2
+                                                              },
+                                                              {
+                                                                "$id": "271",
+                                                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                                "_variableName": "constantPart"
+                                                              }
+                                                            ]
+                                                          }
+                                                        }
+                                                      }
+                                                    },
+                                                    "extraHealGivenRate": {
+                                                      "$id": "272",
+                                                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Decimal, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                                      "_op": {
+                                                        "$id": "273",
+                                                        "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                        "_conditionOp": {
+                                                          "$id": "274",
+                                                          "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                                                          "_variableName": "extraHealGivenRate"
+                                                        },
+                                                        "_successOp": {
+                                                          "$id": "275",
+                                                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                          "_variableName": "extraHealGivenRate"
+                                                        },
+                                                        "_failureOp": {
+                                                          "$id": "276",
+                                                          "$type": "Pinkcore.Gameplay.VariableInfoValueOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                          "_variableInfoOp": {
+                                                            "$id": "277",
+                                                            "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[Pinkcore.Gameplay.IVariableInfo`1[[System.Decimal, mscorlib]], Gameplay]], Gameplay",
+                                                            "_op": {
+                                                              "$id": "278",
+                                                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                                              "_value": {
+                                                                "$id": "279",
+                                                                "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                                                "_serializedValue": 0.0
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    },
+                                                    "isDamageAbsorb": {
+                                                      "$id": "280",
+                                                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Boolean, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                                      "_op": {
+                                                        "$id": "281",
+                                                        "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                        "_value": false
+                                                      }
+                                                    }
+                                                  }
+                                                },
+                                                "_extensiveAttributesOp": {
+                                                  "$id": "282",
+                                                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.IReadOnlyCollection`1[[System.Object, mscorlib]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                                                  "_op": {
+                                                    "$id": "283",
+                                                    "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[System.Object, mscorlib]], mscorlib]], Gameplay",
+                                                    "_value": {
+                                                      "$id": "284",
+                                                      "$type": "System.Collections.Generic.List`1[[System.Object, mscorlib]], mscorlib",
+                                                      "$values": []
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "_elementName": "target"
+                              },
+                              "_actionIntentionEventProcessorOp": {
+                                "$id": "285",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IEventProcessor`1[[Pinkcore.Gameplay.ActionIntentionEvent, Gameplay]], Gameplay]], Gameplay",
+                                "_variableName": "actionIntentionEventProcessorManager"
+                              },
+                              "_characterEventsProcessorOp": {
+                                "$id": "286",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IEventProcessor`1[[System.Collections.Generic.IReadOnlyCollection`1[[System.ValueTuple`2[[Pinkcore.Gameplay.ICharacterUnit, Gameplay],[Pinkcore.Gameplay.CharacterEvent, Gameplay]], mscorlib]], mscorlib]], Gameplay]], Gameplay",
+                                "_variableName": "characterEventProcessorManager"
+                              }
+                            },
+                            "_failureOp": {
+                              "$id": "287",
+                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                              "_value": {
+                                "$id": "288",
+                                "$type": "System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib",
+                                "Item1": {
+                                  "$id": "289",
+                                  "$type": "Pinkcore.Gameplay.ActionCommandViewInfo, Gameplay",
+                                  "_content": {
+                                    "$type": "System.ValueTuple`2[[Pinkcore.Gameplay.ICharacterAgent, Gameplay],[Pinkcore.Gameplay.CharacterViewInfo, Gameplay]][], mscorlib",
+                                    "$values": []
+                                  }
+                                },
+                                "Item2": {
+                                  "$id": "290",
+                                  "$type": "Pinkcore.Gameplay.ActionCommandEvent, Gameplay"
+                                }
+                              }
+                            }
+                          },
+                          "_resultName": ""
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "$id": "291",
+                    "$type": "Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay",
+                    "_name": "haste.targets",
+                    "_operation": {
+                      "$id": "292",
+                      "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                      "_variableStoreInfoOp": {
+                        "$id": "293",
+                        "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                        "_variableStoreInfoOps": {
+                          "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                          "$values": [
+                            {
+                              "$id": "294",
+                              "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                              "_op": {
+                                "$id": "295",
+                                "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                              }
+                            },
+                            {
+                              "$id": "296",
+                              "$type": "Pinkcore.Gameplay.ConditionOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                              "_conditionOp": {
+                                "$id": "297",
+                                "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                                "_variableName": "haste"
+                              },
+                              "_successOp": {
+                                "$id": "298",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_variableName": "haste"
+                              },
+                              "_failureOp": {
+                                "$id": "299",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.VariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "300",
+                                  "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.VariableStore, Gameplay]], Gameplay",
+                                  "_value": {
+                                    "$id": "301",
+                                    "$type": "Pinkcore.Gameplay.VariableStore, Gameplay",
+                                    "_nameVariableDictionary": {
+                                      "$id": "302",
+                                      "$type": "System.Collections.Generic.Dictionary`2[[System.String, mscorlib],[System.Object, mscorlib]], mscorlib"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "_op": {
+                        "$id": "303",
+                        "$type": "Pinkcore.Gameplay.ThenOperation`2[[CoreSDK.Mast.None, CoreSDK.Mast.Runtime],[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                        "_op1": {
+                          "$id": "304",
+                          "$type": "Pinkcore.Gameplay.VariableDataSetOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                          "_variableDataOp": {
+                            "$ref": "82"
+                          },
+                          "_valueOp": {
+                            "$ref": "83"
+                          }
+                        },
+                        "_op2": {
+                          "$id": "305",
+                          "$type": "Pinkcore.Gameplay.ActionTargetOperation, Gameplay",
+                          "_targetsOp": {
+                            "$ref": "85"
+                          }
+                        },
+                        "_resultName": ""
+                      }
+                    }
+                  },
+                  {
+                    "$id": "306",
+                    "$type": "Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay",
+                    "_name": "haste",
+                    "_operation": {
+                      "$id": "307",
+                      "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                      "_variableStoreInfoOp": {
+                        "$ref": "293"
+                      },
+                      "_op": {
+                        "$id": "308",
+                        "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                        "_variableStoreInfoOp": {
+                          "$id": "309",
+                          "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                          "_variableStoreInfoOps": {
+                            "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                            "$values": [
+                              {
+                                "$id": "310",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "311",
+                                  "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                                  "_tuples": {
+                                    "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                                    "$values": [
+                                      {
+                                        "$id": "312",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "rounds",
+                                        "Item2": {
+                                          "$id": "313",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedInt, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "314",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedInt, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "315",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedInt, Gameplay",
+                                              "_serializedValue": 0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "316",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "probability",
+                                        "Item2": {
+                                          "$id": "317",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "318",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "319",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 1.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "320",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "avdRate",
+                                        "Item2": {
+                                          "$id": "321",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "322",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "323",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "324",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "extraEffectResistanceRate",
+                                        "Item2": {
+                                          "$id": "325",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "326",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "327",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "$id": "328",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "329",
+                                  "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                                  "_tuples": {
+                                    "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                                    "$values": [
+                                      {
+                                        "$id": "330",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "isMustHit",
+                                        "Item2": {
+                                          "$id": "331",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Boolean, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "332",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                            "_value": true
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "333",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "isAllEnemyAttack",
+                                        "Item2": {
+                                          "$id": "334",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Boolean, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "335",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                            "_value": false
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "$id": "336",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "337",
+                                  "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                                }
+                              },
+                              {
+                                "$id": "338",
+                                "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                                "_variableStoreInfoOps": {
+                                  "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                                  "$values": []
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "_op": {
+                          "$id": "339",
+                          "$type": "Pinkcore.Gameplay.ThenOperation`2[[System.Decimal, mscorlib],[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                          "_op1": {
+                            "$id": "340",
+                            "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                            "_conditionOp": {
+                              "$id": "341",
+                              "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                              "_variableName": "probability"
+                            },
+                            "_successOp": {
+                              "$id": "342",
+                              "$type": "Pinkcore.Gameplay.LogProbabilityAndReturnOperation, Gameplay",
+                              "_nameOperation": {
+                                "$id": "343",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.String, mscorlib]], Gameplay",
+                                "_variableName": "currentActionName"
+                              },
+                              "_dataKey": "probability"
+                            },
+                            "_failureOp": {
+                              "$id": "344",
+                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                              "_value": 0.0
+                            }
+                          },
+                          "_op2": {
+                            "$id": "345",
+                            "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                            "_conditionOp": {
+                              "$id": "346",
+                              "$type": "Pinkcore.Gameplay.EvaluateProbabilityCondition, Gameplay",
+                              "_randomGeneratorOp": {
+                                "$id": "347",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.SimpleRandomGenerator, Gameplay]], Gameplay",
+                                "_variableName": "randomGenerator"
+                              },
+                              "_probabilityOp": {
+                                "$id": "348",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                "_variableName": "probability"
+                              }
+                            },
+                            "_successOp": {
+                              "$id": "349",
+                              "$type": "Pinkcore.Gameplay.ActionCommandExecutionOperation, Gameplay",
+                              "_casterOp": {
+                                "$id": "350",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                                "_variableName": "this"
+                              },
+                              "_skillInfoOp": {
+                                "$id": "351",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.SkillInfo, Gameplay]], Gameplay",
+                                "_variableName": "skillInfo"
+                              },
+                              "_targetCommandCollectionOp": {
+                                "$id": "352",
+                                "$type": "Pinkcore.Gameplay.CollectionSelectOperation`2[[Pinkcore.Gameplay.ICharacterUnit, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_collectionOp": {
+                                  "$id": "353",
+                                  "$type": "Pinkcore.Gameplay.VariableInfoValueOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                                  "_variableInfoOp": {
+                                    "$id": "354",
+                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IVariableInfo`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay]], Gameplay",
+                                    "_variableName": "actionTargets"
+                                  }
+                                },
+                                "_selectorOp": {
+                                  "$id": "355",
+                                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                  "_op": {
+                                    "$id": "356",
+                                    "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                                    "_tuples": {
+                                      "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                                      "$values": [
+                                        {
+                                          "$id": "357",
+                                          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                          "Item1": "target",
+                                          "Item2": {
+                                            "$id": "358",
+                                            "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Object, mscorlib]], Gameplay",
+                                            "_variableName": "target"
+                                          }
+                                        },
+                                        {
+                                          "$id": "359",
+                                          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                          "Item1": "commands",
+                                          "Item2": {
+                                            "$id": "360",
+                                            "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ActionCommand, Gameplay]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                                            "_op": {
+                                              "$id": "361",
+                                              "$type": "Pinkcore.Gameplay.ReadOnlyCollectionAdaptorOperation`1[[Pinkcore.Gameplay.ActionCommand, Gameplay]], Gameplay",
+                                              "_op": {
+                                                "$id": "362",
+                                                "$type": "Pinkcore.Gameplay.NewActionCommandOperation, Gameplay",
+                                                "_hitOp": {
+                                                  "$id": "363",
+                                                  "$type": "Pinkcore.Gameplay.NewActionCommandHitOperation, Gameplay",
+                                                  "_hitTypeOp": {
+                                                    "$id": "364",
+                                                    "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.HitType, Gameplay]], Gameplay",
+                                                    "_value": 1
+                                                  },
+                                                  "_isMustHitOp": {
+                                                    "$ref": "194"
+                                                  },
+                                                  "_extraHitRateOp": {
+                                                    "$id": "365",
+                                                    "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                    "_conditionOp": {
+                                                      "$id": "366",
+                                                      "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                                                      "_variableName": "extraSkillEffectHitRate"
+                                                    },
+                                                    "_successOp": {
+                                                      "$id": "367",
+                                                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                      "_variableName": "extraSkillEffectHitRate"
+                                                    },
+                                                    "_failureOp": {
+                                                      "$id": "368",
+                                                      "$type": "Pinkcore.Gameplay.VariableInfoValueOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                      "_variableInfoOp": {
+                                                        "$id": "369",
+                                                        "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[Pinkcore.Gameplay.IVariableInfo`1[[System.Decimal, mscorlib]], Gameplay]], Gameplay",
+                                                        "_op": {
+                                                          "$id": "370",
+                                                          "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                                          "_value": {
+                                                            "$id": "371",
+                                                            "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                                            "_serializedValue": 0.0
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  "_hitValueOp": {
+                                                    "$id": "372",
+                                                    "$type": "Pinkcore.Gameplay.BasicAttributeOperation, Gameplay",
+                                                    "_basicAttributesOp": {
+                                                      "$id": "373",
+                                                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IBasicAttributes, Gameplay]], Gameplay",
+                                                      "_variableName": "this/currentAttributes"
+                                                    },
+                                                    "_attributeType": 11
+                                                  },
+                                                  "_isIgnoreSkillAvoidanceResistanceOp": {
+                                                    "$ref": "204"
+                                                  }
+                                                },
+                                                "_commandOp": {
+                                                  "$id": "374",
+                                                  "$type": "Pinkcore.Gameplay.NewPersistentStatusCommandOperation, Gameplay",
+                                                  "_operationType": 0,
+                                                  "_persistentStatusOp": {
+                                                    "$id": "375",
+                                                    "$type": "Pinkcore.Gameplay.NewPersistentStatusOperation, Gameplay",
+                                                    "_statusIdOp": {
+                                                      "$id": "376",
+                                                      "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.String, mscorlib]], Gameplay",
+                                                      "_value": "Haste"
+                                                    },
+                                                    "_effectsOp": {
+                                                      "$id": "377",
+                                                      "$type": "Pinkcore.Gameplay.SequenceOperation`1[[Pinkcore.Gameplay.IPersistentEffect, Gameplay]], Gameplay",
+                                                      "_operations": {
+                                                        "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IPersistentEffect, Gameplay]][], Gameplay",
+                                                        "$values": [
+                                                          {
+                                                            "$id": "378",
+                                                            "$type": "Pinkcore.Gameplay.NewAttributeEffectOperation, Gameplay",
+                                                            "_targetAttributeType": 16,
+                                                            "_deltaValueOp": {
+                                                              "$id": "379",
+                                                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                              "_variableName": "avdRate"
+                                                            }
+                                                          },
+                                                          {
+                                                            "$id": "380",
+                                                            "$type": "Pinkcore.Gameplay.NewAttributeEffectOperation, Gameplay",
+                                                            "_targetAttributeType": 19,
+                                                            "_deltaValueOp": {
+                                                              "$id": "381",
+                                                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                              "_variableName": "extraEffectResistanceRate"
+                                                            }
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "_lifeDatasOp": {
+                                                      "$id": "382",
+                                                      "$type": "Pinkcore.Gameplay.SequenceOperation`1[[Pinkcore.Gameplay.IPersistentLifeData, Gameplay]], Gameplay",
+                                                      "_operations": {
+                                                        "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IPersistentLifeData, Gameplay]][], Gameplay",
+                                                        "$values": [
+                                                          {
+                                                            "$id": "383",
+                                                            "$type": "Pinkcore.Gameplay.NewCountBasedLifeDataOperation, Gameplay",
+                                                            "_countOp": {
+                                                              "$id": "384",
+                                                              "$type": "Pinkcore.Gameplay.ChangeTypeOperation`2[[System.Object, mscorlib],[System.Int32, mscorlib]], Gameplay",
+                                                              "_op": {
+                                                                "$id": "385",
+                                                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Object, mscorlib]], Gameplay",
+                                                                "_variableName": "rounds"
+                                                              }
+                                                            },
+                                                            "_isCountInvisibleOp": {
+                                                              "$id": "386",
+                                                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                              "_value": false
+                                                            },
+                                                            "_settingsOp": {
+                                                              "$id": "387",
+                                                              "$type": "Pinkcore.Gameplay.SequenceOperation`1[[Pinkcore.Gameplay.ICountChangeSetting, Gameplay]], Gameplay",
+                                                              "_operations": {
+                                                                "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.ICountChangeSetting, Gameplay]][], Gameplay",
+                                                                "$values": [
+                                                                  {
+                                                                    "$id": "388",
+                                                                    "$type": "Pinkcore.Gameplay.NewRoundCountChangeSettingOperation, Gameplay",
+                                                                    "_eventType": 1,
+                                                                    "_isIgnoreRoundStartCheck": {
+                                                                      "$id": "389",
+                                                                      "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                                      "_value": false
+                                                                    }
+                                                                  }
+                                                                ]
+                                                              }
+                                                            }
+                                                          },
+                                                          {
+                                                            "$id": "390",
+                                                            "$type": "Pinkcore.Gameplay.NewTargetAliveLifeDataOperation, Gameplay",
+                                                            "_targetOp": {
+                                                              "$id": "391",
+                                                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                                                              "_variableName": "target"
+                                                            }
+                                                          }
+                                                        ]
+                                                      }
+                                                    }
+                                                  },
+                                                  "_isForcedOp": {
+                                                    "$ref": "389"
+                                                  }
+                                                },
+                                                "_extensiveAttributesOp": {
+                                                  "$id": "392",
+                                                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.IReadOnlyCollection`1[[System.Object, mscorlib]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                                                  "_op": {
+                                                    "$id": "393",
+                                                    "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[System.Object, mscorlib]], mscorlib]], Gameplay",
+                                                    "_value": {
+                                                      "$id": "394",
+                                                      "$type": "System.Collections.Generic.List`1[[System.Object, mscorlib]], mscorlib",
+                                                      "$values": []
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "_elementName": "target"
+                              },
+                              "_actionIntentionEventProcessorOp": {
+                                "$id": "395",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IEventProcessor`1[[Pinkcore.Gameplay.ActionIntentionEvent, Gameplay]], Gameplay]], Gameplay",
+                                "_variableName": "actionIntentionEventProcessorManager"
+                              },
+                              "_characterEventsProcessorOp": {
+                                "$id": "396",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IEventProcessor`1[[System.Collections.Generic.IReadOnlyCollection`1[[System.ValueTuple`2[[Pinkcore.Gameplay.ICharacterUnit, Gameplay],[Pinkcore.Gameplay.CharacterEvent, Gameplay]], mscorlib]], mscorlib]], Gameplay]], Gameplay",
+                                "_variableName": "characterEventProcessorManager"
+                              }
+                            },
+                            "_failureOp": {
+                              "$id": "397",
+                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                              "_value": {
+                                "$id": "398",
+                                "$type": "System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib",
+                                "Item1": {
+                                  "$id": "399",
+                                  "$type": "Pinkcore.Gameplay.ActionCommandViewInfo, Gameplay",
+                                  "_content": {
+                                    "$type": "System.ValueTuple`2[[Pinkcore.Gameplay.ICharacterAgent, Gameplay],[Pinkcore.Gameplay.CharacterViewInfo, Gameplay]][], mscorlib",
+                                    "$values": []
+                                  }
+                                },
+                                "Item2": {
+                                  "$id": "400",
+                                  "$type": "Pinkcore.Gameplay.ActionCommandEvent, Gameplay"
+                                }
+                              }
+                            }
+                          },
+                          "_resultName": ""
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "$id": "401",
+                    "$type": "Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay",
+                    "_name": "strongHaste.targets",
+                    "_operation": {
+                      "$id": "402",
+                      "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                      "_variableStoreInfoOp": {
+                        "$id": "403",
+                        "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                        "_variableStoreInfoOps": {
+                          "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                          "$values": [
+                            {
+                              "$id": "404",
+                              "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                              "_op": {
+                                "$id": "405",
+                                "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                              }
+                            },
+                            {
+                              "$id": "406",
+                              "$type": "Pinkcore.Gameplay.ConditionOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                              "_conditionOp": {
+                                "$id": "407",
+                                "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                                "_variableName": "strongHaste"
+                              },
+                              "_successOp": {
+                                "$id": "408",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_variableName": "strongHaste"
+                              },
+                              "_failureOp": {
+                                "$id": "409",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.VariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "410",
+                                  "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.VariableStore, Gameplay]], Gameplay",
+                                  "_value": {
+                                    "$id": "411",
+                                    "$type": "Pinkcore.Gameplay.VariableStore, Gameplay",
+                                    "_nameVariableDictionary": {
+                                      "$id": "412",
+                                      "$type": "System.Collections.Generic.Dictionary`2[[System.String, mscorlib],[System.Object, mscorlib]], mscorlib"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      "_op": {
+                        "$id": "413",
+                        "$type": "Pinkcore.Gameplay.ThenOperation`2[[CoreSDK.Mast.None, CoreSDK.Mast.Runtime],[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                        "_op1": {
+                          "$id": "414",
+                          "$type": "Pinkcore.Gameplay.VariableDataSetOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                          "_variableDataOp": {
+                            "$ref": "82"
+                          },
+                          "_valueOp": {
+                            "$ref": "83"
+                          }
+                        },
+                        "_op2": {
+                          "$id": "415",
+                          "$type": "Pinkcore.Gameplay.ActionTargetOperation, Gameplay",
+                          "_targetsOp": {
+                            "$ref": "85"
+                          }
+                        },
+                        "_resultName": ""
+                      }
+                    }
+                  },
+                  {
+                    "$id": "416",
+                    "$type": "Pinkcore.Gameplay.SkillOperation+ActionTuple, Gameplay",
+                    "_name": "strongHaste",
+                    "_operation": {
+                      "$id": "417",
+                      "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                      "_variableStoreInfoOp": {
+                        "$ref": "403"
+                      },
+                      "_op": {
+                        "$id": "418",
+                        "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                        "_variableStoreInfoOp": {
+                          "$id": "419",
+                          "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                          "_variableStoreInfoOps": {
+                            "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                            "$values": [
+                              {
+                                "$id": "420",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "421",
+                                  "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                                  "_tuples": {
+                                    "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                                    "$values": [
+                                      {
+                                        "$id": "422",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "rounds",
+                                        "Item2": {
+                                          "$id": "423",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedInt, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "424",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedInt, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "425",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedInt, Gameplay",
+                                              "_serializedValue": 0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "426",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "probability",
+                                        "Item2": {
+                                          "$id": "427",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "428",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "429",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 1.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "430",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "avdRate",
+                                        "Item2": {
+                                          "$id": "431",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "432",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "433",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "434",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "hitRate",
+                                        "Item2": {
+                                          "$id": "435",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "436",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "437",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "438",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "effectHitRate",
+                                        "Item2": {
+                                          "$id": "439",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "440",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "441",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "442",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "extraEffectResistanceRate",
+                                        "Item2": {
+                                          "$id": "443",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "444",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay]], Gameplay",
+                                            "_value": {
+                                              "$id": "445",
+                                              "$type": "Pinkcore.Gameplay.SerializableSealedDecimal, Gameplay",
+                                              "_serializedValue": 0.0
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "$id": "446",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "447",
+                                  "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                                  "_tuples": {
+                                    "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                                    "$values": [
+                                      {
+                                        "$id": "448",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "isMustHit",
+                                        "Item2": {
+                                          "$id": "449",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Boolean, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "450",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                            "_value": true
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$id": "451",
+                                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                        "Item1": "isAllEnemyAttack",
+                                        "Item2": {
+                                          "$id": "452",
+                                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Boolean, mscorlib],[System.Object, mscorlib]], Gameplay",
+                                          "_op": {
+                                            "$id": "453",
+                                            "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                            "_value": false
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              },
+                              {
+                                "$id": "454",
+                                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_op": {
+                                  "$id": "455",
+                                  "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                                }
+                              },
+                              {
+                                "$id": "456",
+                                "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+                                "_variableStoreInfoOps": {
+                                  "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+                                  "$values": []
+                                }
+                              }
+                            ]
+                          }
+                        },
+                        "_op": {
+                          "$id": "457",
+                          "$type": "Pinkcore.Gameplay.ThenOperation`2[[System.Decimal, mscorlib],[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                          "_op1": {
+                            "$id": "458",
+                            "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                            "_conditionOp": {
+                              "$id": "459",
+                              "$type": "Pinkcore.Gameplay.VariableStoreContainCondition, Gameplay",
+                              "_variableName": "probability"
+                            },
+                            "_successOp": {
+                              "$id": "460",
+                              "$type": "Pinkcore.Gameplay.LogProbabilityAndReturnOperation, Gameplay",
+                              "_nameOperation": {
+                                "$id": "461",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.String, mscorlib]], Gameplay",
+                                "_variableName": "currentActionName"
+                              },
+                              "_dataKey": "probability"
+                            },
+                            "_failureOp": {
+                              "$id": "462",
+                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                              "_value": 0.0
+                            }
+                          },
+                          "_op2": {
+                            "$id": "463",
+                            "$type": "Pinkcore.Gameplay.ConditionOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                            "_conditionOp": {
+                              "$id": "464",
+                              "$type": "Pinkcore.Gameplay.EvaluateProbabilityCondition, Gameplay",
+                              "_randomGeneratorOp": {
+                                "$id": "465",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.SimpleRandomGenerator, Gameplay]], Gameplay",
+                                "_variableName": "randomGenerator"
+                              },
+                              "_probabilityOp": {
+                                "$id": "466",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                "_variableName": "probability"
+                              }
+                            },
+                            "_successOp": {
+                              "$id": "467",
+                              "$type": "Pinkcore.Gameplay.ActionCommandExecutionOperation, Gameplay",
+                              "_casterOp": {
+                                "$id": "468",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                                "_variableName": "this"
+                              },
+                              "_skillInfoOp": {
+                                "$id": "469",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.SkillInfo, Gameplay]], Gameplay",
+                                "_variableName": "skillInfo"
+                              },
+                              "_targetCommandCollectionOp": {
+                                "$id": "470",
+                                "$type": "Pinkcore.Gameplay.CollectionSelectOperation`2[[Pinkcore.Gameplay.ICharacterUnit, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                "_collectionOp": {
+                                  "$id": "471",
+                                  "$type": "Pinkcore.Gameplay.VariableInfoValueOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                                  "_variableInfoOp": {
+                                    "$id": "472",
+                                    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IVariableInfo`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay]], Gameplay",
+                                    "_variableName": "actionTargets"
+                                  }
+                                },
+                                "_selectorOp": {
+                                  "$id": "473",
+                                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                                  "_op": {
+                                    "$id": "474",
+                                    "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                                    "_tuples": {
+                                      "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                                      "$values": [
+                                        {
+                                          "$id": "475",
+                                          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                          "Item1": "target",
+                                          "Item2": {
+                                            "$id": "476",
+                                            "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Object, mscorlib]], Gameplay",
+                                            "_variableName": "target"
+                                          }
+                                        },
+                                        {
+                                          "$id": "477",
+                                          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                                          "Item1": "commands",
+                                          "Item2": {
+                                            "$id": "478",
+                                            "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ActionCommand, Gameplay]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                                            "_op": {
+                                              "$id": "479",
+                                              "$type": "Pinkcore.Gameplay.ReadOnlyCollectionAdaptorOperation`1[[Pinkcore.Gameplay.ActionCommand, Gameplay]], Gameplay",
+                                              "_op": {
+                                                "$id": "480",
+                                                "$type": "Pinkcore.Gameplay.NewActionCommandOperation, Gameplay",
+                                                "_hitOp": {
+                                                  "$ref": "363"
+                                                },
+                                                "_commandOp": {
+                                                  "$id": "481",
+                                                  "$type": "Pinkcore.Gameplay.NewPersistentStatusCommandOperation, Gameplay",
+                                                  "_operationType": 0,
+                                                  "_persistentStatusOp": {
+                                                    "$id": "482",
+                                                    "$type": "Pinkcore.Gameplay.NewPersistentStatusOperation, Gameplay",
+                                                    "_statusIdOp": {
+                                                      "$id": "483",
+                                                      "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.String, mscorlib]], Gameplay",
+                                                      "_value": "StrongHaste"
+                                                    },
+                                                    "_effectsOp": {
+                                                      "$id": "484",
+                                                      "$type": "Pinkcore.Gameplay.SequenceOperation`1[[Pinkcore.Gameplay.IPersistentEffect, Gameplay]], Gameplay",
+                                                      "_operations": {
+                                                        "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IPersistentEffect, Gameplay]][], Gameplay",
+                                                        "$values": [
+                                                          {
+                                                            "$id": "485",
+                                                            "$type": "Pinkcore.Gameplay.NewAttributeEffectOperation, Gameplay",
+                                                            "_targetAttributeType": 16,
+                                                            "_deltaValueOp": {
+                                                              "$id": "486",
+                                                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                              "_variableName": "avdRate"
+                                                            }
+                                                          },
+                                                          {
+                                                            "$id": "487",
+                                                            "$type": "Pinkcore.Gameplay.NewAttributeEffectOperation, Gameplay",
+                                                            "_targetAttributeType": 15,
+                                                            "_deltaValueOp": {
+                                                              "$id": "488",
+                                                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                              "_variableName": "hitRate"
+                                                            }
+                                                          },
+                                                          {
+                                                            "$id": "489",
+                                                            "$type": "Pinkcore.Gameplay.NewAttributeEffectOperation, Gameplay",
+                                                            "_targetAttributeType": 18,
+                                                            "_deltaValueOp": {
+                                                              "$id": "490",
+                                                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                              "_variableName": "effectHitRate"
+                                                            }
+                                                          },
+                                                          {
+                                                            "$id": "491",
+                                                            "$type": "Pinkcore.Gameplay.NewAttributeEffectOperation, Gameplay",
+                                                            "_targetAttributeType": 19,
+                                                            "_deltaValueOp": {
+                                                              "$id": "492",
+                                                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                                                              "_variableName": "extraEffectResistanceRate"
+                                                            }
+                                                          }
+                                                        ]
+                                                      }
+                                                    },
+                                                    "_lifeDatasOp": {
+                                                      "$id": "493",
+                                                      "$type": "Pinkcore.Gameplay.SequenceOperation`1[[Pinkcore.Gameplay.IPersistentLifeData, Gameplay]], Gameplay",
+                                                      "_operations": {
+                                                        "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IPersistentLifeData, Gameplay]][], Gameplay",
+                                                        "$values": [
+                                                          {
+                                                            "$id": "494",
+                                                            "$type": "Pinkcore.Gameplay.NewCountBasedLifeDataOperation, Gameplay",
+                                                            "_countOp": {
+                                                              "$id": "495",
+                                                              "$type": "Pinkcore.Gameplay.ChangeTypeOperation`2[[System.Object, mscorlib],[System.Int32, mscorlib]], Gameplay",
+                                                              "_op": {
+                                                                "$id": "496",
+                                                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Object, mscorlib]], Gameplay",
+                                                                "_variableName": "rounds"
+                                                              }
+                                                            },
+                                                            "_isCountInvisibleOp": {
+                                                              "$id": "497",
+                                                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Boolean, mscorlib]], Gameplay",
+                                                              "_value": false
+                                                            },
+                                                            "_settingsOp": {
+                                                              "$id": "498",
+                                                              "$type": "Pinkcore.Gameplay.SequenceOperation`1[[Pinkcore.Gameplay.ICountChangeSetting, Gameplay]], Gameplay",
+                                                              "_operations": {
+                                                                "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.ICountChangeSetting, Gameplay]][], Gameplay",
+                                                                "$values": [
+                                                                  {
+                                                                    "$id": "499",
+                                                                    "$type": "Pinkcore.Gameplay.NewRoundCountChangeSettingOperation, Gameplay",
+                                                                    "_eventType": 1,
+                                                                    "_isIgnoreRoundStartCheck": {
+                                                                      "$ref": "389"
+                                                                    }
+                                                                  }
+                                                                ]
+                                                              }
+                                                            }
+                                                          },
+                                                          {
+                                                            "$id": "500",
+                                                            "$type": "Pinkcore.Gameplay.NewTargetAliveLifeDataOperation, Gameplay",
+                                                            "_targetOp": {
+                                                              "$id": "501",
+                                                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                                                              "_variableName": "target"
+                                                            }
+                                                          }
+                                                        ]
+                                                      }
+                                                    }
+                                                  },
+                                                  "_isForcedOp": {
+                                                    "$ref": "389"
+                                                  }
+                                                },
+                                                "_extensiveAttributesOp": {
+                                                  "$id": "502",
+                                                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.IReadOnlyCollection`1[[System.Object, mscorlib]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                                                  "_op": {
+                                                    "$id": "503",
+                                                    "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[System.Object, mscorlib]], mscorlib]], Gameplay",
+                                                    "_value": {
+                                                      "$id": "504",
+                                                      "$type": "System.Collections.Generic.List`1[[System.Object, mscorlib]], mscorlib",
+                                                      "$values": []
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "_elementName": "target"
+                              },
+                              "_actionIntentionEventProcessorOp": {
+                                "$id": "505",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IEventProcessor`1[[Pinkcore.Gameplay.ActionIntentionEvent, Gameplay]], Gameplay]], Gameplay",
+                                "_variableName": "actionIntentionEventProcessorManager"
+                              },
+                              "_characterEventsProcessorOp": {
+                                "$id": "506",
+                                "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IEventProcessor`1[[System.Collections.Generic.IReadOnlyCollection`1[[System.ValueTuple`2[[Pinkcore.Gameplay.ICharacterUnit, Gameplay],[Pinkcore.Gameplay.CharacterEvent, Gameplay]], mscorlib]], mscorlib]], Gameplay]], Gameplay",
+                                "_variableName": "characterEventProcessorManager"
+                              }
+                            },
+                            "_failureOp": {
+                              "$id": "507",
+                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib]], Gameplay",
+                              "_value": {
+                                "$id": "508",
+                                "$type": "System.ValueTuple`2[[Pinkcore.Gameplay.IActionViewInfo, Gameplay],[Pinkcore.Gameplay.IActionEvent, Gameplay]], mscorlib",
+                                "Item1": {
+                                  "$id": "509",
+                                  "$type": "Pinkcore.Gameplay.ActionCommandViewInfo, Gameplay",
+                                  "_content": {
+                                    "$type": "System.ValueTuple`2[[Pinkcore.Gameplay.ICharacterAgent, Gameplay],[Pinkcore.Gameplay.CharacterViewInfo, Gameplay]][], mscorlib",
+                                    "$values": []
+                                  }
+                                },
+                                "Item2": {
+                                  "$id": "510",
+                                  "$type": "Pinkcore.Gameplay.ActionCommandEvent, Gameplay"
+                                }
+                              }
+                            }
+                          },
+                          "_resultName": ""
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+local eventUtility  = require("Event/EventUtility")
+local persistentStatus  = require("PersistentStatus/PersistentStatus")
+
+local poltergeist = {}
+
+function poltergeist.IsPoltergeistRemoved(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isRemovedByLifedata = eventUtility.IsCharacterRemoveSpecificStatusByLifeData(skillEvent, self, persistentStatus.Name.Poltergeist)
+    local isRemovedBySkill = eventUtility.IsCharacterRemoveSpecificStatusBySkill(skillEvent, self, persistentStatus.Name.Poltergeist, true)
+
+    return isRemovedByLifedata or isRemovedBySkill
+end
+
+return poltergeist

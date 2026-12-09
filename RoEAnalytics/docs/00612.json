@@ -1,0 +1,102 @@
+local casterLevelEffect = require("PersistentEffect/CasterLevelEffect")
+local eventUtility      = require("Event/EventUtility")
+local utility           = require("Utility")
+
+local actionUtility = {}
+
+function actionUtility.IsTargetHaveEvenCasterLevelEffect(argument)
+    local caster = argument.Get("this")
+    local castee = argument.Get("target")
+    local level  = casterLevelEffect.TryGetLevelOnCastee(caster, castee)
+
+    if level == nil then
+        return false
+    else
+        return level % 2 == 0
+    end
+end
+
+function actionUtility.GetTotalDamageOfSkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    return eventUtility.GetTotalDamageOfSkill(skillEvent)
+end
+
+function actionUtility.GetTotalDamageAbsorbPointsOfSkill(argument)
+    local absorbRatio = argument.Get("absorbRatio")
+    local totalDamage = actionUtility.GetTotalDamageOfSkill(argument)
+
+    return absorbRatio * decimal.convert(totalDamage)
+end
+
+function actionUtility.GetLossHealthHealValue(argument)
+    local lossHealthRate = argument.Get("lossHealthRate", true)
+    local target         = argument.Get("target")
+    local healthGuage    = target.Health.HealthGauges[1]
+
+    return lossHealthRate * (healthGuage.MaxHealthPoints - healthGuage.CurrentHealthPoints)
+end
+
+function actionUtility.GetAllRemovableStatusFromCharacter(character, persistentStatusClassifier, statusType)
+    local isRemovableStatusCondition =
+        function(status)
+            return
+                persistentStatusClassifier.IsRemovable(status.Id) and
+                persistentStatusClassifier.GetStatusTypeById(status.Id) == statusType
+        end
+
+    return
+        utility.Where(
+            character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+            isRemovableStatusCondition)
+end
+
+local function GetAllRemovableStatusFromTarget(argument, statusType)
+    local target                     = argument.Get("target")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    return
+        actionUtility.GetAllRemovableStatusFromCharacter(
+            target,
+            persistentStatusClassifier,
+            statusType)
+end
+
+function actionUtility.GetRandomRemovableStatusFromCharacter(character, persistentStatusClassifier, statusType, buffCount)
+    local removableStatus = actionUtility.GetAllRemovableStatusFromCharacter(character, persistentStatusClassifier, statusType)
+    return #removableStatus > 0 and utility.RandomPick(removableStatus, buffCount) or {}
+end
+
+function actionUtility.GetAllTargetRemovableBuffsForBuffCount(argument)
+    return GetAllRemovableStatusFromTarget(argument, PersistentStatusType.Buff)
+end
+
+function actionUtility.GetRandomTargetRemovableBuffsForBuffCount(argument)
+    local buffCount = argument.Get("buffCount", true)
+    local removableBuffs = GetAllRemovableStatusFromTarget(argument, PersistentStatusType.Buff)
+    return utility.RandomPick(removableBuffs, buffCount)
+end
+
+function actionUtility.GetRandomTargetRemovableDeBuffsForBuffCount(argument)
+    local buffCount = argument.Get("buffCount", true)
+    local removableDeBuffs = GetAllRemovableStatusFromTarget(argument, PersistentStatusType.Debuff)
+    return utility.RandomPick(removableDeBuffs, buffCount)
+end
+
+function actionUtility.GetRandomTargetRemovableBuffs(argument)
+    local target                     = argument.Get("target")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local isRemovingAllBuffs         = argument.Get("isRemovingAllBuffs")
+    local buffCount                  = decimal.toInt(argument.Get("buffCount", true))
+
+    local removableBuffs = actionUtility.GetAllRemovableStatusFromCharacter(
+        target,
+        persistentStatusClassifier,
+        PersistentStatusType.Buff)
+
+    if isRemovingAllBuffs == false then
+        removableBuffs = utility.RandomPick(removableBuffs, buffCount)
+    end
+
+    return removableBuffs
+end
+
+return actionUtility

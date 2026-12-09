@@ -1,0 +1,41 @@
+local constant         = require("Constant")
+local eventUtility     = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local revenge          = require("PersistentStatus.Revenge")
+
+local suit = {}
+
+function suit.IsRoundStartSkillEnabled(argument)
+    local self       = argument.Get("this")
+    local isEvolved  = argument.Get("skill2/isEvolved")
+    local caster     = argument.Get("caster")
+    local isRoundEnd = eventUtility.IsRoundStartSkill(argument)
+
+    return
+        isEvolved and
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundEnd
+end
+
+function suit.IsHealAlliesEnabled(argument)
+    local self          = argument.Get("this")
+    local isEvolved     = argument.Get("isEvolved")
+    local minLevel      = argument.Get("minRevengeLevelForEnabled", true)
+    local statusLevel   = revenge.GetStatusLevelOrZero(self)
+
+    return isEvolved and statusLevel >= minLevel
+end
+
+function suit.GetRevengeCountDamageReductionRate(argument, caster, localVariables)
+    local self          = argument.Get("this")
+    local revengeStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Revenge)
+
+    if revengeStatus == nil then
+        return constant.decimalZero
+    else
+        return revengeStatus.Effects[1].Get("level") * localVariables.Get("singleStackDamageReductionRate")
+    end
+end
+
+return suit

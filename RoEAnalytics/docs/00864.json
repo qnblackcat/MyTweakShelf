@@ -1,0 +1,57 @@
+local bleeding = require("PersistentStatus/Bleeding")
+local characterUtility = require("CharacterUtility")
+local eventUtility = require("Event/EventUtility")
+local constant = require("Constant")
+local revenge = require("PersistentStatus.Revenge")
+
+local suit = {}
+
+function suit.GetBleedingEffectVariable(argument)
+    local status  = argument.Get("status")
+    local skillReactorEffect = status.Effects[1]
+    
+    return skillReactorEffect.Get("skillReactor/argument/bleedingSacrifice")
+end
+
+function suit.GetBleedingSacrificeEnemies(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    return
+        eventUtility
+            .GetActionCommandResultsByActionCommandExtensiveType(skillEvent, constant.ActionCommandExtensiveType.BleedingSacrifice)
+            :Where([[ actionCommandResult, self, factionCheckFunc =>
+                factionCheckFunc(self, actionCommandResult.Get("castee")) and
+                actionCommandResult.Get("event/isHit")
+                ]],
+                self,
+                characterUtility.IsEnemy)
+            :Select([[ actionCommandResult => actionCommandResult.Get("castee") ]])
+            :ToList()
+end
+
+function suit.AnyEnemyBleedingSacrifice(argument)
+    local self = argument.Get("this")
+    local targets = argument.Get("targets")
+
+    return (not self.Health.IsDead) and (#targets > 0)
+end
+
+function suit.GetSkill3ExtraDamageRate(argument)
+    local self = argument.Get("this")
+    local extraDamageRateEachRevengeLevel = argument.Get("extraDamageRateEachRevengeLevel", true)
+
+    local statusLevel = revenge.GetStatusLevelOrZero(self)
+
+    return statusLevel * extraDamageRateEachRevengeLevel
+end
+
+function suit.CreateSkillCondition(argument)
+    local self = argument.Get("this")
+    local creature = argument.Get("creature")
+    local isSkill3Evolved = self.Get("isSkill3Evolved", true)
+
+    return (self == creature) and isSkill3Evolved;
+end
+
+return suit

@@ -1,0 +1,103 @@
+local constant = require("Constant")
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local eventUtility     = require("Event.EventUtility")
+local characterUtility = require("CharacterUtility")
+local characterFilter  = require("CharacterFilter")
+
+local suit = Table.Create({})
+
+local IS_SKILL2_STACK_PER_THRESHOLD = false
+
+local function GetBuffRana10Level(character)
+    local buffRana10 = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.BuffRana10)
+    return buffRana10 ~= nil and buffRana10.Effects[1].Get("level") or 0
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Passive Reactors
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetSelfRoundCondition(argument)
+    local self         = argument.Get("this")
+    local caster       = argument.Get("caster")
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundStart
+end
+
+function suit.GetSkill2PassiveLevel(argument)
+    local passiveCaster = argument.Get("passiveCaster")
+    local caster = argument.Get("caster")
+    local targets = argument.Get(constant.VariableName.Targets)
+    local skillEvent = argument.Get("skillEvent")
+    local isTargetAttacked = #targets > 0 and eventUtility.IsCharacterAttackedBySkill(skillEvent, targets[1], false, false, false)
+    
+    if characterUtility.IsAlly(passiveCaster, caster) and
+        (not passiveCaster.Health.IsDead) and
+        isTargetAttacked then
+
+        local healthBefore = argument.Get("targetHealthBefore", true)
+        local healthAfter = argument.Get("targetHealthAfter", true)
+        local healthThreshold1 = argument.Get("healthThreshold1", true)
+        local healthThreshold2 = argument.Get("healthThreshold2", true)
+        local levelPerThreshold = argument.Get("levelPerThreshold", true)
+
+        local isCrossThreshold1 = healthBefore >= healthThreshold1 and healthAfter < healthThreshold1
+        local isCrossThreshold2 = healthBefore >= healthThreshold2 and healthAfter < healthThreshold2
+
+        if not IS_SKILL2_STACK_PER_THRESHOLD then
+            return (isCrossThreshold1 or isCrossThreshold2) and levelPerThreshold or 0
+        end
+
+        return (isCrossThreshold1 and levelPerThreshold or 0) + (isCrossThreshold2 and levelPerThreshold or 0)
+    end
+
+    return 0
+end
+
+function suit.GetSkill2PassiveCondition(argument)
+    local toBuffRana10Level = argument.Get("toBuffRana10Level")
+    return toBuffRana10Level > 0
+end
+
+function suit.GetSkill3PassiveCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local isActiveSkill = eventUtility.IsActiveSkill(argument)
+    local allEnemies = characterFilter.AllEnemies(argument)
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    local isEnemyBeAttacked = eventUtility.IsAnyCharacterAttackedBySkill(skillEvent, allEnemies, true, true, true)
+    local buffRana10Level = GetBuffRana10Level(self)
+
+    if  self == caster and
+        (not self.Health.IsDead) and
+        isActiveSkill and 
+        #aliveEnemies > 0 and
+        isEnemyBeAttacked then        
+
+        return buffRana10Level > 0
+    end
+    
+    return false
+end
+
+function suit.GetExtraSkillHurtRate(argument)
+    local self = argument.Get("this")
+    local baseRate = argument.Get("rate", true)
+    local extraRatePerBuffRana10 = argument.Get("increasePerBuffRana10", true)
+
+    local buffRana10Level = GetBuffRana10Level(self)
+
+    local extraRate = (buffRana10Level - 1) * extraRatePerBuffRana10
+    return baseRate + extraRate
+end
+
+return suit

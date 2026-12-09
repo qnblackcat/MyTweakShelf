@@ -1,0 +1,18 @@
+local characterUtility = require("CharacterUtility")
+local eventUtility     = require("Event/EventUtility")
+
+local leveragedStrike = {}
+
+function leveragedStrike.IsTriggeredBySkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+
+    return
+        (not self.Health.IsDead) and
+        (not caster.Health.IsDead) and
+        characterUtility.IsEnemy(self, caster) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, true)
+end
+
+return leveragedStrike

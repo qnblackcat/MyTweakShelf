@@ -1,0 +1,46 @@
+
+local eventConstant    = require("Event/EventConstant")
+local eventUtility     = require("Event/EventUtility")
+local utility          = require("Utility")
+local doping = {}
+
+function doping.DopingEndSkillCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local targetStatus = argument.Get("targetStatus")
+
+    local dopingEndCondition =
+        -- tuple: (Character: CharacterUnit, Ev: ICharacterEvent)
+        function(tuple)
+            local target = tuple.Character
+            local status = tuple.Ev.Get("status")
+            local eventType = tuple.Ev.Get("eventType")
+            local eventSource = tuple.Ev.Get("source")
+
+            return
+                self == target and
+                status == targetStatus and
+                eventType == PersistentStatusEventType.Remove and
+                eventSource == PersistentStatusEventSource.LifeDataFinished
+        end
+
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterPersistentStatusEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.PersistentStatusEvent,
+        false)
+
+    local isTargetStatusEnd =
+        utility.Any(
+            characterPersistentStatusEventTuples,
+            dopingEndCondition)
+
+    return
+        not self.Health.IsDead and
+        isTargetStatusEnd
+end
+
+return doping

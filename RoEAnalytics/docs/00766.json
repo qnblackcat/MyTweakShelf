@@ -1,0 +1,71 @@
+local inspect = require("Plugin.inspect")
+
+--[[
+    Throw error if key not found
+--]]
+local function indexFunc(thisTable, key)
+    error("[ERROR]: Key \"" .. tostring(key) .. "\" not found in table\n" .. tostring(thisTable))
+end
+
+
+local function toStringFunc(thisTable)
+    return inspect(thisTable)
+end
+
+Table = {}
+
+--[[
+    Create a printable table that does not allow access to non-existent keys
+--]]
+---@param initTable table | nil
+---@return table
+function Table.Create(initTable)
+    local tbl = initTable or {}
+
+    return setmetatable(tbl,
+    {
+        __tostring = toStringFunc,
+        __index = indexFunc
+
+    })
+end
+
+function Table.CreateWithKeys(keysArray, defaultValue)
+    local tbl = {}
+    for index, key in ipairs(keysArray) do
+        tbl.key = defaultValue
+    end
+
+    return Table.Create(tbl)
+end
+
+--[[
+-------------------------------------------------------------------------------
+    ExtensionMethod for default table
+-------------------------------------------------------------------------------
+--]]
+
+---@param tbl table
+---@param targetKey any
+---@return boolean
+function table.ContainsKey(tbl, targetKey)
+    for key, value in pairs(tbl) do
+        if key == targetKey then
+            return true
+        end
+    end
+    return false
+end
+
+---@param tbl table
+---@param targetKey any
+---@return boolean, any
+function table.TryGetValue(tbl, targetKey)
+    local found = table.ContainsKey(tbl, targetKey)
+    if found then
+        return found, tbl[targetKey]
+    else
+        return found, nil
+    end
+
+end

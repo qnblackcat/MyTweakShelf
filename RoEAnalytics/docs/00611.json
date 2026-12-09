@@ -1,0 +1,414 @@
+require("CharacterFilter")
+require("Command")
+local constant = require("Constant")
+local status = require("PersistentStatus/PersistentStatus")
+local utility = require("Utility")
+local battleFormula = require("BattleFormula")
+
+-- Use in suit_Rana_6
+-- Add PersistentStatus Action For Skill
+function AddPersistentStatusAction(caster, targets, status, isMustHit, extraHitRate)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("EffectHit")
+    local commandHit = NewEffectHit(isMustHit, hitValue, extraHitRate)
+    local command = AddPersistentStatusCommand(status)
+
+    return
+        Enumerable.FromList(targets)
+        :Select([[ target, commandHit, command, NewActionCommandFunc => NewActionCommandFunc(commandHit, command, target)]],
+            commandHit,
+            command,
+            NewActionCommandWithoutExtensiveAttributes)
+        :ToList()
+end
+
+--[[
+    Add PersistentStatus Action For Skill
+--]]
+---@param caster characterAgent
+---@param targets characterAgent[]
+---@param statusFunc fun(character:characterAgent):persistentStatus
+---@param isMustHit boolean
+---@return function[]
+function AddPersistentStatusActionForStatusFunc(caster, targets, statusFunc, isMustHit, extraHitRate)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("EffectHit")
+    local commandHit = NewEffectHit(isMustHit, hitValue, extraHitRate)
+
+    return
+        Enumerable.FromList(targets)
+        :Select([[target, statusFunc, commandFunc, commandHit, newActionCommandFunc =>
+            local status = statusFunc(target);
+            local command = commandFunc(status);
+            return newActionCommandFunc(commandHit, command, target)]],
+            statusFunc,
+            AddPersistentStatusCommand,
+            commandHit,
+            NewActionCommandWithoutExtensiveAttributes)
+        :ToList()
+end
+
+---@param statusFunc fun(character:characterAgent):persistentStatus?
+---@return table
+function AdjustStatusLevelAction(caster, targets, statusFunc, level)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("EffectHit")
+    local commandHit = NewEffectHit(true, hitValue, constant.decimalZero)
+
+    return
+        Enumerable.FromList(targets)
+        :Where([[target, statusFunc => statusFunc(target) ~= nil]], statusFunc)
+        :Select([[target, statusFunc, commandFunc, commandHit, newActionCommandFunc, level =>
+            local status = statusFunc(target);
+            local command = commandFunc(status, level);
+            return newActionCommandFunc(commandHit, command, target)]],
+            statusFunc,
+            PersistentStatusLevelAdjustCommand,
+            commandHit,
+            NewActionCommandWithoutExtensiveAttributes,
+            level)
+        :ToList()
+end
+
+---@param statusFunc fun(character:characterAgent):persistentStatus?
+---@return table
+function ResetStatusLevelAction(caster, targets, statusFunc, level)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("EffectHit")
+    local commandHit = NewEffectHit(true, hitValue, constant.decimalZero)
+
+    return
+        Enumerable.FromList(targets)
+        :Select([[target, statusFunc, commandFunc, commandHit, newActionCommandFunc, level =>
+            local status = statusFunc(target);
+            local command = commandFunc(status, level);
+            return newActionCommandFunc(commandHit, command, target)]],
+            statusFunc,
+            PersistentStatusLevelResetCommand,
+            commandHit,
+            NewActionCommandWithoutExtensiveAttributes,
+            level)
+        :ToList()
+end
+
+
+-- wait for update LuaSkillParser
+-- ---@param statusFunc fun(character:characterAgent):persistentStatus?
+-- ---@return table
+-- ---@deprecated
+-- function AdjustStatusLifeCountAction(caster, targets, statusFunc, deltaCount)
+--     local attribute = caster.Get("currentAttributes")
+--     local hitValue = attribute.Get("EffectHit")
+--     local commandHit = NewEffectHit(true, hitValue)
+
+--     return
+--         Enumerable.FromList(targets)
+--         :Where([[target, statusFunc => statusFunc(target) ~= nil]], statusFunc)
+--         :Select([[target, statusFunc, commandFunc, commandHit, newActionCommandFunc, deltaCount =>
+--             local status = statusFunc(target);
+--             local command = commandFunc(status, deltaCount);
+--             return newActionCommandFunc(commandHit, command, target)]],
+--             statusFunc,
+--             PersistentStatusLifeCountAdjustCommand,
+--             commandHit,
+--             NewActionCommand,
+--             deltaCount)
+--         :ToList()
+-- end
+
+
+
+---@param statusFunc fun(character:characterAgent):persistentStatus
+---@return function[]
+function RemovePersistentStatusAction(caster, targets, statusFunc, isMustHit, isForced, extraHitRate)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("EffectHit")
+    local commandHit = NewEffectHit(isMustHit, hitValue, extraHitRate)
+
+    return
+        Enumerable.FromList(targets)
+        :Select([[target, statusFunc, commandFunc, commandHit, newActionCommandFunc, isForced =>
+            local status = statusFunc(target);
+            local command = commandFunc(status, isForced);
+            return newActionCommandFunc(commandHit, command, target)]],
+            statusFunc,
+            RemovePersistentStatusCommand,
+            commandHit,
+            NewActionCommandWithoutExtensiveAttributes,
+            isForced)
+        :ToList()
+end
+
+---@param statusArrayFunc fun(character:characterAgent):persistentStatus[]
+---@return function[]
+function RemovePersistentStatusesAction(caster, targets, statusArrayFunc, isMustHit, isForced, extraHitRate)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("EffectHit")
+    local commandHit = NewEffectHit(isMustHit, hitValue, extraHitRate)
+
+    local targetStatusArrayTables = {}
+    for _, target in ipairs(targets) do
+        local statusArray = statusArrayFunc(target)
+        if #statusArray > 0 then
+            targetStatusArrayTables[target] = statusArray
+        end
+    end
+
+    local commands = {}
+    for target, statusArray in pairs(targetStatusArrayTables) do
+        for _, status in ipairs(statusArray) do
+            local command = RemovePersistentStatusCommand(status, isForced)
+            table.insert(commands, NewActionCommandWithoutExtensiveAttributes(commandHit, command, target))
+        end
+    end
+    return commands
+end
+
+
+
+local function effectHitCommandAction(caster, targets, isMustHit, command, extraHitRate)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("EffectHit")
+    local commandHit = NewEffectHit(isMustHit, hitValue, extraHitRate)
+
+    return
+        Enumerable.FromList(targets)
+        :Select([[ target, commandHit, command, NewActionCommandFunc => NewActionCommandFunc(commandHit, command, target)]],
+            commandHit,
+            command,
+            NewActionCommandWithoutExtensiveAttributes)
+        :ToList()
+end
+
+function AddProgressAction(caster, targets, progressValue, isMustHit, extraHitRate)
+    local command = AddProgressEffectCommand(progressValue)
+    return effectHitCommandAction(caster, targets, isMustHit, command, extraHitRate)
+end
+
+function SkillCdOverwriteAction(caster, targets, skillIndex, newCd, isMustHit, extraHitRate)
+    local command = SkillCdResetCommand(skillIndex, newCd)
+    return effectHitCommandAction(caster, targets, isMustHit, command, extraHitRate)
+end
+
+---@param hurtpointsFunc fun(caster: characterAgent, target:characterAgent): decimal
+---@param extraDamageRate decimal
+---@param ignoreDamageReductionRate decimal
+---@param additionalRestraintDamageRate decimal
+---@param isMustHit boolean
+---@param isCritical boolean
+---@param isIgnoreShield boolean
+---@param isMustRestraint boolean
+---@param isAllEnemyAttack boolean
+---@return function[]
+function AddHurtAction(caster, targets, hurtpointsFunc, extraDamageRate, ignoreDamageReductionRate, extraCriticalHitDamageRate, extraHitRate, additionalRestraintDamageRate, isMustHit, isCritical, isIgnoreShield, isMustRestraint, isAllEnemyAttack)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("SkillHit")
+    local commandHit = NewHealthHit(isMustHit, hitValue, extraHitRate)
+
+    return
+        Enumerable.FromList(targets)
+        :Select([[target, caster, hurtpointsFunc, extraDamageRate, ignoreDamageReductionRate, commandHit, isCritical, isIgnoreShield, isMustRestraint, isAllEnemyAttack, extraCriticalHitDamageRate, additionalRestraintDamageRate, commandFunc, NewActionCommandFunc  =>
+            local hurtPoints = hurtpointsFunc(caster, target);
+            local command = commandFunc(
+                hurtPoints,
+                extraDamageRate,
+                ignoreDamageReductionRate,
+                isCritical,
+                isIgnoreShield,
+                isMustRestraint,
+                isAllEnemyAttack,
+                extraCriticalHitDamageRate,
+                additionalRestraintDamageRate);
+            return NewActionCommandFunc(commandHit, command, target)
+            ]],
+        caster,
+        hurtpointsFunc,
+        extraDamageRate,
+        ignoreDamageReductionRate,
+        commandHit,
+        isCritical,
+        isIgnoreShield,
+        isMustRestraint,
+        isAllEnemyAttack,
+        extraCriticalHitDamageRate,
+        additionalRestraintDamageRate,
+        NewHurtCommand,
+        NewActionCommandWithoutExtensiveAttributes)
+        :ToList()
+end
+
+---@param caster characterAgent? throw error when caster is nil
+---@param targets characterAgent[]? throw error whe targets is nil
+---@param extensiveAttributes table tag array attached to the resulting ActionCommand, e.g. { { Type = "Frostbite" } }
+function AddEffectHurtAction(caster, targets, hurtPointsFunc, statisticCaster, extensiveAttributes)
+    local commandHit = NewHealthHit(true, constant.decimalOne, constant.decimalZero)-- Effect Hit Must hit
+    local ignoreDefenseReductionRate = constant.decimalZero
+
+    assert(caster ~= nil, "[ERROR]: caster is nil")
+    assert(targets ~= nil, "[ERROR]: targets is nil")
+    assert(extensiveAttributes ~= nil, "[ERROR]: extensiveAttributes is nil")
+
+    return
+        Enumerable.FromList(targets)
+        :Select([[target, caster, hurtPointsFunc, statisticCaster, extensiveAttributes, commandHit, ignoreDefenseReductionRate, commandFunc, NewActionCommandFunc =>
+            local hurtPoints = hurtPointsFunc(caster, target);
+            local command = commandFunc(hurtPoints, ignoreDefenseReductionRate, false, statisticCaster);
+            return NewActionCommandFunc(commandHit, command, target, extensiveAttributes)
+            ]],
+        caster,
+        hurtPointsFunc,
+        statisticCaster,
+        extensiveAttributes,
+        commandHit,
+        ignoreDefenseReductionRate,
+        NewEffectHurtCommand,
+        NewActionCommand)
+        :ToList()
+end
+
+function AddEffectHurtActionWithoutExtensiveAttributes(caster, targets, hurtPointsFunc, statisticCaster)
+    return AddEffectHurtAction(caster, targets, hurtPointsFunc, statisticCaster, {})
+end
+
+function AddHealAction(caster, targets, healpointsFunc, isDamageAbsorb, extraHitRate, extraHealGivenRate)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("SkillHit")
+    local commandHit = NewHealthHit(true, hitValue, extraHitRate)
+    return
+        Enumerable.FromList(targets)
+        :Select([[target, caster, healpointsFunc, isDamageAbsorb, commandHit, extraHealGivenRate, commandFunc, NewActionCommandFunc  =>
+            local healpoints = healpointsFunc(caster, target);
+            local command = commandFunc(
+                healpoints,
+                isDamageAbsorb,
+                extraHealGivenRate);
+            return NewActionCommandFunc(commandHit, command, target)
+            ]],
+        caster,
+        healpointsFunc,
+        isDamageAbsorb,
+        commandHit,
+        extraHealGivenRate,
+        NewHealCommand,
+        NewActionCommandWithoutExtensiveAttributes)
+        :ToList()
+end
+
+function AddDirectHealAction(caster, targets, healpointsFunc, extraHitRate)
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("SkillHit")
+    local commandHit = NewHealthHit(true, hitValue, extraHitRate)
+    return
+        Enumerable.FromList(targets)
+        :Select([[target, healpointsFunc, commandHit, commandFunc, NewActionCommandFunc  =>
+            local healpoints = healpointsFunc(target);
+            local command = commandFunc(healpoints);
+            return NewActionCommandFunc(commandHit, command, target)
+            ]],
+        healpointsFunc,
+        commandHit,
+        NewDirectHealCommand,
+        NewActionCommandWithoutExtensiveAttributes)
+        :ToList()
+end
+
+function GetAttackHurtPointsFunc(constantPart, hurtRate, criticalDamageRate)
+    return function (caster, target)
+        return (constantPart + caster.Get("currentAttributes/Attack") * hurtRate) * criticalDamageRate
+    end
+end
+
+function GetAttackHealPointsFunc(constantPart, rate)
+    return function (caster, target)
+        return (constantPart + caster.Get("currentAttributes/Attack") * rate)
+    end
+end
+
+--- This function determines if a skill is critical.
+--- @return boolean: Returns true if the skill is critical, false otherwise.
+function GetIsCritical(mode, caster, isMustCritical)
+    local randomValue = utility.Decimal(math.random())
+    local criticalRate = battleFormula.GetCharacterBattleCriticalHitRate(caster, mode)
+    return isMustCritical or randomValue < criticalRate
+end
+
+--- @alias decimal userdata
+--- This function determines if crticalDamageRate in a skill.
+--- @return decimal: Returns crticalDamageRate if the skill is critical, constant.decimalOne otherwise.
+function GetCriticalDamageRate(mode, caster, isCritical)
+    local criticalDamageRate = battleFormula.GetCharacterBattleCriticalDamage(caster, mode)
+    return isCritical and criticalDamageRate or constant.decimalOne
+end
+
+--
+-- Define ActionList Structure
+local BaseAction = {}
+function BaseAction.new(execute, tags)
+    return Table.Create({
+        execute = execute,
+        tags = tags
+    })
+end
+
+
+
+---TODO: Obsolete, need to remove
+-- @param(argument: table[probability])
+-- @parma(caster: ICharacterAgent)
+-- @param(targets: ICharacterAgent[])
+-- @param(actionCommand: function)
+-- @output(table[Caster, Targets, CommandHit, ActionCommand])
+-- Consider actionCommand is executed probably, and result{Caster, Targets, (table[CommandHit, ActionCommand])}
+local function ActionCall(argument, caster, targets, actionCommand)
+    local randomValue = utility.Decimal(math.random())
+
+    local result = {}
+    if randomValue < argument["probability"] then
+        for index, target in ipairs(targets) do
+            table.insert(result, actionCommand(argument, caster, target))
+        end
+    end
+    return result
+end
+
+local function AddPersistentStatusActionCommand(argument, caster, target)
+
+    local attribute = caster.Get("currentAttributes")
+    local hitValue = attribute.Get("EffectHit")
+
+    local isMustHit = argument["isMustHit"]
+    local extraHitRate = argument["extraHitRate"]
+    local status = argument["status"]
+
+    local commandHit = NewEffectHit(isMustHit, hitValue, extraHitRate)
+    local command = AddPersistentStatusCommand(status)
+
+    return NewActionCommandWithoutExtensiveAttributes(commandHit, command, target)
+end
+
+local function passiveRoundHurtLimit(argument, caster, targets, isMustHit, extraHitRate)
+    argument["isMustHit"] = isMustHit
+    argument["extraHitRate"] = extraHitRate
+    local limitValue = argument["limitValue"]
+    argument["status"] = status.PassiveRoundHurtLimit(limitValue)
+    return ActionCall(argument, caster, targets,
+                      AddPersistentStatusActionCommand)
+end
+
+local function passiveImmunity(argument, caster, targets, isMustHit, statusIds, extraHitRate)
+    argument["isMustHit"] = isMustHit
+    argument["extraHitRate"] = extraHitRate
+    argument["status"] = status.PassiveImmunity(statusIds)
+    return ActionCall(argument, caster, targets, AddPersistentStatusActionCommand)
+end
+
+-- deprecated
+local actionList =
+{
+    -- hurt = BaseAction.new(hurt, {"Hurt"}),
+    -- strongDefenseDown = BaseAction.new(strongDefenseDown, {"StrongDefenseDown"}),
+    passiveRoundHurtLimit = BaseAction.new(passiveRoundHurtLimit, {"PassiveRoundHurtLimit"}),
+    passiveImmunity = BaseAction.new(passiveImmunity, {"PassiveImmunity"}),
+}
+
+return actionList

@@ -1,0 +1,76 @@
+local characterUtility = require("CharacterUtility")
+local eventConstant    = require("Event/EventConstant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local eventUtility     = require("Event/EventUtility")
+local utility          = require("Utility")
+local constants        = require("Constant")
+
+local suit = {}
+
+--[[
+------------------------------------------------------------------------------------------------
+    Reactor: passive advancedHeal when dodge success
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetAlliesDodgeSuccessCount(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    if self.Health.IsDead then
+        return 0
+    end
+
+    local isAllyDodgeSuccessCondition =
+        -- tuple: (Character: CharacterUnit, Ev: ICharacterEvent)
+        function(tuple)
+            return
+                characterUtility.IsAlly(self, tuple.Character) and
+                not tuple.IsHit and
+                tuple.Ev.Get("healthEffectType") == HealthEventType.Damage and
+                tuple.Ev.Get("healthEventSource") == HealthEventSource.Character 
+        end
+
+    local extractCharacterFromTuple =
+        -- tuple: (Character: CharacterUnit, Ev: ICharacterEvent)
+        function(tuple)
+            return tuple.Character
+        end
+
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        true)
+
+    local validCharacterEventTuples = utility.Where(
+        characterHealthEventTuples,
+        isAllyDodgeSuccessCondition)
+        
+    local validCharacters = utility.Select(
+        validCharacterEventTuples,
+        extractCharacterFromTuple)
+
+    local distinctCharacters = utility.Distinct(validCharacterEventTuples)
+
+    return #distinctCharacters
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Reactor: passive skill if attacked miss
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetPassiveDodgeSuccessSkillCondition(argument)
+    local self                    = argument.Get("this")
+    local passiveCaster = argument.Get(constants.VariableName.PassiveCaster)
+
+    return 
+        (not self.Health.IsDead) and
+        (not passiveCaster.Health.IsDead) and 
+        eventUtility.IsSelfBeAttackedAndMissBySkill(argument, false)
+end
+
+return suit

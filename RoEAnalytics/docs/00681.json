@@ -1,0 +1,63 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter  = require("CharacterFilter")
+local utility = require("Utility")
+local constant = require("Constant")
+
+local familiaSkill = {}
+
+-- beta version of FamiliaSkill_Misa_1
+
+local function skill(argument)
+    local caster, targets = nil, nil
+    local argumentRemoveCount = nil
+
+    if argument ~= nil then
+        local self = argument.Get("this")
+        
+        caster = self
+        targets = characterFilter.AliveAllies(argument)
+        argumentRemoveCount = argument.Get("removeDebuff/removeCount", true)
+    end
+
+    local function getRandomDebuffs(character)
+        local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+        local debuffs = utility.Where(
+            character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+            function (status)
+                return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+            end
+        )
+        
+        local selectedDebuffs = {}
+        local availableCount = #debuffs
+        local removeCount = math.min(argumentRemoveCount, availableCount)
+        for i = 1, removeCount do
+            if #debuffs > 0 then
+                local randomIndex = math.random(1, #debuffs)
+                table.insert(selectedDebuffs, debuffs[randomIndex])
+                table.remove(debuffs, randomIndex)
+            end
+        end
+        
+        return selectedDebuffs
+    end
+
+    local statusFunc = function(target)
+        return persistentStatus.AllDebuffImmunity(target)
+    end
+
+    local actions =
+        {
+            NewAction("immunity",  function (...) return AddPersistentStatusActionForStatusFunc(caster, targets, statusFunc, true, constant.decimalZero) end),
+            NewAction("removeDebuff", function (...) return RemovePersistentStatusesAction(
+                caster, targets, getRandomDebuffs, true, false, constant.decimalZero) end)
+        }
+
+    return actions
+end
+
+familiaSkill.Skill = NewSkill(skill, {}, {}, {})
+
+return familiaSkill

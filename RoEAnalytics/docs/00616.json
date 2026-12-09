@@ -1,0 +1,23 @@
+local suicide = {}
+
+local function GenerateNines(digits)
+    if digits <= 0 then
+        return ""
+    end
+    
+    local result = ""
+    for i = 1, digits do
+        result = result .. "9"
+    end
+
+    return result
+end
+
+function suicide.GetSacrificePoints(argument)
+    local target = argument.Get("target")
+    local maxHealthDigits = string.len(decimal.convert(target.Health.MaxHealth).ToString())
+
+    return decimal.fromStr(GenerateNines(maxHealthDigits))
+end
+
+return suicide

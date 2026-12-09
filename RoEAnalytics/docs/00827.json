@@ -1,0 +1,14 @@
+local characterFilter  = require("CharacterFilter")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+
+local suit = {}
+
+function suit.TargetsWithMarked(argument)
+    return
+        utility.Where(
+            characterFilter.AliveEnemies(argument),
+            persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Marked))
+end
+
+return suit

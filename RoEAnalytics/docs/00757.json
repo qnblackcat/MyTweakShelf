@@ -1,0 +1,11 @@
+local vulnerable = {}
+
+function vulnerable.GetLevel(vulnerableStatus)
+    return vulnerableStatus.Effects[1].Get("level")
+end
+
+function vulnerable.IsReachMaxLevel(vulnerableStatus)
+    return vulnerableStatus and vulnerableStatus.Effects[1].Get("level") == vulnerableStatus.Effects[1].Get("maxLevel") or false
+end
+
+return vulnerable

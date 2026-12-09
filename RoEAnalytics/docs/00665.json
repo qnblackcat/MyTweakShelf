@@ -1,0 +1,46 @@
+--[[
+    Query configuration module.
+    Creates a config object for QueryCommand.
+    Default values are co-located here so orchestrators don't need
+    to know about param internals.
+--]]
+
+local constants = require("AIModule.v2.Constants")
+
+local queryConfig = {}
+
+--[[
+    Get the skill evaluation order.
+    If param provides a custom skillOrder, use it.
+    Otherwise, return default order: skills from last to 2nd, then skill 1 as fallback.
+--]]
+function queryConfig.GetSkillOrder(info, param)
+    if param ~= nil and param.skillOrder ~= nil then
+        return param.skillOrder
+    end
+
+    local order = {}
+
+    for i = #info.Self.Skills, 2, -1 do
+        table.insert(order, i)
+    end
+
+    table.insert(order, 1)
+
+    return order
+end
+
+--[[
+    Get the heal threshold.
+    If param provides a custom healThreshold, use it.
+    Otherwise, return the default HP rate threshold.
+--]]
+function queryConfig.GetHealThreshold(param)
+    if param ~= nil and param.healThreshold ~= nil then
+        return param.healThreshold
+    end
+
+    return constants.Threshold.HealTargetHpRate
+end
+
+return queryConfig

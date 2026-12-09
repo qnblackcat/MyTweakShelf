@@ -1,0 +1,38 @@
+local characterFilter  = require("CharacterFilter")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local constants = require("Constant")
+
+local suit = {}
+local skill1TargetStatusTable =
+    {
+        [persistentStatus.Name.StrongCriticalHitRateUp] = true
+    }
+local evolvedSkill1TargetStatusTable =
+    {
+        [persistentStatus.Name.CriticalHitRateUp] = true,
+        [persistentStatus.Name.StrongCriticalHitRateUp] = true
+    }
+
+local function isSkill1AllEnemyAttack(character)
+    local statusTable = character.Get("isSkill1Evolved", true) and evolvedSkill1TargetStatusTable or skill1TargetStatusTable
+    local condition =
+        function (status)
+            return statusTable[status.Id]
+        end
+    return persistentStatus.GetCharacterFirstStatusWithCondition(character, condition) ~= nil
+
+end
+
+function suit.Skill1Targets(argument)
+    local self = argument.Get("this")
+    local isSkill1AllEnemyAttack = isSkill1AllEnemyAttack(self)
+    return isSkill1AllEnemyAttack and characterFilter.AliveEnemies(argument) or argument.Get("targets")
+
+end
+
+function suit.GetSkill1IsAllEnemyAttack(argument)
+    local self = argument.Get("this")
+    return isSkill1AllEnemyAttack(self)
+end
+
+return suit

@@ -1,0 +1,31 @@
+local utility = require("Utility")
+local constant = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local customLogicLifeData = {}
+
+function customLogicLifeData.TargetIsDebuffedLogic(argument)
+    local targetStatusCollection = argument.Get("this").PersistentStatusInfoManager.NonPassiveStatusCollection
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    return utility.Any
+    (
+        targetStatusCollection,
+        function (status)
+            return
+                persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+        end
+    )
+end
+
+function customLogicLifeData.TargetHasAnyStatusGroup(argument)
+    local targetStatusCollection = argument.Get("this").PersistentStatusInfoManager.NonPassiveStatusCollection
+    local statusGroup            = argument.Get("customLogicLifeData/statusGroup")
+
+    local statusNames = utility.SplitString(statusGroup, constant.VariableName.StringSeparator)
+    local hasAnyStatusInGroup = persistentStatus.HasOneOfStatuses(targetStatusCollection, statusNames)
+
+    return hasAnyStatusInGroup
+end
+
+return customLogicLifeData

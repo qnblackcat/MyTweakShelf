@@ -1,0 +1,34 @@
+local eventUtility = require("Event/EventUtility")
+local constant = require("Constant")
+local characterUtility = require("CharacterUtility")
+local characterFilter = require("CharacterFilter")
+
+local suit = Table.Create({})
+
+function suit.GetUpdateBleedingTargets(argument)
+    local self = argument.Get("this")
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+
+    return self.Get("isSkill3Evolved", true) and aliveEnemies or {}
+end
+
+--[[
+    Reactor
+--]]
+function suit.GetPassiveCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    return
+        (not self.Health.IsDead) and 
+        eventUtility
+            .GetActionCommandResultsByActionCommandExtensiveType(skillEvent, constant.ActionCommandExtensiveType.BleedingSacrifice)
+            :Any([[ actionCommandResult, self, factionCheckFunc =>
+                factionCheckFunc(self, actionCommandResult.Get("castee")) and
+                actionCommandResult.Get("event/isHit")
+                ]],
+                self,
+                characterUtility.IsEnemy)
+end
+
+return suit

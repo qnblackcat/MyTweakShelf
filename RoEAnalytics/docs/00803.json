@@ -1,0 +1,26 @@
+local utility = require("Utility")
+local constant = require("Constant")
+local characaterFilter = require("CharacterFilter")
+
+local suit = {}
+
+-- return: number
+function suit.GetDebuffedAliveAllyCount(argument)
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local debuffedAliveAllies =
+        utility.Where(
+            characaterFilter.AliveAllies(argument),
+            function (character)
+                return
+                    utility.Any(
+                        character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+                        function (status)
+                            return
+                                persistentStatusClassifier.IsRemovable(status.Id) and
+                                persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+                        end)
+            end)
+    return #debuffedAliveAllies
+end
+
+return suit

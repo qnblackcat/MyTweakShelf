@@ -1,0 +1,45 @@
+local eventConstant    = require("Event/EventConstant")
+local eventUtility     = require("Event/EventUtility")
+local utility          = require("Utility")
+
+local struggle = {}
+
+function struggle.IsAddPersistentStatusDebuff(argument)
+    local self                       = argument.Get("this")
+    local skillEvent                 = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    
+    local isSelfAddPersistentDebuff =
+        -- tuple: (Character: CharacterUnit, Ev: ICharacterEvent)
+        function(tuple)
+            local target = tuple.Character
+            local statusType = persistentStatusClassifier.GetStatusTypeById(tuple.Ev.Get("status").Id)
+            local isNotPassive = not persistentStatusClassifier.IsPassive(tuple.Ev.Get("status").Id)
+            local eventType = tuple.Ev.Get("eventType")
+            local eventSource = tuple.Ev.Get("source")
+
+            return
+                self == target and
+                statusType == PersistentStatusType.Debuff and
+                eventType == PersistentStatusEventType.Add and
+                eventSource == PersistentStatusEventSource.PersistentStatusCommand and
+                isNotPassive
+        end
+
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterPersistentStatusEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents, 
+        eventConstant.CharacterEventType.PersistentStatusEvent,
+        false)
+
+    local isAdd = utility.Any(
+        characterPersistentStatusEventTuples,
+        isSelfAddPersistentDebuff)
+
+    return isAdd
+end
+
+return struggle

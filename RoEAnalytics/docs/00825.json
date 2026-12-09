@@ -1,0 +1,43 @@
+require("ActionOperation/Skill")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local action = require("ActionOperation/Action")
+local constant = require("Constant")
+
+local suit = {}
+
+local immuneStatusIds = Table.Create(
+{
+    persistentStatus.Name.Silence,
+    persistentStatus.Name.ActionDisable,
+    persistentStatus.Name.Irony,
+    persistentStatus.Name.Freeze,
+    persistentStatus.Name.Duel,
+})
+
+local function passiveSkill(argument)
+    local caster, targets = nil, nil
+    local passiveAddArgument = nil
+
+    if argument ~= nil then
+        local self = argument.Get("this")
+
+        caster = self
+        targets = {self}
+        passiveAddArgument = Table.Create(
+        {
+            probability = constant.decimalOne
+        })
+    end
+
+    local actions =
+        {
+            NewAction("immune",  function (...) return action.passiveImmunity.execute(
+                passiveAddArgument, caster, targets, false, immuneStatusIds, constant.decimalZero) end)
+        }
+
+    return actions
+end
+
+suit.PassiveSkill = NewSkill(passiveSkill, {}, {}, {})
+
+return suit

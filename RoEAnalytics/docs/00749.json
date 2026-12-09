@@ -1,0 +1,16 @@
+local eventUtility     = require("Event/EventUtility")
+
+local statusGenerator = {}
+
+function statusGenerator.IsSelfRoundEnd(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+    local isRoundEnd = eventUtility.IsRoundEndSkill(argument)
+    
+    return 
+        (not self.Health.IsDead) and 
+        self == caster and
+        isRoundEnd
+end
+
+return statusGenerator

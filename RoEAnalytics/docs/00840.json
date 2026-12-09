@@ -1,0 +1,13 @@
+local utility = require("Utility")
+local constant            = require("Constant")
+local characterFilter  = require("CharacterFilter")
+
+local suit = {}
+
+function suit.GetSkill3EnemyAloneCondition(argument)
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+
+    return #aliveEnemies == 1
+end
+
+return suit

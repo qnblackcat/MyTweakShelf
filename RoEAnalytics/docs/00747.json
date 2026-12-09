@@ -1,0 +1,72 @@
+local eventUtility     = require("Event/EventUtility")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+local utility          = require("Utility")
+local characterUtility = require("CharacterUtility")
+local constant = require("Constant")
+
+local shieldEcho = {}
+
+local function GetShieldPoints(character)
+    local totalShieldPoints = 0
+    local healthGauges = character.Health.HealthGauges
+
+    for i = 2, #healthGauges do
+        totalShieldPoints = totalShieldPoints + healthGauges[i].CurrentHealthPoints
+    end
+
+    return totalShieldPoints
+end
+
+function shieldEcho.GetCustomDamageRate(argument, localVariables)
+
+    local self = argument.Get("this")
+    local shieldDamageRate = localVariables.Get("shieldDamageRate", true)
+    local totalShieldPoints = GetShieldPoints(self)
+
+    return totalShieldPoints > 0 and shieldDamageRate or constant.decimalZero
+end
+
+function shieldEcho.GetActiveCondition(argument)
+
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+    local shieldPoints = GetShieldPoints(self)
+    local aliveAttackedEnemies = argument.Get("targets")
+
+    return
+        (not self.Health.IsDead) and
+        caster == self and
+        isActiveSkill and
+        (shieldPoints > 0) and
+        #aliveAttackedEnemies > 0
+end
+
+function shieldEcho.GetAttackedAliveEnemies(argument)
+
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local attackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+
+    local aliveAttackedEnemies = utility.Where(
+        attackedCharacters,
+        function (character)
+            return 
+                not character.Health.IsDead and
+                characterUtility.IsEnemy(self, character)
+        end
+    )
+    return aliveAttackedEnemies
+end
+
+function shieldEcho.GetShieldPoints(argument)
+    
+    local self = argument.Get("this")
+    local shieldCoefficient = argument.Get("shieldCoefficient", true)
+    local totalShieldPoints = GetShieldPoints(self)
+
+    return totalShieldPoints * shieldCoefficient
+end
+
+return shieldEcho

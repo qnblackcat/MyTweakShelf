@@ -1,0 +1,94 @@
+local utility = require("Utility")
+local common = require("Suit/common")
+local characterUtility = require("CharacterUtility")
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 2/3
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetAliveTargets(argument)
+    return common.GetAliveTargets(argument)
+end
+
+function suit.GetSkill2Condition(argument)
+    local self         = argument.Get("this")
+    local caster       = argument.Get("caster")
+    local isSkill2     = eventUtility.IsSkill2Name(argument)
+
+    return 
+        self == caster and
+        (not self.Health.IsDead) and
+        isSkill2
+end
+
+function suit.GetSkill3Condition(argument)
+    local self         = argument.Get("this")
+    local caster       = argument.Get("caster")
+    local isSkill3     = eventUtility.IsSkill3Name(argument)
+
+    return 
+        self == caster and
+        (not self.Health.IsDead) and
+        isSkill3
+end
+
+
+--[[
+-------------------------------------------------------------------------------
+    Passive Reactors
+-------------------------------------------------------------------------------
+--]]
+function suit.GetPassiveTinnitusTargets(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local noiseDownTargets = eventUtility.GetCharactersLevelAdjustSpecificStatusBySkill(
+        --(skillEvent, statusId, isLevelUp, isLevelDown)
+        skillEvent, persistentStatus.Name.Noise, false, true
+    )
+ 
+    return utility.Where(
+        noiseDownTargets,
+        function (target)
+            return characterUtility.IsEnemy(self, target)
+        end
+    )
+end
+
+function suit.GetPassiveTinnitusCondition(argument)
+    local self            = argument.Get("this")
+    local tinnitusTargets = argument.Get("tinnitusTargets")
+    local index            = argument.Get("counter", true)
+
+    return 
+        (not self.Health.IsDead) and
+        (#tinnitusTargets > 0) and
+        (index <= #tinnitusTargets)
+end
+
+function suit.GetCurrenteTinnitusTarget(argument)
+    local tinnitusTargets = argument.Get("tinnitusTargets")
+    local index           = argument.Get("counter", true)
+
+    return tinnitusTargets[index]
+end
+
+function suit.GetCurrentTinnitusLevel(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local target = argument.Get("tinnitusTarget")
+    local perLevelDown = argument.Get("tinnitus/tinnitusLevelPerLevelDown", true)
+    
+    local totalAdjustLevel = eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+        --(skillEvent, character, statusId, isLevelUp, isLevelDown)
+        skillEvent, target, persistentStatus.Name.Noise, false, true
+    )
+
+    return totalAdjustLevel * perLevelDown
+end
+
+return suit

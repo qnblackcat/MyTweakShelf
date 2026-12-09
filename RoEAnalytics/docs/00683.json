@@ -1,0 +1,19 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter  = require("CharacterFilter")
+local utility = require("Utility")
+local constant = require("Constant")
+local eventUtility = require("Event.EventUtility")
+
+local familiaSkill = {}
+
+function familiaSkill.DeathAvoidanceCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isHealthLocked = eventUtility.IsCharacterGetHealthLockBySkill(skillEvent, self)
+
+    return (not self.Health.IsDead) and isHealthLocked
+end
+
+return familiaSkill

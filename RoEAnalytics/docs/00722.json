@@ -1,0 +1,40 @@
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local healShift = {}
+
+local function GetHealShiftLevel(character)
+    local status = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.HealShift)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+function healShift.IsHealedBySkill(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    return (not self.Health.IsDead)
+        and eventUtility.IsCharacterHealedBySkill(skillEvent, self)
+end
+
+function healShift.OnRoundStart(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isRoundEnd = eventUtility.IsRoundStartSkill(argument)
+
+    return
+        (not self.Health.IsDead)
+        and self == caster
+        and isRoundEnd
+end
+
+function healShift.GetDamageRate(argument)
+    local self = argument.Get("this")
+
+    local level = GetHealShiftLevel(self)
+    local baseDamageRate = argument.Get("damageIncrease/damageRate", true)
+    local damageRatePerLevel = argument.Get("damageIncrease/damageRatePerLevel", true)
+
+    return baseDamageRate + damageRatePerLevel * level
+end
+
+return healShift

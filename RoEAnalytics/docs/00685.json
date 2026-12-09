@@ -1,0 +1,8 @@
+
+local init = {}
+
+function init.Init(config)
+	math.randomseed(config.Get("Seed"))
+end
+
+return init

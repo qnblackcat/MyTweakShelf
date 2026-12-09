@@ -1,0 +1,62 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local effect = require("PersistentEffect.PersistentEffect")
+local constant = require("Constant")
+local common           = require("Suit/common")
+local utility          = require("Utility")
+
+local passiveSkillArgument = Table.Create({
+    "passive/singlePercentageDamageRate/singlePercentageValue",
+    "passive/singlePercentageDamageRate/maxValue",
+})
+
+local suit = {}
+
+function suit.GetLossHealthDamageRate(argument, localVariables)
+    local self                  = argument.Get("this")
+    local lossHealthPercentage  = common.GetLossHealthPercentage(self)
+    local singlePercentageValue = localVariables.Get("singlePercentageValue", true)
+    local maxValue              = localVariables.Get("maxValue", true)
+
+    return utility.Clamp(lossHealthPercentage * singlePercentageValue,  constant.decimalZero, maxValue)
+end
+
+local function passiveSkill(argument)
+    local caster, targets = nil, nil
+    local status = nil
+    if argument ~= nil then
+        local self = argument.Get("this")
+        caster = self
+        targets = {self}
+        local singlePercentageValue = argument.Get(passiveSkillArgument[1], true)
+        local maxValue = argument.Get(passiveSkillArgument[2], true)
+        local effects =
+        {
+            effect.CreateLuaFunctionBasicAttributeEffect(
+                constant.AttributeType.DamageRate,
+                "Suit/suit_Miri_3",
+                "GetLossHealthDamageRate",
+                self,
+                {
+                    ["singlePercentageValue"] = singlePercentageValue,
+                    ["maxValue"] = maxValue
+                }
+            )
+        }
+        status = persistentStatus.Passive(effects)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("singlePercentageDamageRate", function ()
+            return AddPersistentStatusAction(caster, targets, status, true, constant.decimalZero)
+        end)
+    })
+
+    return actions
+end
+
+suit.PassiveSkill = NewSkill(passiveSkill, {}, {}, {})
+
+return suit

@@ -1,0 +1,19 @@
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local duel = {}
+
+function duel.IsCharacterHasDuelTargetEqual(checkedCharacter, target)    
+    return utility.Any(
+        checkedCharacter.PersistentStatusInfoManager.AllStatusCollection,
+        function (status)
+            if status.Id ~= persistentStatus.Name.Duel then
+                return false
+            else
+                local statusUniqueLifeData = status.LifeData[1]
+                return statusUniqueLifeData.Get("targetCharacter") == target
+            end
+        end)
+end
+
+return duel

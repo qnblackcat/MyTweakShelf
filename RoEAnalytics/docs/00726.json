@@ -1,0 +1,20 @@
+local eventUtility = require("Event/EventUtility")
+local maliciousGift = {}
+
+function maliciousGift.GetCastDebuffCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local debuffedCharacters = eventUtility.GetCharactersAddStatusTypeBySkill(
+        skillEvent, persistentStatusClassifier, PersistentStatusType.Debuff)
+
+    return 
+        (not self.Health.IsDead) and 
+        self == caster and
+        #debuffedCharacters > 0
+end
+
+
+return maliciousGift

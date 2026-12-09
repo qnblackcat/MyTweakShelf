@@ -1,0 +1,31 @@
+local utility = require("Utility")
+local characterUtility = require("CharacterUtility")
+local eventUtility = require("Event/EventUtility")
+
+local suit = {}
+
+function suit.GetReduceProgressCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")    
+    local criticalAttackedTargets = suit.GetCriticalAttackedTargets(argument)
+
+    return 
+        (not self.Health.IsDead) and
+        characterUtility.IsAlly(self, caster) and
+        #criticalAttackedTargets > 0
+end
+
+function suit.GetCriticalAttackedTargets(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local criticalAttackedCharacters = eventUtility.GetCharactersCriticalAttackedBySkill(skillEvent, false)
+    local aliveCriticalAttackedCharacters = utility.Where(
+        criticalAttackedCharacters,
+        function (character)
+            return not character.Health.IsDead
+        end
+    )
+    
+    return aliveCriticalAttackedCharacters
+end
+
+return suit

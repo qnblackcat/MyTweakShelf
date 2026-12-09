@@ -1,0 +1,7 @@
+local suspect = Table.Create()
+
+function suspect.GetStatusLevel(suspectStatus)
+    return suspectStatus.Effects[1].Get("level")
+end
+
+return suspect

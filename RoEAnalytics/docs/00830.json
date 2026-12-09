@@ -1,0 +1,93 @@
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local oppressiveness = require("PersistentStatus/Oppressiveness")
+local characterFilter = require("CharacterFilter")
+
+local suit = {}
+
+local function IsSelfCastBuffKeleira3(self)
+    return
+        function(status)
+            return status.Id == persistentStatus.Name.BuffKeleira3 and status.LifeData[1].Get("target") == self
+        end
+end
+
+function suit.GetDistributeCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local hasBuffKeleira3 = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.BuffKeleira3) ~= nil
+
+    return eventUtility.IsCharacterKilledBySkill(skillEvent, self) and hasBuffKeleira3
+end
+
+function suit.GetDistributionTargets(argument)
+    local self = argument.Get("this")
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+    local enemiesWithoutStatus = utility.Where(
+        aliveEnemies,
+        function (character)
+            return
+                character ~= self and
+                persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.BuffKeleira3) == nil
+        end
+    )
+    return  #enemiesWithoutStatus > 0 and { utility.RandomPick(enemiesWithoutStatus, 1)[1] } or 
+            #aliveEnemies > 0 and { utility.RandomPick(aliveEnemies, 1)[1] } or
+            { }
+end
+
+function suit.OppressivenessLevelSumCondition(argument)
+    local targets = characterFilter.AliveEnemies(argument)
+    local levelThreshold = argument.Get("skill3/hurt/levelThreshold", true)
+
+    local levelSum = utility.Sum(
+        targets,
+        function (character)
+            local oppressivenessStatus = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.Oppressiveness)
+            return oppressivenessStatus ~= nil and oppressiveness.GetLevel(oppressivenessStatus) or 0
+        end
+    )
+
+    return levelSum >= levelThreshold
+end
+
+function suit.OneEnemyTargetCondition(argument)
+    local self = argument.Get("this")
+    local isSkill3Evolved = self.Get("isSkill3Evolved")
+    local targets = characterFilter.AliveEnemies(argument)
+
+    return #targets == 1 or isSkill3Evolved
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    passive SkillReactor
+------------------------------------------------------------------------------------------------
+--]]
+
+function suit.GetSkill3PassiveCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundStart
+end
+
+function suit.IsBuffKeleira3TargetRoundStart(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+    local hasBuffKeleira3 = persistentStatus.GetCharacterFirstStatusWithCondition(caster, IsSelfCastBuffKeleira3(self)) ~= nil
+
+    return
+        (not self.Health.IsDead) and
+        isRoundStart and
+        hasBuffKeleira3
+end
+
+return suit

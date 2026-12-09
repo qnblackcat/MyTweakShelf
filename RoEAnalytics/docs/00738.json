@@ -1,0 +1,10 @@
+local persistentStatus  = require("PersistentStatus/PersistentStatus")
+
+local researchMaterial = {}
+
+function researchMaterial.GetMaterialLevel(character)
+    local material = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.ResearchMaterial)
+    return material ~= nil and material.Effects[1].Get("level") or 0
+end
+
+return researchMaterial

@@ -1,0 +1,26 @@
+local characterUtility = require("CharacterUtility")
+local eventConstant    = require("Event/EventConstant")
+local eventUtility     = require("Event/EventUtility")
+local utility          = require("Utility")
+
+local suit = {}
+
+function suit.GetBuffedCharacters(argument)
+    local self                       = argument.Get("this")
+    local skillEvent                 = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local newlyAddBuffCharacters = eventUtility.GetCharactersNewlyAddStatusTypeBySkill(
+        skillEvent, persistentStatusClassifier, PersistentStatusType.Buff)
+
+    local newlyAddBuffAllies = utility.Where(
+        newlyAddBuffCharacters,
+        function (character)
+            return characterUtility.IsAlly(self, character)
+        end
+    )
+
+    return newlyAddBuffAllies
+end
+
+return suit

@@ -1,0 +1,104 @@
+local constant         = require("Constant")
+local utility          = require("Utility")
+local eventUtility     = require("Event.EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterUtility = require("CharacterUtility")
+
+local suit = {}
+
+local function GetBuffMisa8Level(argument)
+    local self = argument.Get("this")
+    local buffMisa8 = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.BuffMisa8)
+    if buffMisa8 ~= nil then
+        return buffMisa8.Effects[1].Get("level")
+    else
+        return 0
+    end
+end
+
+function suit.GetEnemyDeathCount(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local deadEnemies = utility.Where(
+        eventUtility.GetCharactersKilledBySkill(skillEvent),
+        function(dead) return characterUtility.IsEnemy(self, dead) end)
+
+    return #deadEnemies
+end
+
+function suit.IsBuffMisa8LevelUp(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local buffMisa8AddedLevel = eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+        skillEvent, self, persistentStatus.Name.BuffMisa8, true, false)
+
+    return
+        (not self.Health.IsDead) and
+        buffMisa8AddedLevel > 0
+end
+
+function suit.IsAttackedByEnemyWithRequiredLevel(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isSkill3Evolved = self.Get("isSkill3Evolved", true)
+
+    local buffLevel = GetBuffMisa8Level(argument)
+    local requiredLevel = argument.Get("requiredLevel", true)
+
+    local isAttackedByEnemy = eventUtility.IsCharacterAttackedBySkill(
+        skillEvent, self, false, false, true)
+
+    return
+        (not self.Health.IsDead) and
+        isSkill3Evolved and
+        (buffLevel >= requiredLevel) and
+        characterUtility.IsEnemy(self, caster) and
+        isAttackedByEnemy
+end
+
+function suit.IsSelfActiveSkill(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isActiveSkill
+end
+
+function suit.GetExtraBuffGainAmount(argument)
+    if(argument == nil) then
+        return 0
+    end
+
+    local self = argument.Get("this")
+    local activeSkillTime = argument.Get("activeSkillTimes", true)
+    local deltaLevel = 0
+
+    local targetTime = argument.Get("addLevel/targetTimes", true)
+    local deltaLevelOnTargetTurn = argument.Get("addLevel/deltaLevelOnTargetTimes", true)
+
+    local isSkill2Evolved = self.Get("isSkill2Evolved", true)
+
+    if activeSkillTime == targetTime then
+        deltaLevel = deltaLevel + deltaLevelOnTargetTurn
+    end
+
+    if isSkill2Evolved then
+        local interval = argument.Get("addLevel/interval", true)
+        local deltaLevelPerInterval = argument.Get("addLevel/deltaLevelPerInterval", true)
+        if activeSkillTime ~= 0 and interval > 0 and (activeSkillTime % interval) == 0 then
+            deltaLevel = deltaLevel + deltaLevelPerInterval
+        end
+    end
+
+    return deltaLevel
+end
+
+return suit

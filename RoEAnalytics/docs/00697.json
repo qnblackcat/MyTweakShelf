@@ -1,0 +1,81 @@
+local utility = require("Utility")
+local constant = require("Constant")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+
+local selectiveDamageRateLevelEffect = {}
+
+--[[
+    Return a whether the status is selectiveDamageRateLevelEffect AND cast by the given caster
+  ]]
+local function IsEffectByCaster(effect, caster)
+    local equalFunc = 
+        function (character)
+            return caster == character
+        end
+
+    return utility.Any(effect.Get("characters"), equalFunc)
+end
+
+--[[
+    Return the level of a given SelectiveDamageRateLevelEffect instance.
+  ]]
+function selectiveDamageRateLevelEffect.GetLevel(effect)
+    return effect.Get("level")
+end
+
+--[[
+    Interface of CustonDamageRateEffect.GetDamageRate(argument, caster, castee, effect)
+    Calculate and return the damage rate of a given SelectiveDamageRateLevelEffect instance.
+  ]]
+function selectiveDamageRateLevelEffect.GetDamageRate(argument, caster, castee)
+    local casteeEffects = persistentEffect.GetAllEffectsFromCharacter(castee)
+
+    local selectiveDamageRateLevelEffects = utility.Where(
+        casteeEffects,
+        function (effect)
+            return  
+                effect.Get("type").Name == persistentEffect.Type.SelectiveDamageRateLevelEffect
+        end
+    )
+    
+    local validEffects = utility.Where
+    (
+        selectiveDamageRateLevelEffects,
+        function (effect)
+            return IsEffectByCaster(effect, caster)
+        end
+    )
+
+    return utility.Sum
+    (
+        validEffects,
+        function (effect)
+            return utility.Clamp(
+                decimal.convert(effect.Get("level")) * effect.Get("deltaValue"), 
+                constant.decimalZero, 
+                effect.Get("maxValue"))
+        end
+    )
+end
+
+function selectiveDamageRateLevelEffect.CreateVariableStoreForMerging(argument)
+    local incomingEffect = argument.Get("incomingEffect")
+    local existentEffect = argument.Get("existentEffect")
+    local deltaValue     = argument.Get("selectiveDamageRate/deltaValue", true)
+    local maxValue       = argument.Get("selectiveDamageRate/maxValue", true)
+    local maxLevel       = argument.Get("selectiveDamageRate/maxLevel", true)
+
+    local level = incomingEffect.Get("level") + existentEffect.Get("level")
+    local characters = incomingEffect.Get("characters")
+    
+    local variableStore = {}
+    variableStore["level"] = level
+    variableStore["characters"] = characters
+    variableStore["deltaValue"] = deltaValue
+    variableStore["maxValue"] = maxValue
+    variableStore["maxLevel"] = maxLevel
+
+    return variableStore
+end
+
+return selectiveDamageRateLevelEffect

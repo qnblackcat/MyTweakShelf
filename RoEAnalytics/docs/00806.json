@@ -1,0 +1,164 @@
+local utility = require("Utility")
+local characterUtility = require("CharacterUtility")
+local eventUtility = require("Event/EventUtility")
+local characterFilter  = require("CharacterFilter")
+local constant = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local common = require("Suit/common")
+local variableName = constant.VariableName
+local eventConstant    = require("Event/EventConstant")
+
+local suit = Table.Create()
+
+local function _HasAuraInes13(self)
+    local status = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.AuraInes13)
+    return status ~= nil
+end
+
+local function _GetTokenInes13Level(self)
+    local status = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.TokenInes13)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+function suit.ShouldActiveSkill3Passive(argument)
+    local self = argument.Get(variableName.This)
+
+    return not _HasAuraInes13(self)
+        and _GetTokenInes13Level(self) >= argument.Get("auraInes13/triggerLevel", true)
+end
+
+function suit.ShouldActiveSkill2ExtraEffect(argument)
+    local self = argument.Get(variableName.This)
+    return not self.Health.IsDead
+        and _GetTokenInes13Level(self) >= argument.Get("condition/triggerLevel", true)
+end
+
+function suit.ShouldActiveSkill3ExtraEffect(argument)
+    local self = argument.Get(variableName.This)
+    return not self.Health.IsDead and _HasAuraInes13(self)
+end
+
+function suit.HasAnyEnemyWeaknessMarkDecreasedBySkillForSpecificLevel(argument)
+    local self = argument.Get(variableName.This)
+    if self.Health.IsDead then
+        return false
+    end
+
+    local skillEvent = argument.Get(variableName.SkillEvent)
+    local triggerLevel = argument.Get("condition/triggerLevel", true)
+
+    for _, enemy in ipairs(characterFilter.AllEnemies(argument)) do
+        local delta = eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+            skillEvent,
+            enemy,
+            persistentStatus.Name.WeaknessMark,
+            false,
+            true
+        )
+
+        if delta >= triggerLevel then
+            return true
+        end
+    end
+
+    return false
+end
+
+function suit.HasSkill2RemoveTargetLevelOfWeaknessMark(argument)
+    local self = argument.Get(variableName.This)
+    local caster = argument.Get(variableName.Caster)
+    local skillEvent = argument.Get(variableName.SkillEvent)
+    local targetDeltaLevel = argument.Get("condition/targetDeltaLevel", true)
+
+    if self.Health.IsDead then
+        return false
+    end
+
+    local isSelfActiveSkill2 = self == caster
+        and eventUtility.IsSkill2Name(argument)
+        and eventUtility.IsActiveSkill(argument)
+
+    if not isSelfActiveSkill2 then
+        return false
+    end
+
+    local targets = eventUtility.GetCharactersLevelAdjustSpecificStatusBySkill(
+        skillEvent, persistentStatus.Name.WeaknessMark, false, true
+    )
+
+    for _, character in ipairs(targets) do
+        local delta = eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+            skillEvent,
+            character,
+            persistentStatus.Name.WeaknessMark,
+            false,
+            true
+        )
+
+        if delta == targetDeltaLevel then
+            return true
+        end
+    end
+
+    return false
+end
+
+function suit.GetPassiveAuraInes13IgnoreDamageReductionRate(argument)
+    local skillInfo = argument.Get(constant.SkillInfo.Name)
+
+    local isUsingSkill3 = common.IsActiveSkill(skillInfo) and common.IsSkill3Tag(skillInfo)
+
+    return isUsingSkill3 and argument.Get("ignoreDamageReductionRate") or constant.decimalZero
+end
+
+function suit.ShouldAddDamageIncrease(argument)
+    local self = argument.Get(variableName.This)
+
+    if self.Health.IsDead or not _HasAuraInes13(self) then
+        return false
+    end
+
+    local triggerLevel = argument.Get("damageIncrease/triggerLevel", true)
+
+    local skillEvent = argument.Get(variableName.SkillEvent)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(skillEvent, eventConstant.ActionEventType.ActionCommandEvent)
+
+    local persistentStatusCommandResultTuples = eventUtility.ExtractActionCommandResultTuples(
+        actionCommandEvents,
+        eventConstant.ActionCommandType.PersistentStatusCommand,
+        true
+    )
+
+    -- by designer's spec, the check is per action instead of per skill
+    local hasAddPersistentStatusTrigger = utility.Any(persistentStatusCommandResultTuples, function(tuple)
+        local status = tuple.Command.Get("command/status")
+
+        return tuple.Command.Get("command/operationType") == OperationType.Add
+            and characterUtility.IsEnemy(self, tuple.Castee)
+            and status.Id == persistentStatus.Name.WeaknessMark
+            and status.Effects[1].Get("level") >= triggerLevel
+    end)
+
+    if hasAddPersistentStatusTrigger then
+        return true
+    end
+
+    local persistentStatusLevelAdjustCommandResultTuples = eventUtility.ExtractActionCommandResultTuples(
+        actionCommandEvents,
+        eventConstant.ActionCommandType.PersistentStatusLevelAdjustCommand,
+        true
+    )
+
+    local hasLevelAdjustPersistentStatusTrigger = utility.Any(persistentStatusLevelAdjustCommandResultTuples, function(tuple)
+        local status = tuple.Command.Get("command/status")
+
+        return tuple.Command.Get("command/changeType") == ArithmeticChangeType.Add
+            and characterUtility.IsEnemy(self, tuple.Castee)
+            and status.Id == persistentStatus.Name.WeaknessMark
+            and tuple.Command.Get("command/deltaLevel") >= triggerLevel
+    end)
+
+    return hasLevelAdjustPersistentStatusTrigger
+end
+
+return suit

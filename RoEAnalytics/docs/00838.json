@@ -1,0 +1,96 @@
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local oppressiveness = require("PersistentStatus/Oppressiveness")
+local characterFilter = require("CharacterFilter")
+local characterUtility = require("CharacterUtility")
+
+local suit = {}
+
+function suit.GetTotalOppressivenessLevel(argument)
+    local mainTarget = argument.Get("mainTarget")
+    local splashTarget = argument.Get("splashTarget")
+    local targets = {}
+    utility.Concat(mainTarget, splashTarget, targets)
+
+    return utility.Sum(
+        targets,
+        function (character)
+            local oppressivenessStatus = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.Oppressiveness)
+            return oppressivenessStatus ~= nil and oppressiveness.GetLevel(oppressivenessStatus) or 0
+        end
+    )
+end
+
+function suit.GetSkill3HurtConstantPart(argument)
+    local allies = characterFilter.AliveAllies(argument)
+    
+    local maxAttack = utility.Max(
+        allies,
+        function (character)
+            return character.Get("currentAttributes/Attack")
+        end
+    )
+    
+    local maxDefense = utility.Max(
+        allies,
+        function (character)
+            return character.Get("currentAttributes/Defense")
+        end
+    )
+    
+    local maxSpeed = utility.Max(
+        allies,
+        function (character)
+            return character.Get("currentAttributes/Speed")
+        end
+    )
+
+    local attackRate = argument.Get("skill3/hurt/attackRate", true)
+    local defenseRate = argument.Get("skill3/hurt/defenseRate", true)
+    local speedRate   = argument.Get("skill3/hurt/speedRate", true)
+    
+    local result = 
+        maxAttack   * attackRate +
+        maxDefense  * defenseRate +
+        maxSpeed    * speedRate
+    
+    return decimal.round(result, 0)
+end
+
+function suit.GetSkill3OppressivenessLevel(argument)
+    local allAllies = characterFilter.AliveAndDeadAllies(argument)
+    local extraLevel = argument.Get("skill3/oppressiveness/extraLevel", true)
+    local distinctCharacterTypes = characterUtility.GetDistictCharacterTypes(allAllies)
+
+    return #distinctCharacterTypes * extraLevel
+end
+--[[
+------------------------------------------------------------------------------------------------
+    passive SkillReactor
+------------------------------------------------------------------------------------------------
+--]]
+
+function suit.PassiveCondition(argument)
+    local self = argument.Get("this")
+    local passiveCaster = argument.Get("passiveCaster")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, true, false)
+    local hasOppressiveness = argument.Get("hasOppressiveness")
+
+    return 
+        (not passiveCaster.Health.IsDead) and
+        characterUtility.IsEnemy(self, passiveCaster) and
+        isAttacked and
+        (not hasOppressiveness)
+end
+
+function suit.ArtifactPassiveCondition(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+    local isKilled = eventUtility.IsCharacterKilledBySkill(skillEvent, self)
+    return isKilled
+end
+
+return suit

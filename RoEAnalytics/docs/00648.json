@@ -1,0 +1,44 @@
+local common = require("AIModule.common")
+
+local ai =
+{
+}
+
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, table, param)
+    --check skill from the last to the second one
+    for i = #info.Self.Skills, 2, -1 do
+        local skill = info.Self.Skills[i]
+        if skill.IsActive then
+            if common.isHealingSkill(skill) then
+                local healingTarget = common.TryGetQualifiedHealingTarget(info, skill, common.HpRateThreshold)
+                if healingTarget ~= nil then
+                    --determine select target by potentialTargets
+                    if skill.potentialTargets == nil then
+                        return i - 1, {}
+                    --if healingTarget is not relative to potentialTargets
+                    elseif common.containsElement(skill.potentialTargets, healingTarget) == false then
+                        return i - 1, common.tryChooseMinHpRateTarget(skill.potentialTargets)
+                    else
+                        return i - 1, { healingTarget }
+                    end
+                end
+            else
+                -- TODO: use player choose target if it exists and belongs to potentialTargets
+                return i - 1, common.tryToChooseSelectedTarget(info.Self.Skills[i], info.Selected)
+            end
+        end
+    end
+
+    -- fallback to skill 1
+    -- TODO: use player choose target if it exists and belongs to potentialTargets
+    return 0, common.tryToChooseSelectedTarget(info.Self.Skills[1], info.Selected)
+end
+return ai

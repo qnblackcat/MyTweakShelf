@@ -1,0 +1,83 @@
+require("ActionOperation/Skill")
+local skillTargets = require("ActionOperation/SkillTargets")
+local action = require("ActionOperation/Action")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local constant = require("Constant")
+local passiveCreator = {}
+
+-- key for SkillArgument or EnemySkillArgument
+local PassiveRoundHurtLimitArgument =
+{
+    "passive/passiveRoundHurtLimit/limitValue",
+    "passive/passiveRoundHurtLimit/probability"
+}
+
+local function addPassiveRoundHurtLimit(argument)
+    local caster, targets = nil, nil
+    local passiveAddArgument = nil
+
+    if argument ~= nil then
+        local agentSelf = argument.Get("this")
+        caster = agentSelf
+        targets = Table.Create({agentSelf})
+        passiveAddArgument = Table.Create(
+        {
+            -- Inject Value from SkillArgument or EnemySkillArgument
+            limitValue = argument.Get(PassiveRoundHurtLimitArgument[1]).Get("value"),
+            -- probability = argument.Get(PassiveRoundHurtLimitArgument[2]).Get("value")
+
+            -- Inject Value from lua Code
+            -- limitValue = decimal.fromStr("100"),
+            probability = decimal.fromStr("1")
+        })
+    end
+
+    local actions =
+    {
+        NewAction("PassiveRoundHurtLimit",  function (...) return action.passiveRoundHurtLimit.execute(
+            passiveAddArgument, caster, targets, false, constant.decimalZero) end)
+    }
+    return actions
+end
+
+local function CreateAddPassiveImmunityFunc(immunityStatuses, actionName)
+    return function (argument)
+        local caster, targets = nil, nil
+        local passiveAddArgument = nil
+        if argument ~= nil then
+            local agentSelf = argument.Get("this")
+            caster = agentSelf
+            targets = Table.Create({agentSelf})
+            passiveAddArgument = Table.Create(
+            {
+                probability = decimal.fromStr("1")
+            })
+        end
+
+        local actions =
+        {
+            NewAction(actionName,  function (...) return action.passiveImmunity.execute(
+                passiveAddArgument, caster, targets, false, immunityStatuses, constant.decimalZero) end)
+        }
+        return actions
+    end
+end
+
+local immunity_ActionDisable = Table.Create(
+{
+    persistentStatus.Name.ActionDisable,
+})
+local addPassiveimmunity_ActionDisable = CreateAddPassiveImmunityFunc(immunity_ActionDisable,"Passiveimmunity_ActionDisable")
+
+
+local immunity_Silence = Table.Create(
+{
+    persistentStatus.Name.Silence,
+})
+local addPassiveimmunity_Silence = CreateAddPassiveImmunityFunc(immunity_Silence,"Passiveimmunity_Silence")
+
+passiveCreator["AddPassiveRoundHurtLimit"] = NewSkill(addPassiveRoundHurtLimit, PassiveRoundHurtLimitArgument, {}, {})
+passiveCreator["AddPassiveimmunity_ActionDisable"] = NewSkill(addPassiveimmunity_ActionDisable, {}, {}, {})
+passiveCreator["AddPassiveimmunity_Silence"] = NewSkill(addPassiveimmunity_Silence, {}, {}, {})
+
+return passiveCreator

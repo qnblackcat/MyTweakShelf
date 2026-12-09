@@ -1,0 +1,100 @@
+local utility = require("Utility")
+local eventUtility = require("Event/EventUtility")
+local characterUtility  = require("CharacterUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter = require("CharacterFilter")
+local constant = require("Constant")
+local variableName = constant.VariableName
+local common = require("Suit/common")
+
+local suit = {}
+
+local function _GetTokenSera5Level(argument)
+    local self = argument.Get(variableName.This)
+    local status = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.TokenSera5)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+local function _HasSelfActiveSkill(argument)
+    local caster = argument.Get(variableName.Caster)
+    local self = argument.Get(variableName.This)
+
+    return caster == self
+        and eventUtility.IsActiveSkill(argument)
+end
+
+local function _HasAllyHitRestraintDamage(argument)
+    local skillEvent = argument.Get(variableName.SkillEvent)
+    local self = argument.Get(variableName.This)
+    local caster = argument.Get(variableName.Caster)
+
+    local targets = eventUtility.GetCharactersAttackedBySkillWithAttributeRestraint(skillEvent, false, false, false)
+
+    return characterUtility.IsAlly(self, caster)
+        and #targets > 0
+end
+
+function suit.GetSkill2PassiveTarget(argument)
+    local self = argument.Get(variableName.This)
+
+    if self.Health.IsDead then
+        return {}
+    end
+
+    if _GetTokenSera5Level(argument) <= 0 then
+        return {}
+    end
+
+    if not _HasSelfActiveSkill(argument) and not _HasAllyHitRestraintDamage(argument) then
+        return {}
+    end
+
+    local healthRatioTarget = argument.Get("heal/healthRatio", true)
+    local target = characterFilter.LeastHealthInjuredAllyOrRandom(argument)[1]
+    local currentHealth = decimal.convert(target.Health.CurrentHealth)
+    local maxHealth = decimal.convert(target.Health.MaxHealth)
+    local healthRatio = currentHealth / maxHealth
+
+    return healthRatio <= healthRatioTarget and { target } or {}
+end
+
+function suit.ShouldActiveSkill2Passive(argument)
+    return #argument.Get(variableName.Targets) > 0
+end
+
+local function _ShouldActiveExtraSkill3(argument)
+    local self = argument.Get(variableName.This)
+    local caster = argument.Get(variableName.Caster)
+
+    return self == caster
+        and not self.Health.IsDead
+        and eventUtility.IsActiveSkill(argument)
+        and eventUtility.IsSkill3Name(argument)
+end
+
+function suit.GetExtraSkill3Targets(argument)
+    local skillEvent = argument.Get(variableName.SkillEvent)
+    local self = argument.Get(variableName.This)
+
+    -- the main active condition is setup in targets query to prevent unneeded process
+    if not _ShouldActiveExtraSkill3(argument) then
+        return {}
+    end
+
+    local targets = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, false)
+
+    local candidates = utility.Where(targets, function(character)
+        return characterUtility.IsEnemy(self, character)
+            and eventUtility.IsCharacterAttackBySkillWithAttributeRestraint(skillEvent, character)
+            and not character.Health.IsDead
+    end)
+
+    return #candidates > 0 and  { candidates[1] } or {}
+end
+
+function suit.ExtraSkill3Condition(argument)
+    local targets = argument.Get(variableName.Targets)
+    return #targets > 0
+end
+
+return suit

@@ -1,0 +1,902 @@
+local attributes                     = require("AttrFormula")
+local common                         = require("Suit/common")
+local constant                       = require("Constant")
+local persistentEffect               = require("PersistentEffect/PersistentEffect")
+local persistentStatus               = require("PersistentStatus/PersistentStatus")
+local selectiveDamageRateLevelEffect = require("PersistentEffect/SelectiveDamageRateLevelEffect")
+local customAttributeEffect          = require("PersistentEffect/CustomAttributeEffect")
+local utility                        = require("Utility")
+local characterUtility               = require("CharacterUtility")
+
+local battleAttributes = {}
+
+--[[
+------------------------------------------------------------------------------------------------
+    Get Row Point Calculation
+------------------------------------------------------------------------------------------------
+--]]
+local function GetDamagePointWithLog(argument)
+    local rawHurtPoints     = argument.Get("hurtPoints")
+    local extraDamagePoints = argument.Get("extraDamage", true)
+
+    local log = " hurtPoints["..tostring(rawHurtPoints).."] "
+    if (extraDamagePoints ~= constant.decimalZero) then log = log .. "+ extraDamage["..tostring(extraDamagePoints).."] " end
+
+    return {
+        Value = rawHurtPoints + extraDamagePoints,
+        Log   = log
+    }
+end
+
+local function GetEffectDamagePointWithLog(argument)
+    local rawHurtPoints     = argument.Get("effectHurtPoints")
+    local extraDamagePoints = argument.Get("extraDamage", true)
+
+    local log = " effectHurtPoints["..tostring(rawHurtPoints).."] "
+    if (extraDamagePoints ~= constant.decimalZero) then log = log .. "+ extraDamage["..tostring(extraDamagePoints).."] " end
+
+    return {
+        Value = rawHurtPoints + extraDamagePoints,
+        Log   = log
+    }
+end
+
+local function GetRecoveryPointWithLog(argument)
+    local rawHealPoints = argument.Get("healPoints")
+
+    local log = " healPoints["..tostring(rawHealPoints).."] "
+
+    return {
+        Value = rawHealPoints,
+        Log   = log
+    }
+end
+
+local function GetShieldPointWithLog(argument)
+    local rawShieldPoints = argument.Get("shieldPoints")
+
+    local log = " shieldPoints["..tostring(rawShieldPoints).."] "
+
+    return {
+        Value = rawShieldPoints,
+        Log   = log
+    }
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Get Extra Side Calculation
+------------------------------------------------------------------------------------------------
+--]]
+local function IsCharacterAttributeRestraint(argument, caster, castee)
+    local gameMode          = argument.Get(constant.VariableName.GameMode)
+    local elementManager    = argument.Get("elementManager")
+    local pvpTypeManager    = argument.Get("pvpTypeManager")
+
+    if gameMode == constant.GameMode.PvP then
+        return pvpTypeManager.IsAgainst(caster.Get("pvpType"), castee.Get("pvpType"))
+    else
+        return elementManager.IsAgainst(caster.Get("element"), castee.Get("element"))
+    end
+end
+
+local function IsHurtAttributeRestraint(argument, caster, castee)
+    local isMustRestraint   = argument.Get("isMustRestraint")
+    return isMustRestraint or IsCharacterAttributeRestraint(argument, caster, castee)
+end
+
+local function IsAttributeRestraint(argument)
+    local caster               = argument.Get("caster")
+    local castee               = argument.Get("this")
+    return IsHurtAttributeRestraint(argument, caster, castee)
+end
+
+local function GetHurtCommandAttributeRestraintRate(argument)
+    local caster               = argument.Get("caster")
+    local castee               = argument.Get("this")
+    local isAttributeRestraint = IsHurtAttributeRestraint(argument, caster, castee)
+    local gameMode             = argument.Get(constant.VariableName.GameMode)
+
+    if isAttributeRestraint then
+        local restraintDamageRate;
+
+        if gameMode == constant.GameMode.PvP then
+            restraintDamageRate = constant.pvpTypeAgainstRate
+        else
+            restraintDamageRate = constant.elementAgainstRate
+        end
+
+        return restraintDamageRate
+            + caster.Get(constant.VariableName.ExtraRestraintDamageRate)
+            + castee.Get(constant.VariableName.ExtraRestraintDamageTakenRate)
+            + argument.Get(constant.VariableName.AdditionalRestraintDamageRate);
+    end
+
+    return constant.decimalOne
+end
+
+local function GetTotalExtraSideDamageRateWithLog(argument)
+    local caster                 = argument.Get("caster")
+    local castee                 = argument.Get("this")
+    local attributeRestraintRate = GetHurtCommandAttributeRestraintRate(argument)
+
+    local levelGapMap            = argument.Get("damageScalerMap")
+    local levelGapRate           = levelGapMap.Map(caster.Get("level") - castee.Get("level"))
+
+    local extraSideDamageRate = attributeRestraintRate * levelGapRate
+
+    local log = "1"
+    if (attributeRestraintRate ~= constant.decimalOne) then log = log .. " x attrRestraint["..tostring(attributeRestraintRate).."]" end
+    if (levelGapRate ~= constant.decimalOne) then log = log .. " x levelGapRate["..tostring(levelGapRate).."]" end
+
+    return {
+        Value = extraSideDamageRate,
+        Log   = log
+    }
+end
+
+local function GetExtraStageDamageRateWithLog(argument)
+    local stageUnit = argument.Get(constant.VariableName.stageCharacterUnit)
+    local damageRateEffects =
+        Enumerable
+            .CastAsEnumerable(persistentEffect.GetAllEffectsFromCharacter(stageUnit))
+            :Where([[ effect, type, target => effect.Get("type").Name == type and effect.Get("target") == target ]], persistentEffect.Type.StageAttributeRateEffect, constant.StageAttributeType.Damage)
+            :ToList()
+
+    local damageRate = constant.decimalOne
+    for _, effect in pairs(damageRateEffects) do
+        damageRate = damageRate * effect.Get("rateValue")
+    end
+
+    local log = " stageCoeff["..tostring(damageRate).."] "
+
+    return {
+        Value = damageRate,
+        Log   = log
+    }
+end
+
+local function GetExtraStageRecoveryRateWithLog(argument)
+    local stageUnit = argument.Get(constant.VariableName.stageCharacterUnit)
+    local recoveryRateEffects =
+        Enumerable
+            .CastAsEnumerable(persistentEffect.GetAllEffectsFromCharacter(stageUnit))
+            :Where([[ effect, type, target => effect.Get("type").Name == type and effect.Get("target") == target ]], persistentEffect.Type.StageAttributeRateEffect, constant.StageAttributeType.Recovery)
+            :ToList()
+
+    local recoveryRate = constant.decimalOne
+    for _, effect in pairs(recoveryRateEffects) do
+        recoveryRate = recoveryRate * effect.Get("rateValue")
+    end
+
+    local log = " stageCoeff["..tostring(recoveryRate).."] "
+
+    return {
+        Value = recoveryRate,
+        Log   = log
+    }
+end
+
+battleAttributes.IsAttributeRestraint = IsAttributeRestraint -- used in hurt operation related prefab
+battleAttributes.IsHurtAttributeRestraint = IsHurtAttributeRestraint
+battleAttributes.IsCharacterAttributeRestraint = IsCharacterAttributeRestraint
+
+function battleAttributes.GetAttributeRestraintRate(argument)
+    return GetHurtCommandAttributeRestraintRate(argument)
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Get Caster Calculation
+------------------------------------------------------------------------------------------------
+--]]
+local function GetExtraDamageTakenRate(argument)
+    -- from castee's variable store
+    local castee               = argument.Get("this")
+    local caster               = argument.Get("caster")
+    local extraDamageTakenRate = argument.Get(constant.VariableName.ExtraDamageTakenRate, true) +
+        castee.GetCustomAttribute(constant.AttributeType.ExtraDamageTakenRate, false) +
+        castee.GetCustomAttribute(constant.AttributeType.ExtraDamageTakenRate, true) +
+        castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.ExtraDamageTakenRate, false) +
+        castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.ExtraDamageTakenRate, true)
+
+    return extraDamageTakenRate
+end
+
+local function GetExtraCriticalDamageTakenRate(argument)
+    local castee = argument.Get("this")
+    local caster = argument.Get("caster")
+
+    -- from hurt command
+    if(argument.Get("isCritical")) then
+        -- from castee's variable store
+        return argument.Get(constant.VariableName.ExtraCriticalDamageTakenRate, true) +
+            castee.GetCustomAttribute(constant.AttributeType.ExtraCriticalDamageTakenRate, false) +
+            castee.GetCustomAttribute(constant.AttributeType.ExtraCriticalDamageTakenRate, true) +
+            castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.ExtraCriticalDamageTakenRate, false) +
+            castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.ExtraCriticalDamageTakenRate, true)
+    else
+        return constant.decimalZero
+    end
+end
+
+local function GetTotalDamageRateWithLog(argument)
+    local skillInfoVariableStore = CreateVariableStore()
+    skillInfoVariableStore.Set(constant.SkillInfo.Name, argument.Get(constant.SkillInfo.Name))
+
+    local caster                   = argument.Get("caster")
+    local castee                   = argument.Get("this")
+
+    local damageRate               = caster.Get(constant.VariableName.DamageRate, true)
+    local extraDamageRate          = argument.Get("extraDamageRate") --from hurt command
+    -- from caster.Get(constant.VariableName.DamageRate, true) :
+    -- GetCurrentDamageRate has already added caster.GetCustomAttribute(DamageRate, T/F)
+    -- So CustomDamageRate dont need to add again, here only need to add caster.CustomCasterAttribute(DamageRate, T/F)
+    local customDamageRate         = caster.GetCustomCasterAttribute(argument, castee, constant.AttributeType.DamageRate, false) +
+                                     caster.GetCustomCasterAttribute(argument, castee, constant.AttributeType.DamageRate, true) +
+                                     selectiveDamageRateLevelEffect.GetDamageRate(argument, caster, castee) +
+                                     customAttributeEffect.GetAttributeValue(caster, customAttributeEffect.Category.SkillInfo, constant.AttributeType.DamageRate, skillInfoVariableStore)
+    local isAllEnemyAttack         = argument.Get("isAllEnemyAttack")
+    local extraAllEnemyAttackDamageRate  = isAllEnemyAttack and caster.Get("extraAllEnemyAttackDamageRate") or constant.decimalZero
+    local extraDamageTakenRate     = GetExtraDamageTakenRate(argument)
+    local extraCriticakDamageTakenRate = GetExtraCriticalDamageTakenRate(argument)
+    local totalDamageRate = damageRate + extraDamageRate + customDamageRate + extraDamageTakenRate + extraCriticakDamageTakenRate + extraAllEnemyAttackDamageRate
+    totalDamageRate = utility.Clamp(totalDamageRate, constant.damageRateLower, totalDamageRate)
+
+    local log = string.format("damageRate[%s]%s%s%s%s%s%s",
+        tostring(damageRate),
+        (extraDamageRate ~= constant.decimalZero) and "+ extraDamageRate["..tostring(extraDamageRate).."]" or "",
+        (customDamageRate ~= constant.decimalZero) and "+ customDamageRate["..tostring(customDamageRate).."]" or "",
+        (extraDamageTakenRate ~= constant.decimalZero) and "+ extraDamageTakenRate["..tostring(extraDamageTakenRate).."]" or "",
+        (extraCriticakDamageTakenRate ~= constant.decimalZero) and "+ extraCriticalDamageTakenRate["..tostring(extraCriticakDamageTakenRate).."]" or "",
+        (isAllEnemyAttack) and "+ extraAllEnemyAttackDamageRate["..tostring(extraAllEnemyAttackDamageRate).."]" or "",
+        (totalDamageRate ~= constant.decimalOne) and " = "..tostring(totalDamageRate) or ""
+    )
+
+    return {
+        Value = totalDamageRate,
+        Log   = log
+    }
+end
+
+local function GetCasteeDamageRateWithLog(argument)
+    -- from castee's variable store
+    local castee               = argument.Get("this")
+    local extraDamageTakenRate = argument.Get(constant.VariableName.ExtraDamageTakenRate, true) +
+        castee.GetCustomAttribute(constant.AttributeType.ExtraDamageTakenRate, false) +
+        castee.GetCustomAttribute(constant.AttributeType.ExtraDamageTakenRate, true)
+
+    local totalDamageRate = constant.decimalOne + extraDamageTakenRate
+    totalDamageRate = utility.Clamp(totalDamageRate, constant.damageRateLower, totalDamageRate)
+
+    local log = string.format("1%s%s",
+        (extraDamageTakenRate ~= constant.decimalZero) and "+ extraDamageTakenRate["..tostring(extraDamageTakenRate).."]" or "",
+        (totalDamageRate ~= constant.decimalOne) and " = "..tostring(totalDamageRate) or ""
+    )
+
+    return {
+        Value = totalDamageRate,
+        Log   = log
+    }
+end
+
+local function GetRecoveryRateWithLog(argument)
+    local caster             = argument.Get("caster")
+    local castee             = argument.Get("this")
+
+    local casteeHealRate     = {
+        Rate = castee.Get(constant.VariableName.HealRate),
+        CustomRate = castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.HealRate, false)
+            + castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.HealRate, true)
+    }
+
+    local isCasterCharacterUnit = caster.TypeId ~= constant.STAGE_TYPE_ID and caster.TypeId ~= constant.FAMILIA_TYPE_ID
+    local casterHealGivenRate   = isCasterCharacterUnit
+        and {
+            Rate = caster.Get(constant.VariableName.HealGivenRate),
+            CustomRate = caster.GetCustomCasterAttribute(argument, castee, constant.AttributeType.HealGivenRate, false)
+                + caster.GetCustomCasterAttribute(argument, castee, constant.AttributeType.HealGivenRate, true)
+        }
+        or {
+            Rate = constant.decimalZero,
+            CustomRate = constant.decimalZero
+        }
+
+    local extraHealGivenRate = argument.Get("extraHealGivenRate") --from heal command
+
+    local recoveryRate = casteeHealRate.Rate + casteeHealRate.CustomRate + casterHealGivenRate.Rate + casterHealGivenRate.CustomRate + extraHealGivenRate
+    local finalRecoveryRate = utility.Clamp(recoveryRate, constant.healGivenRateLower, recoveryRate)
+
+    local log = string.format(
+        "recoveryRate[%s](%s%s%s%s%s)",
+        tostring(finalRecoveryRate),
+        "castee.HealRate["..tostring(casteeHealRate.Rate).."] ",
+        (casteeHealRate.CustomRate ~= constant.decimalZero) and "+ castee.CustomHealRate["..tostring(casteeHealRate.CustomRate).."]" or "",
+        "+ caster.HealGivenRate["..tostring(casterHealGivenRate.Rate).."]",
+        (casterHealGivenRate.CustomRate ~= constant.decimalZero) and "+ caster.CustomHealGivenRate["..tostring(casterHealGivenRate.CustomRate).."]" or "",
+        (extraHealGivenRate ~= constant.decimalZero) and "+ extraHealGivenRate["..tostring(extraHealGivenRate).."]" or ""
+    )
+
+    return {
+        Value = finalRecoveryRate,
+        Log   = log
+    }
+end
+
+local function GetShieldRateWithLog(argument)
+    local caster             = argument.Get("caster")
+    local castee             = argument.Get("this")
+
+    local isCasteeCharacterUnit = castee.TypeId ~= constant.STAGE_TYPE_ID and castee.TypeId ~= constant.FAMILIA_TYPE_ID
+    local casteeShieldRate = isCasteeCharacterUnit
+        and {
+            Rate = castee.Get(constant.VariableName.ShieldRate),
+            CustomRate = castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.ShieldRate, false)
+                + castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.ShieldRate, true)
+        }
+        or {
+            Rate = constant.decimalOne,
+            CustomRate = constant.decimalZero
+        }
+
+    local isCasterCharacterUnit = caster.TypeId ~= constant.STAGE_TYPE_ID and caster.TypeId ~= constant.FAMILIA_TYPE_ID
+    local casterShieldGivenRate = isCasterCharacterUnit
+        and {
+            Rate = caster.Get(constant.VariableName.ShieldGivenRate),
+            CustomRate = caster.GetCustomCasterAttribute(argument, castee, constant.AttributeType.ShieldGivenRate, false)
+                + caster.GetCustomCasterAttribute(argument, castee, constant.AttributeType.ShieldGivenRate, true)
+        }
+        or {
+            Rate = constant.decimalZero,
+            CustomRate = constant.decimalZero
+        }
+
+    local shieldRate = casteeShieldRate.Rate + casteeShieldRate.CustomRate + casterShieldGivenRate.Rate + casterShieldGivenRate.CustomRate
+    local finalShieldRate = utility.Clamp(shieldRate, constant.shieldRateLower, shieldRate)
+
+    local log = string.format(
+        "shieldRate[%s](%s%s%s%s)",
+        tostring(finalShieldRate),
+        "castee.ShieldRate["..tostring(casteeShieldRate.Rate).."] ",
+        (casteeShieldRate.CustomRate ~= constant.decimalZero) and "+ castee.CustomShieldRate["..tostring(casteeShieldRate.CustomRate).."]" or "",
+        "+ caster.ShieldGivenRate["..tostring(casterShieldGivenRate.Rate).."]",
+        (casterShieldGivenRate.CustomRate ~= constant.decimalZero) and "+ caster.CustomShieldGivenRate["..tostring(casterShieldGivenRate.CustomRate).."]" or ""
+    )
+
+    return {
+        Value = finalShieldRate,
+        Log   = log
+    }
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Get Reduction Side Calculation
+------------------------------------------------------------------------------------------------
+--]]
+local function GetAttributeDamageReductionRate(argument)
+    return attributes.DamageReductionRate(argument.Get("gameMode"), argument.Get("this/currentAttributes"))
+end
+
+local function GetDominateRate(argument)
+    local caster = argument.Get("caster")
+    local castee = argument.Get("this")
+
+    if castee.Get("level") > caster.Get("level") and
+        persistentStatus.GetCharacterFirstStatus(castee, persistentStatus.Name.Domination) then
+
+        return constant.domiateDefeseRate
+    end
+
+    return constant.decimalZero
+end
+
+local function GetReductionSideDamageRateWithLog(argument)
+    local attributeDamageReductionRate = GetAttributeDamageReductionRate(argument)
+    local castee = argument.Get("this")
+    local caster = argument.Get("caster")
+
+    local passiveDamageReductionRate =
+        castee.GetCustomAttribute(constant.AttributeType.DamageReductionRate, true) +
+        castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.DamageReductionRate, true)
+    local nonPassiveDamageReductionRate =
+        argument.Get(constant.VariableName.DamageReductionRate, true) +
+        castee.GetCustomAttribute(constant.AttributeType.DamageReductionRate, false) +
+        castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.DamageReductionRate, false)
+    local amplifyRate = constant.decimalOne + argument.Get(constant.VariableName.AmplifyRate, true)
+    local damageReductionRate = passiveDamageReductionRate + (nonPassiveDamageReductionRate * amplifyRate)
+
+    local discountRate  = utility.Clamp(
+        attributeDamageReductionRate + damageReductionRate,
+        constant.damageDiscountRateLower,
+        constant.damageDiscountRateUpper)
+    local dominateRate = GetDominateRate(argument)
+
+    local ignoreDamageReductionRate =
+        argument.Get("extraIgnoreDamageReductionRate", true) + -- from hurt command
+        caster.Get(constant.VariableName.IgnoreDamageReductionRate, true) +
+        caster.GetCustomAttribute(constant.AttributeType.IgnoreDamageReductionRate, true) +
+        caster.GetCustomAttribute(constant.AttributeType.IgnoreDamageReductionRate, false) +
+        caster.GetCustomCasterAttribute(argument, castee, constant.AttributeType.IgnoreDamageReductionRate, true) +
+        caster.GetCustomCasterAttribute(argument, castee, constant.AttributeType.IgnoreDamageReductionRate, false)
+    local ignoreDamageReductionTakenRate =
+        argument.Get(constant.VariableName.IgnoreDamageReductionTakenRate, true) +
+        castee.GetCustomAttribute(constant.AttributeType.IgnoreDamageReductionTakenRate, true) +
+        castee.GetCustomAttribute(constant.AttributeType.IgnoreDamageReductionTakenRate, false) +
+        castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.IgnoreDamageReductionTakenRate, true) +
+        castee.GetCustomCasteeAttribute(argument, caster, constant.AttributeType.IgnoreDamageReductionTakenRate, false)
+
+    ignoreDamageReductionRate = utility.Clamp(ignoreDamageReductionRate + ignoreDamageReductionTakenRate, constant.decimalZero, constant.decimalOne)
+    local reductionDamageRate = (constant.decimalOne - (constant.decimalOne - ignoreDamageReductionRate) * (discountRate + dominateRate))
+
+    local log = string.format("1 - %s(%s%s)",
+        ( ignoreDamageReductionRate > constant.decimalZero
+          and "(1 - IgnoreRate[".. tostring(ignoreDamageReductionRate) .."]) x " or "" ),
+        "damageReductionRate[" .. tostring(discountRate) .."]",
+        ( dominateRate > constant.decimalZero
+          and " + dominateRate[".. tostring(dominateRate) .."]" or "" ) )
+    return {
+        Value = reductionDamageRate,
+        Log   = log
+    }
+end
+
+local function GetCasteeDamageReductionRateWithLog(argument)
+    local attributeDamageReductionRate = GetAttributeDamageReductionRate(argument)
+
+    local castee = argument.Get("this")
+    local passiveDamageReductionRate = castee.GetCustomAttribute(constant.AttributeType.DamageReductionRate, true)
+    local nonPassiveDamageReductionRate =
+        argument.Get(constant.VariableName.DamageReductionRate, true) +
+        castee.GetCustomAttribute(constant.AttributeType.DamageReductionRate, false)
+    local amplifyRate = constant.decimalOne + argument.Get(constant.VariableName.AmplifyRate, true)
+    local damageReductionRate = passiveDamageReductionRate + (nonPassiveDamageReductionRate * amplifyRate)
+
+    local discountRate  = utility.Clamp(
+        attributeDamageReductionRate + damageReductionRate,
+        constant.damageDiscountRateLower,
+        constant.damageDiscountRateUpper)
+
+    local ignoreDamageReductionRate = argument.Get("extraIgnoreDamageReductionRate", true)
+    local ignoreDamageReductionTakenRate =
+        argument.Get(constant.VariableName.IgnoreDamageReductionTakenRate, true) +
+        castee.GetCustomAttribute(constant.AttributeType.IgnoreDamageReductionTakenRate, true) +
+        castee.GetCustomAttribute(constant.AttributeType.IgnoreDamageReductionTakenRate, false)
+
+    ignoreDamageReductionRate = utility.Clamp(ignoreDamageReductionRate + ignoreDamageReductionTakenRate, constant.decimalZero, constant.decimalOne)
+    local reductionDamageRate = (constant.decimalOne - (constant.decimalOne - ignoreDamageReductionRate) * discountRate)
+
+    local log =
+        string
+            .format("1 - DiscountByIgnoreRate[%s] x damageReductionRate[%s]",
+            tostring(constant.decimalOne - ignoreDamageReductionRate),
+            tostring(discountRate))
+    return {
+        Value = reductionDamageRate,
+        Log   = log
+    }
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Omit condition
+------------------------------------------------------------------------------------------------
+--]]
+function battleAttributes.IsOmitDamage(argument)
+    local omitDamageCounter = argument.Get("omitDamageCounter", true)
+    return omitDamageCounter > 0
+end
+
+function battleAttributes.IsHealDisabled(argument)
+    local castee = argument.Get("this")
+    return persistentStatus.GetCharacterFirstStatus(castee, persistentStatus.Name.HealDisabled) ~= nil
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    ActionCommand
+------------------------------------------------------------------------------------------------
+--]]
+function battleAttributes.GetDamage(argument)
+    local rawHurtPoints        = GetDamagePointWithLog(argument)
+    local totalDamageRate      = GetTotalDamageRateWithLog(argument)
+    local reductionDamageRate  = GetReductionSideDamageRateWithLog(argument)
+    local extraSideDamageRate  = GetTotalExtraSideDamageRateWithLog(argument)
+    local extraStageDamageRate = GetExtraStageDamageRateWithLog(argument)
+    local finalDamageRate      = totalDamageRate.Value * reductionDamageRate.Value * extraSideDamageRate.Value * extraStageDamageRate.Value
+    local finalDamage          = decimal.round(rawHurtPoints.Value * finalDamageRate, 0)
+    finalDamage                = decimal.toInt(utility.Clamp(finalDamage, constant.decimalZero, finalDamage))
+
+    print("[BattleFormula.Damage] ("..rawHurtPoints.Log..")*("..totalDamageRate.Log..")*("..reductionDamageRate.Log..")*("..extraSideDamageRate.Log..")*("..extraStageDamageRate.Log..") = "..tostring(finalDamage))
+
+    return finalDamage
+end
+
+function battleAttributes.GetEffectDamage(argument)
+    local rawHurtPoints        = GetEffectDamagePointWithLog(argument)
+    local extraDamageTakenRate = GetCasteeDamageRateWithLog(argument)
+    local reductionDamageRate  = GetCasteeDamageReductionRateWithLog(argument)
+    local extraStageDamageRate = GetExtraStageDamageRateWithLog(argument)
+    local finalDamageRate      = extraDamageTakenRate.Value * reductionDamageRate.Value * extraStageDamageRate.Value
+    local finalDamage          = decimal.round(rawHurtPoints.Value * finalDamageRate, 0)
+    finalDamage                = decimal.toInt(utility.Clamp(finalDamage, constant.decimalZero, finalDamage))
+
+    print("[BattleFormula.EffectDamage] ("..rawHurtPoints.Log..")*("..extraDamageTakenRate.Log..")*("..reductionDamageRate.Log..")*("..extraStageDamageRate.Log..") = "..tostring(finalDamage))
+
+    return finalDamage
+end
+
+function battleAttributes.GetRecovery(argument)
+    local rawRecoveryPoints     = GetRecoveryPointWithLog(argument)
+    local recoveryRate          = GetRecoveryRateWithLog(argument)
+    local extraRecoveryRate     = GetExtraStageRecoveryRateWithLog(argument)
+    local finalRecoveryRate     = recoveryRate.Value * extraRecoveryRate.Value
+    local finalRecovery         = decimal.round(rawRecoveryPoints.Value * finalRecoveryRate, 0)
+    finalRecovery               = decimal.toInt(utility.Clamp(finalRecovery, constant.decimalZero, finalRecovery))
+
+    print("[BattleFormula.Recovery] ("..rawRecoveryPoints.Log..")*("..recoveryRate.Log..")*("..extraRecoveryRate.Log..") = "..tostring(finalRecovery))
+
+    return finalRecovery
+end
+
+function battleAttributes.GetShieldPoints(argument)
+    local rawShieldPoints     = GetShieldPointWithLog(argument)
+    local shieldRate          = GetShieldRateWithLog(argument)
+    local finalShield         = decimal.round(rawShieldPoints.Value * shieldRate.Value, 0)
+    finalShield               = decimal.toInt(utility.Clamp(finalShield, constant.decimalZero, finalShield))
+
+    print("[BattleFormula.Shield] ("..rawShieldPoints.Log..")*("..shieldRate.Log..") = "..tostring(finalShield))
+
+    return finalShield
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    CurrentAttributes
+------------------------------------------------------------------------------------------------
+--]]
+local function GetAmplifyAttribute(argument, attributeType, attributeVariableName)
+    local self = argument.Get("this")
+    local passiveAmplifyRate = self.GetCustomAttribute(attributeType, true)
+    local nonPassiveAmplifyRate = argument.Get(attributeVariableName, true) + self.GetCustomAttribute(attributeType, false)
+    local amplifyRate = constant.decimalOne + argument.Get(constant.VariableName.AmplifyRate, true)
+    return passiveAmplifyRate + (nonPassiveAmplifyRate * amplifyRate)
+end
+
+
+function battleAttributes.GetCurrentAttack(argument)
+    local amplifyAttackRate = GetAmplifyAttribute(argument, constant.AttributeType.AttackRate, constant.VariableName.AttackRate)
+    local attackRate = constant.decimalOne + amplifyAttackRate
+    attackRate = utility.Clamp(attackRate, constant.attackRateLower, attackRate)
+
+    local extraAttack = GetAmplifyAttribute(argument, constant.AttributeType.ExtraAttack, constant.VariableName.ExtraAttack)
+    local currentAttack = argument.Get("basicAttributes/Attack") * attackRate + extraAttack
+    currentAttack = utility.Clamp(currentAttack, constant.decimalZero, argument.Get("basicAttributes/Attack") * constant.attackUpperBoundRate)
+    return currentAttack
+end
+
+function battleAttributes.GetCurrentDefense(argument)
+    local amplifyDefenseRate = GetAmplifyAttribute(argument, constant.AttributeType.DefenseRate, constant.VariableName.DefenseRate)
+    local defenseRate = constant.decimalOne + amplifyDefenseRate
+    defenseRate = utility.Clamp(defenseRate, constant.defenseRateLower, defenseRate)
+
+    local extraDefense = GetAmplifyAttribute(argument, constant.AttributeType.ExtraDefense, constant.VariableName.ExtraDefense)
+
+    return argument.Get("basicAttributes/Defense") * defenseRate + extraDefense
+end
+
+function battleAttributes.GetCurrentSpeed(argument)
+    local amplifySpeedRatio = GetAmplifyAttribute(argument, constant.AttributeType.ExtraRatioSpeed, constant.VariableName.ExtraRatioSpeed)
+    local speedRatio = constant.decimalOne + amplifySpeedRatio
+    speedRatio = utility.Clamp(speedRatio, constant.speedRatioLower, speedRatio)
+    return
+        argument.Get("basicAttributes/Speed") * speedRatio
+end
+
+function battleAttributes.GetCurrentSpeedRate(argument)
+    local amplifySpeedRate = GetAmplifyAttribute(argument, constant.AttributeType.ExtraSpeedRate, constant.VariableName.ExtraSpeedRate)
+    return argument.Get("basicAttributes/SpeedRate") + amplifySpeedRate
+end
+
+function battleAttributes.GetCurrentCriticalHit(argument)
+    return argument.Get("basicAttributes/CriticalHit")
+end
+
+function battleAttributes.GetCurrentCriticalHitRate(argument)
+    local amplifyCriticalHitRate = GetAmplifyAttribute(argument, constant.AttributeType.CriticalHitRate, constant.VariableName.ExtraCriticalHitRate)
+    return
+        argument.Get("basicAttributes/CriticalHitRate") + amplifyCriticalHitRate
+end
+
+function battleAttributes.GetCurrentCriticalHitDamage(argument)
+    local amplifyCriticalHitDamage = GetAmplifyAttribute(argument, constant.AttributeType.ExtraCriticalHitDamage, constant.VariableName.ExtraCriticalHitDamage)
+    return argument.Get("basicAttributes/CriticalHitDamage") + amplifyCriticalHitDamage
+end
+
+function battleAttributes.GetCurrentSkillHit(argument)
+    local amplifySkillHitRate = GetAmplifyAttribute(argument, constant.AttributeType.HitRate, constant.VariableName.HitRate)
+    local hitRate = constant.decimalOne + amplifySkillHitRate
+    return argument.Get("basicAttributes/SkillHit") * hitRate
+end
+
+function battleAttributes.GetCurrentSkillAvoidance(argument)
+    local amplifyAvdRate = GetAmplifyAttribute(argument, constant.AttributeType.AvdRate, constant.VariableName.AvdRate)
+    local avdRate = constant.decimalOne + amplifyAvdRate
+    return argument.Get("basicAttributes/SkillAvoidance") * avdRate
+end
+
+function battleAttributes.GetCurrentSkillAvoidanceRate(argument)
+    local amplifySkillAvoidanceRate = GetAmplifyAttribute(argument, constant.AttributeType.SkillAvoidanceRate, constant.VariableName.ExtraSkillAvoidanceRate)
+    return
+        argument.Get("basicAttributes/SkillAvoidanceRate") + amplifySkillAvoidanceRate
+end
+
+function battleAttributes.GetCurrentEffectHit(argument)
+    local agent = argument.Get("this")
+    local extraEffectHitRate =
+        argument.Get("extraEffectHitRate", true) +
+        agent.GetCustomAttribute(constant.AttributeType.ExtraEffectHitRate, true) +
+        agent.GetCustomAttribute(constant.AttributeType.ExtraEffectHitRate, false)
+    return argument.Get("basicAttributes/EffectHit") + extraEffectHitRate
+end
+
+function battleAttributes.GetCurrentEffectResistance(argument)
+    local agent = argument.Get("this")
+    local extraEffectResistanceRate =
+        argument.Get("extraEffectResistanceRate", true) +
+        agent.GetCustomAttribute(constant.AttributeType.ExtraEffectResistanceRate, true) +
+        agent.GetCustomAttribute(constant.AttributeType.ExtraEffectResistanceRate, false)
+    return argument.Get("basicAttributes/EffectResistance") + extraEffectResistanceRate
+end
+
+function battleAttributes.GetCurrentDamageAbsorptionRate(argument)
+    local extraDamageAbsorptionRate = argument.Get("damageAbsorptionRate", true)
+    return argument.Get("basicAttributes/DamageAbsorptionRate") + extraDamageAbsorptionRate
+end
+
+function battleAttributes.GetCurrentDamageReductionRate(argument)
+    return argument.Get("basicAttributes/DamageReductionRate") -- TODO: Need to use argument.Get("basicAttributes/DamageReductionRate") + argument.Get("damageReductionRate", true)
+end
+
+function battleAttributes.GetCurrentExtraAllEnemyAttackDamageRate(argument)
+    local agent = argument.Get("this")
+    return argument.Get("extraAllEnemyAttackDamageRate", true) +
+    agent.GetCustomAttribute(constant.AttributeType.ExtraAllEnemyAttackDamageRate, false) +
+    agent.GetCustomAttribute(constant.AttributeType.ExtraAllEnemyAttackDamageRate, true)
+end
+
+function battleAttributes.GetCurrentExtraRestraintDamageRate(argument)
+    local agent = argument.Get("this")
+    return argument.Get("extraRestraintDamageRate", true) +
+    agent.GetCustomAttribute(constant.AttributeType.ExtraRestraintDamageRate, false) +
+    agent.GetCustomAttribute(constant.AttributeType.ExtraRestraintDamageRate, true)
+end
+
+function battleAttributes.GetCurrentExtraRestraintDamageTakenRate(argument)
+    local agent = argument.Get("this")
+    return argument.Get("extraRestraintDamageTakenRate", true) +
+    agent.GetCustomAttribute(constant.AttributeType.ExtraRestraintDamageTakenRate, false) +
+    agent.GetCustomAttribute(constant.AttributeType.ExtraRestraintDamageTakenRate, true)
+end
+
+function battleAttributes.GetCurrentDamageRate(argument)
+    local agent = argument.Get("this")
+    return constant.decimalOne + argument.Get("damageRate", true) +
+        agent.GetCustomAttribute(constant.AttributeType.DamageRate, false) +
+        agent.GetCustomAttribute(constant.AttributeType.DamageRate, true)
+end
+
+function battleAttributes.GetMaxHealthPoints(argument)
+   return decimal.convert(argument.Get("this").Health.HealthGauges[1].MaxHealthPoints)
+end
+
+function battleAttributes.GetBattleSpeedRate(variables)
+    local speedRate = attributes.SpeedRate(variables.Get(constant.VariableName.GameMode), variables.Get("this").CurrentAttributes)
+    local progressMax = variables.Get(constant.VariableName.ProgressMax)
+
+    local totalSpeedRate = utility.Clamp(speedRate, constant.totalSpeedRateLower, speedRate)
+	return totalSpeedRate * progressMax
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Health Hit Condition
+------------------------------------------------------------------------------------------------
+--]]
+
+--[[
+    Return true if castee has GuaranteedHitEffect for the hitType
+--]]
+---@param hitType any HitType
+---@return boolean
+local function GuaranteedHitCondition(castee, hitType)
+    local guaranteedHitEffectType = persistentEffect.Type.GuaranteedHitEffect
+
+    return Enumerable.CastAsEnumerable(persistentEffect.GetAllEffectsFromCharacter(castee))
+        :Any([[ effect, effectType, hitType => effect.Get("type").Name == effectType and effect.Get("hitType") == hitType ]], guaranteedHitEffectType, hitType)
+end
+
+function battleAttributes.GetHitCondition(variables)
+    local type = variables.Get("hit/type").Name
+    local isMustHit = type == constant.stageHit or variables.Get("hit/isMustHit")
+    local castee = variables.Get("this")
+
+    -- handle isMustHit
+    if isMustHit then
+        return true
+    end
+
+    -- handle GuaranteedHitCondition
+    local caster = variables.Get("caster")
+    local hitType = variables.Get("hit/hitType")
+    local allyCondition = characterUtility.IsAlly(caster, castee)
+    if GuaranteedHitCondition(castee, hitType) or allyCondition then
+        return true
+    end
+
+    -- handle General Condition => hitRate Check
+    local randomValue = utility.Decimal(math.random())
+    local hitValue = randomValue
+    if hitType == HitType.Health then
+        hitValue = battleAttributes.GetBattleHealthHitRate(variables)
+    else
+        hitValue = battleAttributes.GetBattleEffectHitRate(variables)
+    end
+    return randomValue < hitValue
+end
+
+
+function battleAttributes.GetBattleHealthHitRate(variables)
+    local hitInfo =
+    {
+        Value = variables.Get("hit/hitValue"),
+        ExtraSkillHitRate = variables.Get("caster/extraSkillHitRate", true),
+        ExtraHitRate = variables.Get("hit/extraHitRate", true),
+    }
+
+    local casterHealthHitRate = variables.Get("caster/healthHitRate", true)
+    local currentHealthHitRate = attributes.HealthHitRateWithLog(variables.Get("gameMode"), hitInfo, variables.Get("this/currentAttributes"))
+	local battleHealthHitRate = (decimal.fromStr("1") + casterHealthHitRate) * currentHealthHitRate.Value
+
+    local log = string.format("%s%s = %s",
+        (casterHealthHitRate ~= constant.decimalZero) and "(1 + caster.HealthHitRate["..tostring(casterHealthHitRate).."]) * " or "",
+        currentHealthHitRate.Log,
+        tostring(battleHealthHitRate))
+    print("[BattleFormula.BattleHealthHitRate] " .. log)
+
+    return battleHealthHitRate
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Critical Hit
+------------------------------------------------------------------------------------------------
+--]]
+function battleAttributes.GetBattleCriticalHitRate(variables)
+    local criticalHitRate = attributes.CriticalHitRate(variables.Get("gameMode"), variables.Get("this/currentAttributes"))
+    print("[BattleFormula.GetBattleCriticalHitRate] " .. tostring(criticalHitRate))
+	return criticalHitRate
+end
+
+function battleAttributes.GetCharacterBattleCriticalHitRate(character, mode)
+    return attributes.CriticalHitRate(mode, character.currentAttributes)
+end
+
+function battleAttributes.GetCharacterBattleCriticalDamage(character, mode)
+    return attributes.CriticalHitDamage(mode, character.currentAttributes)
+end
+
+function battleAttributes.GetBattleCriticalHitDamage(variables)
+	return variables.Get("extraCriticalHitDamageRate", true) +
+        attributes.CriticalHitDamage(variables.Get("gameMode"), variables.Get("this/currentAttributes"))
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Effect Hit Condition
+------------------------------------------------------------------------------------------------
+--]]
+function battleAttributes.GetBattleEffectHitRate(variables)
+    local hitInfo =
+    {
+        Value = variables.Get("hit/hitValue"),
+        ExtraHitRate = variables.Get("hit/extraHitRate", true),
+    }
+
+	local effectHitRate = attributes.EffectHitRateWithLog(
+        variables.Get("gameMode"),
+        hitInfo,
+        variables.Get("this/currentAttributes")
+    )
+
+    local caster = variables.Get("caster")
+    local castee = variables.Get("this")
+
+    local customCasterEffectHitRate = constant.decimalZero
+
+    if
+        not constant.SkillCasterType.StageUnit.IsInstanceOfType(caster)
+        and not constant.SkillCasterType.FamiliaSkillUnit.IsInstanceOfType(caster)
+    then
+        -- caster.GetCustomAttribute is already added in GetCurrentEffectHit during getting EffectHit, so we do not need to readd again
+        customCasterEffectHitRate =
+            caster.GetCustomCasterAttribute(variables, castee, constant.AttributeType.ExtraEffectHitRate, false)
+            + caster.GetCustomCasterAttribute(variables, castee, constant.AttributeType.ExtraEffectHitRate, true)
+    end
+
+    local finalEffectHitRate = utility.Clamp(
+        effectHitRate.UnclampedValue + customCasterEffectHitRate,
+        constant.effectHitRateLower,
+        constant.effectHitRateUpper
+    )
+
+    print(string.format(
+        "[BattleFormula.EffectHitRate] %s%s = %s",
+        effectHitRate.Log,
+        (customCasterEffectHitRate ~= constant.decimalZero) and " + CustomCasterEffectHitRate["..tostring(customCasterEffectHitRate).."]" or "",
+        tostring(finalEffectHitRate)
+    ))
+
+    return finalEffectHitRate
+end
+
+function battleAttributes.GetBasePlusLossHealthRatioDamageRate(argument)
+    local self                       = argument.Get("this")
+    local lossHealthPercentage       = common.GetLossHealthPercentage(self)
+    local singlePercentageDamageRate = argument.Get("lossHealthSinglePercentageDamageRate")
+
+    local baseDamageRate  = constant.decimalOne + argument.Get("damageRate")
+    local totalDamageRate = baseDamageRate + lossHealthPercentage * singlePercentageDamageRate
+
+    return totalDamageRate
+end
+
+--[[
+    This formula is to calculate default heal rate being assigned to the character later.
+    i.e., in later usages, heal rate is mesured by calling character.Get("...")
+    rather than argument.Get("...").
+--]]
+function battleAttributes.GetCommonHealRate(argument)
+    local agent = argument.Get("this")
+    return constant.decimalOne + argument.Get("healRate", true) +
+        agent.GetCustomAttribute(constant.AttributeType.HealRate, false) +
+        agent.GetCustomAttribute(constant.AttributeType.HealRate, true)
+end
+
+--[[
+    This formula is to calculate default heal given rate being assigned to the character later.
+    i.e., in later usages, heal rate is mesured by calling character.Get("...")
+    rather than argument.Get("...").
+--]]
+function battleAttributes.GetCommonHealGivenRate(argument)
+    local agent = argument.Get("this")
+    return argument.Get("healGivenRate", true) +
+        agent.GetCustomAttribute(constant.AttributeType.HealGivenRate, false) +
+        agent.GetCustomAttribute(constant.AttributeType.HealGivenRate, true)
+end
+
+--[[
+    This formula is to calculate default shield rate being assigned to the character later.
+    i.e., in later usages, shield rate is measured by calling character.Get("...")
+    rather than argument.Get("...").
+--]]
+function battleAttributes.GetCommonShieldRate(argument)
+    local agent = argument.Get("this")
+    return constant.decimalOne + argument.Get("shieldRate", true) +
+        agent.GetCustomAttribute(constant.AttributeType.ShieldRate, false) +
+        agent.GetCustomAttribute(constant.AttributeType.ShieldRate, true)
+end
+
+--[[
+    This formula is to calculate default shield given rate being assigned to the character later.
+    i.e., in later usages, shield rate is measured by calling character.Get("...")
+    rather than argument.Get("...").
+--]]
+function battleAttributes.GetCommonShieldGivenRate(argument)
+    local agent = argument.Get("this")
+    return argument.Get("shieldGivenRate", true) +
+        agent.GetCustomAttribute(constant.AttributeType.ShieldGivenRate, false) +
+        agent.GetCustomAttribute(constant.AttributeType.ShieldGivenRate, true)
+end
+
+return battleAttributes

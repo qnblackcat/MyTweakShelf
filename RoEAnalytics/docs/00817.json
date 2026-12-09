@@ -1,0 +1,68 @@
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+local eventUtility     = require("Event.EventUtility")
+local characterFilter  = require("CharacterFilter")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+local constant         = require("Constant")
+
+local USE_NEW_SKILL3_CONDITION = true
+
+local suit = Table.Create({})
+
+function suit.GetSkill2PassiveCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local isActiveSkill = eventUtility.IsActiveSkill(argument)
+    local allEnemies = characterFilter.AllEnemies(argument)
+    local isEnemyBeAttacked = eventUtility.IsAnyCharacterAttackedBySkill(skillEvent, allEnemies, false, true, false)
+
+    return self == caster and
+        (not self.Health.IsDead) and
+        isActiveSkill and
+        isEnemyBeAttacked
+end
+
+function suit.GetSkill3ConditionalIgnoreRateCondition(argument)
+    local targets         = argument.Get(constant.VariableName.Targets)
+    local isSkill3Evolved = argument.Get("isSkill3Evolved")
+
+    local function AllTargetsHaveStatus(statusName)
+        return utility.All(targets, persistentStatus.CharacterHasStatusCondition(statusName))
+    end
+
+    local function AllTargetsHaveStrongDefenseDown()
+        return AllTargetsHaveStatus(persistentStatus.Name.StrongDefenseDown)
+    end
+
+    local function AllTargetsHaveAnyDefenseDown()
+        return AllTargetsHaveStrongDefenseDown() or AllTargetsHaveStatus(persistentStatus.Name.DefenseDown)
+    end
+
+    local function AllTargetsHaveAnyDebuff()
+        local persistentStatusClassifier = argument.Get(constant.VariableName.PersistentStatusClassifier)
+
+        return utility.All(targets, function(character)
+            return utility.Any(
+                character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+                function(status)
+                    return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+                end)
+        end)
+    end
+
+    if USE_NEW_SKILL3_CONDITION then
+        if isSkill3Evolved then
+            return AllTargetsHaveAnyDebuff()
+        end
+        return AllTargetsHaveAnyDefenseDown()
+    end
+
+    if isSkill3Evolved then
+        return AllTargetsHaveAnyDefenseDown()
+    end
+    return AllTargetsHaveStrongDefenseDown()
+end
+
+return suit

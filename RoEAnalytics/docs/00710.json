@@ -1,0 +1,29 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local constant = require("Constant")
+
+local damageReductionIgnore = {}
+
+function damageReductionIgnore.CompareStatus(argument)
+    local status1 = argument.Get("status1")
+    local status2 = argument.Get("status2")
+    local status1DeltaValue = status1.Effects[1].Get("deltaValue")
+    local status2DeltaValue = status2.Effects[1].Get("deltaValue")
+
+    if status1DeltaValue < status2DeltaValue then
+        return constant.AscendingComparer.LowerPriority
+    elseif status1DeltaValue > status2DeltaValue then
+        return constant.AscendingComparer.HigherPrioirty
+    else 
+        local status1RemainingRounds = persistentStatus.GetRemainingRoundsOrZero(status1)
+        local status2RemainingRounds = persistentStatus.GetRemainingRoundsOrZero(status2)
+        if status1RemainingRounds < status2RemainingRounds then
+            return constant.AscendingComparer.LowerPriority
+        elseif status1RemainingRounds > status2RemainingRounds then
+            return constant.AscendingComparer.HigherPrioirty
+        else
+            return constant.AscendingComparer.SamePriority
+        end
+    end
+end
+
+return damageReductionIgnore

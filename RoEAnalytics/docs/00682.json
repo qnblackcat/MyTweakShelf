@@ -1,0 +1,19 @@
+local characterFilter  = require("CharacterFilter")
+
+local familiaSkill = {}
+
+function familiaSkill.GetTargets(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local shouldFilterTarget = argument.Get("shouldFilterTarget", true)
+
+    if not shouldFilterTarget then
+        return aliveAllies
+    else
+        return {
+            characterFilter.GetHighestAttackCharacter(aliveAllies)[1],
+            characterFilter.GetHighestDefenseCharacter(aliveAllies)[1],
+        }
+    end
+end
+
+return familiaSkill

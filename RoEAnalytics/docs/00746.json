@@ -1,0 +1,55 @@
+local eventConstant    = require("Event/EventConstant")
+local eventUtility     = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+
+local Secret = {}
+
+function Secret.IsSecretStatusExpired(argument)
+    local self                       = argument.Get("this")
+    local skillEvent                 = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local isSelfSecretStatusCondition =
+        -- tuple: (Character: CharacterUnit, Ev: IPersistentStatusEvent)
+        function(tuple)
+            return 
+                tuple.Character == self and 
+                tuple.Ev.Get("status/id") == persistentStatus.Name.Secret
+        end
+
+    -- Only for CountBasedLifeData
+    local isExpiredCondition =
+        -- tuple: (Character: CharacterUnit, Ev: IPersistentStatusEvent)
+        function(tuple)
+            local status    = tuple.Ev.Get("status")
+            local eventType = tuple.Ev.Get("eventType")
+
+            if eventType == PersistentStatusEventType.Remove then
+                local remainingRound = persistentStatus.GetRemainingRoundsOrNil(status)
+                return remainingRound ~= nil and remainingRound <= 0
+            end
+
+            return false
+        end
+        
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+        
+    local characterPersistentStatusEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents, 
+        eventConstant.CharacterEventType.PersistentStatusEvent,
+        true)
+
+    local selfSecretStatusExpiredTuple =
+        utility.Where(
+            utility.Where(
+            characterPersistentStatusEventTuples,
+            isSelfSecretStatusCondition),
+        isExpiredCondition)        
+
+    return #selfSecretStatusExpiredTuple >= 1 and 1 or 0
+end
+
+return Secret

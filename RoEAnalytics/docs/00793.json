@@ -1,0 +1,140 @@
+local constant  = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local lifeData = require("PersistentLifeData/PersistentLifeData")
+local skillTargets = require("ActionOperation/SkillTargets")
+local effect = require("PersistentEffect.PersistentEffect")
+local characterFilter  = require("CharacterFilter")
+local utility = require("Utility")
+require("ActionOperation/Skill")
+require("ActionOperation/Action")
+
+local suit = {}
+
+function suit.GetSkill2HurtRate(argument)
+    local baseRate = argument.Get("rate", true)
+    local extraRatePerDiscipline = argument.Get("increasePerDiscipline", true)
+    local maxExtraRate = argument.Get("increaseMax", true)
+    local targets = characterFilter.AliveEnemies(argument)
+
+    local totalDisciplineLevel = 0
+    for _, target in pairs(targets) do
+        local disciplineStatus = persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Discipline)
+        if disciplineStatus then
+            local disciplineLevel = disciplineStatus.Effects[1].Get("level")
+            totalDisciplineLevel = totalDisciplineLevel + disciplineLevel
+        end
+    end
+
+    local extraRate = totalDisciplineLevel * extraRatePerDiscipline
+    return baseRate + utility.Clamp(extraRate, constant.decimalZero, maxExtraRate)
+end
+
+function suit.GetDisciplineDamageReductionDebuff(argument, localVariables)
+    local target = localVariables.Get("target", true)
+    local reductionPerDiscipline = localVariables.Get("reductionPerDiscipline", true)
+    
+    local disciplineLevel = 0
+    local disciplineStatus = persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Discipline)
+    if disciplineStatus then
+        disciplineLevel = disciplineStatus.Effects[1].Get("level")
+    end
+
+    return disciplineLevel * reductionPerDiscipline
+end
+
+function suit.GetDisciplineBaseDamageReductionDebuff(argument, localVariables)
+    local target = localVariables.Get("target", true)
+    local baseReductionRate = localVariables.Get("baseReductionRate", true)
+
+    local disciplineStatus = persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Discipline)
+    if disciplineStatus then
+        return baseReductionRate
+    end
+
+    return constant.decimalZero
+end
+
+local function _evolvedPassive(argument)
+    local caster, targets = nil, nil
+    local statusFunc = nil
+    if argument ~= nil then
+        local self = argument.Get("this")
+        caster = self
+        targets = skillTargets.Target.execute(argument)
+        local reductionPerDiscipline = argument.Get("creator/passive/decreaseReductionPerDiscipline", true)
+
+        statusFunc = function(target)
+            local damageReductionDebuffEffect = effect.CreateLuaFunctionBasicAttributeEffect(
+                constant.AttributeType.DamageReductionRate,
+                "Suit/suit_Erin_8",
+                "GetDisciplineDamageReductionDebuff",
+                self,
+                {
+                    ["target"] = target,
+                    ["reductionPerDiscipline"] = reductionPerDiscipline
+                }
+            )
+
+            return persistentStatus.Passive(
+                {
+                    damageReductionDebuffEffect
+                },
+                {
+                    lifeData.TargetExistLifeData(caster)
+                })
+        end
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("passive", function (...)
+            return AddPersistentStatusActionForStatusFunc(caster, targets, statusFunc, false, constant.decimalZero)
+        end)
+    })
+    return actions
+end
+
+local function _passive(argument)
+    local caster, targets = nil, nil
+    local statusFunc = nil
+    if argument ~= nil then
+        local self = argument.Get("this")
+        caster = self
+        targets = skillTargets.Target.execute(argument)
+        local baseReductionRate = argument.Get("creatorPassive/passive/damageReductionRate", true)
+
+        statusFunc = function(target)
+            local damageReductionDebuffEffect = effect.CreateLuaFunctionBasicAttributeEffect(
+                constant.AttributeType.DamageReductionRate,
+                "Suit/suit_Erin_8",
+                "GetDisciplineBaseDamageReductionDebuff",
+                self,
+                {
+                    ["target"] = target,
+                    ["baseReductionRate"] = baseReductionRate
+                }
+            )
+
+            return persistentStatus.Passive(
+                {
+                    damageReductionDebuffEffect
+                },
+                {
+                    lifeData.TargetExistLifeData(caster)
+                })
+        end
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("passive", function (...)
+            return AddPersistentStatusActionForStatusFunc(caster, targets, statusFunc, false, constant.decimalZero)
+        end)
+    })
+    return actions
+end
+
+suit.evolvedPassive = NewSkill(_evolvedPassive)
+suit.passive = NewSkill(_passive)
+
+return suit

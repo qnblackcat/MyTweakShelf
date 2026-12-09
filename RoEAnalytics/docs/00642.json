@@ -1,0 +1,54 @@
+local common = require("AIModule.common")
+
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, table, param)
+    local allies = common.getFactionCharacters(info.self.factionId, info.allCharacters, "a")
+    local enemies = common.getFactionCharacters(info.self.factionId, info.allCharacters, "e")
+
+    local minHealthAlly = common.getCharacter(allies, "min", "hp")
+    local minHealthAllyHPpct = minHealthAlly.Health / minHealthAlly.MaxHealth
+    local minHealthEnemy = common.getCharacter(enemies, "min", "hp")
+    local minHealthEnemyHPpct = minHealthEnemy.Health / minHealthEnemy.MaxHealth
+
+    local maxAtkAlly = common.getCharacter(allies, "max", "atk")
+    local maxAtkEnemy = common.getCharacter(enemies, "max", "atk")
+
+    local bootableSkills = common.getBootableSkills(info.self.Skills)
+
+
+    if common.amountOfValues(common.getTagSkills("Heal", bootableSkills)) > 0 --有可施放的補血技 / 需要注意Heal大小寫有差
+    and minHealthAllyHPpct < decimal.convert(0.5) then  --血量最少的人血量低於50%
+        return common.getSkillindex(common.getBiggestSkill(common.getTagSkills("Heal", bootableSkills)))-1, {minHealthAlly} --對血量最少的我方，施放符合 Heal tag 的最大招技能
+
+    elseif common.amountOfValues(common.getTagSkills("BuffAfensive", bootableSkills)) > 0 then --有可施放的攻擊向buff技
+        return common.getSkillindex(common.getBiggestSkill(common.getTagSkills("BuffAfensive", bootableSkills)))-1, {maxAtkAlly} --對攻擊力最高的我方，施放符合 BuffAfensive tag 的最大招技能
+
+    elseif common.amountOfValues(common.getTagSkills("BuffDefensive", bootableSkills)) > 0 then --有可施放的防禦向buff技
+        return common.getSkillindex(common.getBiggestSkill(common.getTagSkills("BuffDefensive", bootableSkills)))-1, {minHealthAlly} --對血量最少的我方，施放符合 BuffDefensive tag 的最大招技能
+
+    elseif common.amountOfValues(common.getTagSkills("DebuffDefensive", bootableSkills)) > 0 then --有可施放的防禦向deuff技
+        return common.getSkillindex(common.getBiggestSkill(common.getTagSkills("DebuffDefensive", bootableSkills)))-1, {maxAtkEnemy} --對攻擊力最高的敵方，施放符合 DebuffDefensive tag 的最大招技能
+
+    elseif common.amountOfValues(common.getTagSkills("DebuffAfensive", bootableSkills)) > 0 then --有可施放的攻擊向deuff技
+        return common.getSkillindex(common.getBiggestSkill(common.getTagSkills("DebuffAfensive", bootableSkills)))-1, {minHealthEnemy} --對血量最少的敵方，施放符合 DebuffAfensive tag 的最大招技能
+
+    else
+        return 0, {minHealthEnemy}
+    end
+
+end
+return ai
+
+
+
+

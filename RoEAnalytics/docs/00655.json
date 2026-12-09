@@ -1,0 +1,39 @@
+local common = require("AIModule.common")
+local skillSequenceWithPriority = require("AIModule.skillSequenceWithPriority")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local uitility = require("Utility")
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+local function anyAllyHasNoThousandFlowerIceSoulCondition(battleStatus)
+    local allyWrapper = common.getAliveAllies(battleStatus, battleStatus.Self)
+    local statusGroup = { persistentStatus.Name.ThousandFlowerIceSoul }
+
+    local NoThousandFlowerIceSoulCondition = function (characterWrapper)
+        return not persistentStatus.HasOneOfStatuses(characterWrapper.statusCollection, statusGroup)
+    end
+
+    return uitility.Any(allyWrapper, NoThousandFlowerIceSoulCondition)
+end
+
+function ai.QueryCommand(info, table, param)
+    -- If any ally doesn't has thousandFlowerIceSoul, prefer use skill3
+    if anyAllyHasNoThousandFlowerIceSoulCondition(info) then
+        if info.Self.Skills[4].IsActive then
+            return 3, {}
+        elseif info.Self.Skills[3].IsActive then
+            return 2, {}
+        end
+    end
+
+    return skillSequenceWithPriority.QueryCommand(info, table, param)
+end
+return ai

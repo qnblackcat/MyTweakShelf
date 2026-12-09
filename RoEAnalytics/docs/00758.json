@@ -1,0 +1,19 @@
+local utility = require("Utility")
+
+local weakness = {}
+
+function weakness.GetCustomDamageRateDebuffCount(argument, localVariables)
+    local self   = argument.Get("this")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local debuffStatusArray = utility.Where(
+        self.PersistentStatusInfoManager.NonPassiveStatusCollection,
+        function (status)
+            return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+        end
+    )
+    local debuffStatusCount = #debuffStatusArray
+
+    return debuffStatusCount * localVariables.Get("damageRatePerCount")
+end
+
+return weakness

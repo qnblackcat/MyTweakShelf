@@ -1,0 +1,45 @@
+local utility = require("Utility")
+local common = require("Suit/common")
+local characterUtility = require("CharacterUtility")
+local characterFilter = require("CharacterFilter")
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Passive Reactors
+-------------------------------------------------------------------------------
+--]]
+function suit.GetLeastHealthBeAttackedAllies(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local hasStatus = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.ThousandFlowerIceSoul)
+
+    local attakcedTargets = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+    local attackedAllies = utility.Where(
+        attakcedTargets,
+        function (target)
+            return
+                target ~= self and
+                (not target.Health.IsDead) and
+                characterUtility.IsAlly(target, self) and
+                hasStatus(target)
+        end
+    )
+
+    local lowestHpAlly = characterFilter.GetLowestHpCharacter(attackedAllies, true)
+    return lowestHpAlly
+end
+
+function suit.GetPassiveHealCondition(argument)
+    local self     = argument.Get("this")
+    local targets  = argument.Get("targets")
+
+    return
+        (not self.Health.IsDead) and
+        (#targets > 0)
+end
+
+return suit

@@ -1,0 +1,53 @@
+local eventConstant = require("Event/EventConstant")
+local eventUtility  = require("Event/EventUtility")
+local utility       = require("Utility")
+
+local thorns = {}
+
+function thorns.GetThornsHurtCandidatesBySkill(skillEvent)
+    local isDamageEventMatchedCondition =
+        -- tuple: (Character: CharacterUnit, Ev: ICharacterEvent)
+        function(tuple)
+            return 
+                tuple.Ev.Get("healthEffectType") == HealthEventType.Damage and
+                tuple.Ev.Get("healthEventSource") == HealthEventSource.Character
+        end
+
+    local extractCharacterFromTuple =
+        -- tuple: (Character: CharacterUnit, Ev: ICharacterEvent)
+        function(tuple)
+            return tuple.Character
+        end
+
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+        
+    local characterDamageEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents, 
+        eventConstant.CharacterEventType.HealthEvent,
+        false)
+
+    local validCharacterDamageEventTuples = utility.Where(characterDamageEventTuples, isDamageEventMatchedCondition)
+
+    return utility.Select(validCharacterDamageEventTuples, extractCharacterFromTuple)
+end
+
+-- It should only be used in Thorns prefab
+function thorns.IsTriggeredBySkill(argument)
+    local thornsHurtCaster        = argument.Get("thornsHurtCaster")
+    local isThornsCasterCondition =
+        function(character)
+            return character == thornsHurtCaster
+        end
+
+    local skillEvent           = argument.Get("skillEvent")  
+    local thornsHurtTarget     = argument.Get("thornsHurtTarget")
+    local thornsHurtCandidates = thorns.GetThornsHurtCandidatesBySkill(skillEvent)
+
+    return
+        utility.Any(thornsHurtCandidates, isThornsCasterCondition) and
+        (not thornsHurtTarget.Health.IsDead)
+end
+
+return thorns

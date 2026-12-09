@@ -1,0 +1,33 @@
+local eventUtility              = require("Event.EventUtility")
+local persistentStatus          = require("PersistentStatus/PersistentStatus")
+
+local fragileBones = {}
+
+local function isReachMaxLevel(status)
+    return status.Effects[1].Get("level") == status.Effects[1].Get("maxLevel")
+end
+
+function fragileBones.IsSelfAttackedBySkill(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, true)
+
+    return
+        (not self.Health.IsDead) and
+        isAttacked
+end
+
+function fragileBones.IsSelfFragileBonesAddedToMaxLevel(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isAddedFragileBones = eventUtility.IsCharacterAddSpecificStatusBySkill(skillEvent, self, persistentStatus.Name.FragileBones, false)
+    local fragileBonesStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.FragileBones)
+
+    return
+        (not self.Health.IsDead) and
+        isAddedFragileBones and
+        fragileBonesStatus and
+        isReachMaxLevel(fragileBonesStatus)
+end
+
+return fragileBones

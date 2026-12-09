@@ -1,0 +1,58 @@
+local characterUtility          = require("CharacterUtility")
+local eventUtility              = require("Event.EventUtility")
+local utility                   = require("Utility")
+local constant                  = require("Constant")
+local persistentStatus          = require("PersistentStatus.PersistentStatus")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skill 3
+-------------------------------------------------------------------------------
+--]]
+
+function suit.GetSkill3HurtRate(argument)
+    local self = argument.Get("this")
+    local originRate = argument.Get("rate", true)
+    local extraRatePerLevel = argument.Get("extraRatePerLevel", true)
+    local maxExtraRate = argument.Get("maxExtraRate", true)
+
+    local passiveErin7 = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.PassiveErin7)
+    if passiveErin7 == nil then
+        return originRate
+    else 
+        local level = passiveErin7.Effects[1].Get("level")
+        local extraRate = utility.Clamp(level * extraRatePerLevel, constant.decimalZero, maxExtraRate)
+        return originRate + extraRate
+    end
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+function suit.GetDodgeSuccessCount(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local attackedAndMissAllies = utility.Where(
+        eventUtility.GetCharactersAttackedAndMissBySkill(skillEvent, false),
+        function (character)
+            return characterUtility.IsAlly(self, character)
+        end
+    )
+
+    return #attackedAndMissAllies
+end
+
+function suit.GetDodgeSuccessCondition(argument)
+    local self = argument.Get("this")
+    local deltaLevel = argument.Get("deltaLevel")
+
+    return
+       (not self.Health.IsDead) and
+       deltaLevel > 0
+end
+
+return suit

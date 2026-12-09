@@ -1,0 +1,36 @@
+local constant = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility = require("Utility")
+local characterFilter = require("CharacterFilter")
+local weaknessMark = require("PersistentStatus/WeaknessMark")
+
+local suit = {}
+
+local HasWeaknessMark = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.WeaknessMark)
+
+function suit.GetSkill3ExtraDamageRate(argument)
+    local actionTargets = argument.Get(constant.VariableName.ActionTargets, true)
+    local targetWithWeaknessMark = utility.Where(actionTargets, HasWeaknessMark)
+
+    if #targetWithWeaknessMark > 0 then
+        local deltaRate = argument.Get("extraDamageRatePerWeaknessMarkTarget", true)
+        return #targetWithWeaknessMark * deltaRate
+    else
+        return constant.decimalZero
+    end
+end
+
+function suit.GetSkill3AdditionalRestraintDamageRate(argument)
+    local totalWeaknessMarkLevel = utility.Sum(
+        characterFilter.AliveEnemies(argument),
+        weaknessMark.GetWeaknessMarkLevel,
+        0
+    )
+
+    local deltaRate = argument.Get("additionalRestraintDamageRatePerWeaknessMark", true)
+    local maxRate = argument.Get("maximumAdditionalRestraintDamageRatePerWeaknessMark", true)
+
+    return utility.Clamp(totalWeaknessMarkLevel * deltaRate, constant.decimalZero, maxRate)
+end
+
+return suit

@@ -1,0 +1,107 @@
+{
+  "$id": "1",
+  "$type": "Pinkcore.Gameplay.ArgumentSkillTrigger, Gameplay",
+  "_casterOp": {
+    "$id": "2",
+    "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+    "_variableName": "this"
+  },
+  "_skillOps": {
+    "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Optional.Option`1[[System.ValueTuple`2[[Pinkcore.Gameplay.ISkillViewInfo, Gameplay],[Pinkcore.Gameplay.ISkillEvent, Gameplay]], mscorlib]], Optional]][], Gameplay",
+    "$values": [
+      {
+        "$id": "3",
+        "$type": "Pinkcore.Gameplay.OptionSomeOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.ISkillViewInfo, Gameplay],[Pinkcore.Gameplay.ISkillEvent, Gameplay]], mscorlib]], Gameplay",
+        "_op": {
+          "$id": "4",
+          "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[System.ValueTuple`2[[Pinkcore.Gameplay.ISkillViewInfo, Gameplay],[Pinkcore.Gameplay.ISkillEvent, Gameplay]], mscorlib]], Gameplay",
+          "_variableStoreInfoOp": {
+            "$id": "5",
+            "$type": "Pinkcore.Gameplay.NewCompositeVariableStoreOperation, Gameplay",
+            "_variableStoreInfoOps": {
+              "$type": "Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]][], Gameplay",
+              "$values": [
+                {
+                  "$id": "6",
+                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_op": {
+                    "$id": "7",
+                    "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                  }
+                },
+                {
+                  "$id": "8",
+                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_op": {
+                    "$id": "9",
+                    "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                    "_tuples": {
+                      "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                      "$values": [
+                        {
+                          "$id": "10",
+                          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                          "Item1": "targets",
+                          "Item2": {
+                            "$id": "11",
+                            "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib],[System.Object, mscorlib]], Gameplay",
+                            "_op": {
+                              "$id": "12",
+                              "$type": "Pinkcore.Gameplay.ConstantOperation`1[[System.Collections.Generic.IReadOnlyCollection`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib]], Gameplay",
+                              "_value": {
+                                "$id": "13",
+                                "$type": "System.Collections.Generic.List`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], mscorlib",
+                                "$values": []
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "_op": {
+            "$id": "14",
+            "$type": "Pinkcore.Gameplay.LuaSkillOperation, Gameplay",
+            "_skillViewInfoName": "familiaSkill",
+            "_skillEventName": "familiaSkill",
+            "_skillInfo": {
+              "$id": "15",
+              "$type": "Pinkcore.Gameplay.SkillInfo, Gameplay",
+              "skillId": "familiaSkill",
+              "isSkill": false,
+              "isActiveSkill": false
+            },
+            "_skillSetting": {
+              "$id": "16",
+              "$type": "Pinkcore.Gameplay.LuaSkillOperation+SkillSetting, Gameplay",
+              "_modelId": "FamiliaSkill/familiaSkill_1",
+              "_skillName": "Skill",
+              "_parametersOp": {
+                "$id": "17",
+                "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                "_op": {
+                  "$id": "18",
+                  "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                }
+              }
+            },
+            "_luaFunctionCallerOp": {
+              "$id": "19",
+              "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+              "_variableName": "luaFunctionCaller"
+            },
+            "_characterUnitSchedulerManagerOp": {
+              "$id": "20",
+              "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.ICharactersSchedulerInfoManager, Gameplay]], Gameplay",
+              "_variableName": "schedulerManager"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

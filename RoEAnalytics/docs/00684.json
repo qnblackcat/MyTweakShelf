@@ -1,0 +1,62 @@
+local itemType = require("Mode.ItemType")
+
+StageSetting =
+	{
+		bossFight079BonusSetting =
+		{
+			max = decimal.fromStr("0.1"),
+			itemBonusSettings =
+			{
+				{
+					itemId = "suit_Amano_4",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.03"),
+				},
+				{
+					itemId = "suit_Ines_13",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.03"),
+				},
+				{
+					itemId = "suit_Fen_9",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.02"),
+				},
+                {
+					itemId = "suit_Erin_9",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.02"),
+				},
+                {
+					itemId = "suit_Keleira_6",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.02"),
+				},
+                {
+					itemId = "suit_Kart_12",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.02"),
+				},
+                {
+					itemId = "suit_Keleira_5",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.02"),
+				},
+                {
+					itemId = "suit_Ines_3",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.01"),
+				},
+                {
+					itemId = "suit_Kart_1",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.01"),
+				},
+                {
+					itemId = "suit_crowdemon_003",
+					itemType = itemType.BattleSuit,
+					bonusRate = decimal.fromStr("0.01"),
+				},
+			}
+		},
+	};

@@ -1,0 +1,294 @@
+local constant =
+{
+    decimalOne                 = decimal.fromStr("1"),
+    decimalZero                = decimal.fromStr("0"),
+
+    elementAgainstRate         = decimal.fromStr("1.35"),
+    pvpTypeAgainstRate         = decimal.fromStr("1.35"),
+
+    defenseConstant            = decimal.fromStr("3350"),
+    damageDiscountRateUpper    = decimal.fromStr("0.75"),
+    damageDiscountRateLower    = decimal.fromStr("0"),
+
+    baseHealthHitRate          = decimal.fromStr("0.4"),
+    healthHitRateLower         = decimal.fromStr("0.25"),
+    healthHitRateUpper         = decimal.fromStr("1"),
+
+    speedRateConstant          = decimal.fromStr("30000"),
+    totalSpeedRateLower        = decimal.fromStr("0"),
+
+    domiateDefeseRate          = decimal.fromStr("0.25"),
+
+    baseCriticalHitDamageRate  = decimal.fromStr("1.5"),
+
+    criticalHitRateConstant    = decimal.fromStr("20000"),
+    criticalHitDamageLower     = decimal.fromStr("1.5"),
+
+    effectHitRateUpper         = decimal.fromStr("1"),
+    effectHitRateLower         = decimal.fromStr("0"),
+
+    healGivenRateLower         = decimal.fromStr("0"),
+    shieldRateLower            = decimal.fromStr("0"),
+
+    attackRateLower            = decimal.fromStr("0.25"),
+    defenseRateLower           = decimal.fromStr("0.25"),
+    speedRatioLower            = decimal.fromStr("0.25"),
+    damageRateLower            = decimal.fromStr("0.5"),
+
+    attackUpperBoundRate       = decimal.fromStr("2.5"),
+
+    elementCheckType =
+    {
+        none              = "none",
+        forwardAgainst    = "forwardAgainst",
+        reverseAgainst    = "reverseAgainst",
+        nonForwardAgainst = "nonForwardAgainst",
+        nonReverseAgainst = "nonReverseAgainst",
+    },
+
+    Faction =
+    {
+        Player = 0,
+        Enemy  = 1,
+    },
+    actionCommandHit = "ActionCommandHit",
+    stageHit = "StageHit",
+    actionCommand =
+    {
+        hurtCommand = "HurtCommand",
+        sacrificeCommand = "SacrificeCommand",
+        healCommand = "HealCommand",
+        instantEffectCommand = "InstantEffectCommand",
+        persistentStatusCommand = "PersistentStatusCommand",
+        persistentStatusUpdateCommand = "PersistentStatusUpdateCommand",
+    },
+
+    ---@enum VariableName
+    VariableName =
+    {
+        -- ====== Global variables ======
+        OnProgressUpdate = "onProgressUpdate",
+        RequestSkillCommand = "requestSkillCommand",
+        OnRoundEvent = "onRoundEvent",
+        FactionManager = "factionManager",
+        Characters = "characters",
+        CharacterEventProcessorManager = "characterEventProcessorManager",
+        ActionIntentionEventProcessorManager = "actionIntentionEventProcessorManager",
+        RoundEventProcessorManager = "roundEventProcessorManager",
+        SkillChainManager = "skillChainManager",
+        CreateEventManager = "createEventManager",
+        RandomGenerator = "randomGenerator",
+        ElementManager = "elementManager",
+        PvpTypeManager = "pvpTypeManager",
+        PersistentStatusResolver = "persistentStatusResolver",
+        PersistentStatusClassifier = "persistentStatusClassifier",
+        PersistentStatusArgumentStore = "persistentStatusArgumentStore",
+        DamageScalerMap = "damageScalerMap",
+        LuaFunctionCaller = "luaFunctionCaller",
+        GameMode = "gameMode",
+        SchedulerManager = "schedulerManager",
+        GlobalVariables = "globalVariables",
+        stageCharacterUnit = "stageCharacterUnit",
+        -- ============
+
+        -- ====== Common argument keys ======
+        This       = "this",
+        Target     = "target",
+        Caster     = "caster",
+        SkillEvent = "skillEvent",
+        SkillEventSkillId = "skillEvent/skillId",
+        SkillEventSkillInfo = "skillEvent/skillInfo",
+        -- ============
+
+        ParentVariables = "parentVariables",
+        StringSeparator = ";",
+        PassiveCaster   = "passiveCaster",
+
+        -- ====== Character's constant variables ======
+        BasicAttributes = "basicAttributes",
+        ProgressMax = "progressMax",
+        ActionCommandProcessor = "actionCommandProcessor",
+        Behaviour = "behaviour",
+        Scheduler = "scheduler",
+        PersistentStatusInfoManager = "persistentStatusInfoManager",
+        CharacterEventProcessor = "characterEventProcessor",
+        RoundEventProcessor = "roundEventProcessor",
+        SkillReactors = "skillReactors",
+        CreateReactors = "createReactors",
+        ActionIntentionEventProcessor = "actionIntentionEventProcessor",
+        -- ============
+
+        -- ====== Character's variables ======
+        AttackRate = "attackRate",
+        DefenseRate = "defenseRate",
+        DamageReductionRate = "damageReductionRate",
+        DamageAbsorptionRate = "damageAbsorptionRate",
+        HealthHitRate = "healthHitRate",
+        ExtraDamage = "extraDamage",
+        DamageRate = "damageRate",
+        ExtraCriticalHitRate = "extraCriticalHitRate",
+        ExtraSkillAvoidanceRate = "extraSkillAvoidanceRate",
+        HealRate = "healRate",
+        ExtraCriticalDamageTakenRate = "extraCriticalDamageTakenRate",
+        ExtraDamageTakenRate = "extraDamageTakenRate",
+        StatusList = "statusList",
+        ShieldHealthGauge = "shieldHealthGauge",
+        Health = "health",
+        Progress = "progress",
+        SkillCDs = "skillCDs",
+        Skill1CD = "skill1CD",
+        Skill2CD = "skill2CD",
+        Skill3CD = "skill3CD",
+        ExtraHurtRevengeLevel = "extraHurtRevengeLevel",
+        IronyEffectCollection = "ironyEffectCollection",
+        IronyTarget = "ironyTarget",
+        OmitDamageCounter = "omitDamageCounter",
+        SkillReactorManager = "skillReactorManager",
+        ExtraSpeedRate = "extraSpeedRate",
+        ExtraRatioSpeed = "extraRatioSpeed",
+        HitRate = "hitRate",
+        AvdRate = "avdRate",
+        ExtraSkillHitRate = "extraSkillHitRate",
+        ExtraEffectHitRate = "extraEffectHitRate",
+        ExtraEffectResistanceRate = "extraEffectResistanceRate",
+        ExtraCriticalHitDamage = "extraCriticalHitDamage",
+        AmplifyRate = "amplifyRate",
+        IgnoreDamageReductionRate = "ignoreDamageReductionRate",
+        IgnoreDamageReductionTakenRate = "ignoreDamageReductionTakenRate",
+        ExtraAttack = "extraAttack",
+        ExtraDefense = "extraDefense",
+        ExtraRestraintDamageRate = "extraRestraintDamageRate",
+        HealGivenRate = "healGivenRate",
+        AdditionalRestraintDamageRate = "additionalRestraintDamageRate",
+        ExtraRestraintDamageTakenRate = "extraRestraintDamageTakenRate",
+        ShieldRate = "shieldRate",
+        ShieldGivenRate = "shieldGivenRate",
+
+        -- ============
+        SkillReactorInfo = "skillReactorInfo",
+        IsRemoved = "isRemoved",
+        IsNewAdded = "isNewAdded",
+        Targets = "targets",
+        ActionTargets = "actionTargets",
+        Creature = "creature",
+        NewCharacters = "newCharacters",
+        ExistCharacters = "existCharacters",
+        CharacterType = "characterType",
+        DamageTransferred = "damageTransferred",
+
+        -- ====== ActionCommandVariable ======
+        ActionCommandType = "actionCommandType",
+    },
+    SkillInfo =
+    {
+        Name = "skillInfo",
+        Key   =
+        {
+            IsSkill = "isSkill",
+            IsActiveSkill = "isActiveSkill",
+            SkillTags = "skillTags"
+        }
+    },
+    ---@enum GameMode
+    GameMode =
+    {
+        PvE = "PvE",
+        PvP = "PvP"
+    },
+    ---@enum AscendingComparer
+    AscendingComparer =
+    {
+        SamePriority = 0,
+        HigherPrioirty = -1,    -- sort(a,b) => min, ... a, b, ... max
+        LowerPriority = 1,      -- sort(a,b) => min, ... b, a, ... max
+    },
+    ActionCommandExtensiveType =
+    {
+        BleedingSacrifice = "BleedingSacrifice",
+        Frostbite = "Frostbite",
+    },
+    StageAttributeType =
+    {
+        Recovery = 0,
+        Damage = 1,
+    },
+    RoundEventType =
+    {
+        RoundStart   = 0,
+        RoundEnd     = 1,
+    },
+
+    -- skillCDVariableName for skillCDsTable
+    SkillCDVariableName =
+    {
+        "skillCooldown1",
+        "skillCooldown2",
+        "skillCooldown3",
+    },
+    SkillCasterType =
+    {
+        StageUnit = Csharp.GetType("Pinkcore.Gameplay.IStageUnit, Gameplay"),
+        FamiliaSkillUnit = Csharp.GetType("Pinkcore.Gameplay.FamiliaSkillUnit, Gameplay"),
+        CharacterUnit = Csharp.GetType("Pinkcore.Gameplay.ICharacterUnit, Gameplay"),
+    },
+    ActionCommandType =
+    {
+        HurtCommand = Csharp.GetType("Pinkcore.Gameplay.HurtCommand, Gameplay"),
+        SacrificeCommand = Csharp.GetType("Pinkcore.Gameplay.SacrificeCommand, Gameplay"),
+        EffectHurtCommand = Csharp.GetType("Pinkcore.Gameplay.EffectHurtCommand, Gameplay"),
+        HealCommand = Csharp.GetType("Pinkcore.Gameplay.HealCommand, Gameplay"),
+        DirectHealCommand = Csharp.GetType("Pinkcore.Gameplay.DirectHealCommand, Gameplay"),
+        InstantEffectCommand = Csharp.GetType("Pinkcore.Gameplay.InstantEffectCommand, Gameplay"),
+        PersistentStatusCommand = Csharp.GetType("Pinkcore.Gameplay.PersistentStatusCommand, Gameplay"),
+        PersistentStatusReplaceCommand = Csharp.GetType("Pinkcore.Gameplay.PersistentStatusReplaceCommand, Gameplay"),
+        PersistentStatusLevelAdjustCommand = Csharp.GetType("Pinkcore.Gameplay.PersistentStatusLevelAdjustCommand, Gameplay"),
+        PersistentStatusLifeCountAdjustCommand = Csharp.GetType("Pinkcore.Gameplay.PersistentStatusLifeCountAdjustCommand, Gameplay"),
+        ReviveCommand = Csharp.GetType("Pinkcore.Gameplay.ReviveCommand, Gameplay"),
+    },
+
+    STAGE_TYPE_ID = "Stage",
+    FAMILIA_TYPE_ID = "FamiliaSkillUnit",
+
+    ---@enum AttributeType
+    -- please don't modify following command and table manually
+    -- you can use Unity menu item [Pickcore / Gameplay / Serialize AttributeType to Lua Table] to update following table
+    --[AttributeType]GENERATED_TABLE_START
+    AttributeType =
+    {
+        AttackRate = 0,
+        DefenseRate = 1,
+        ExtraDamage = 2,
+        DamageReductionRate = 3,
+        DamageAbsorptionRate = 4,
+        HealthHitRate = 5,
+        DamageRate = 6,
+        CriticalHitRate = 7,
+        SkillAvoidanceRate = 8,
+        HealRate = 9,
+        ExtraDamageTakenRate = 10,
+        ExtraCriticalDamageTakenRate = 11,
+        DeprecatedExtraHurtRevengeLevel = 12,
+        ExtraSpeedRate = 13,
+        ExtraRatioSpeed = 14,
+        HitRate = 15,
+        AvdRate = 16,
+        ExtraSkillHitRate = 17,
+        ExtraEffectHitRate = 18,
+        ExtraEffectResistanceRate = 19,
+        ExtraCriticalHitDamage = 20,
+        AmplifyRate = 21,
+        IgnoreDamageReductionRate = 22,
+        IgnoreDamageReductionTakenRate = 23,
+        ExtraAllEnemyAttackDamageRate = 24,
+        ExtraAttack = 25,
+        ExtraDefense = 26,
+        ExtraRestraintDamageRate = 27,
+        HealGivenRate = 28,
+        ExtraRestraintDamageTakenRate = 29,
+        ShieldRate = 30,
+        ShieldGivenRate = 31,
+    }
+    --[AttributeType]GENERATED_TABLE_END
+}
+
+return constant

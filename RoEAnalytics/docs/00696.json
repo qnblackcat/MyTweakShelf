@@ -1,0 +1,29 @@
+local utility = require("Utility")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+
+local roundEventHurtLimitEffect = {}
+
+function roundEventHurtLimitEffect.GetHurtLimitOrNil(character, damage)
+    local limitEffects = utility.Where(
+        persistentEffect.GetAllEffectsFromCharacter(character),
+        function (effect)
+            return
+                effect.Get("type").Name == persistentEffect.Type.RoundEventHurtLimitEffect
+        end)
+
+    local limitValues = utility.Select(
+        limitEffects,
+        function (limitEffect)
+            return limitEffect.Get("limitValue")
+        end)
+
+    for _, limit in ipairs(limitValues) do        
+        if damage > limit then
+            damage = limit
+        end
+    end
+
+    return damage
+end
+
+return roundEventHurtLimitEffect

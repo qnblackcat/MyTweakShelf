@@ -1,0 +1,406 @@
+require("ActionOperation/Skill")
+local skillTargets = require("ActionOperation/SkillTargets")
+local action = require("ActionOperation/Action")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+local persistentLifedata = require("PersistentLifeData/PersistentLifeData")
+local eventUtility = require("Event/EventUtility")
+local eventConstant = require("Event/EventConstant")
+local characterUtility = require("CharacterUtility")
+local constant = require("Constant")
+local utility = require("Utility")
+local suspectStatus = require("PersistentStatus/Suspect")
+local characterFilter = require("CharacterFilter")
+
+local suit = Table.Create()
+
+local skill1Argument = Table.Create({
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/hurt/probability",
+    "skill1/addProgress/value",
+    "skill1/addProgress/probability"
+})
+
+local skill2Argument = Table.Create({
+    "skill2/suspect/level",
+    "skill2/suspect/probability",
+    "skill2/suspect/extraLevel",
+    "skill2/suspect/extraProbability",
+    })
+
+local skill3Argument = Table.Create({
+    "skill3/hurt/rate",
+    "skill3/hurt/constantPart",
+    "skill3/hurt/probability",
+    "skill3/attackDown/rounds",
+    "skill3/defenseDown/rounds",
+    "skill3/locked/rounds",
+    "skill3/probability"
+    })
+
+local artifactPassiveSkillArgument = Table.Create({
+    "artifact_passive/suspect/level",
+    "artifact_passive/suspect/probability",
+})
+
+local skill3PassiveSkillArgument = Table.Create({
+    "skill3_passive/lockedDamageRate/extraDamageRate",
+    "skill3_passive/debuffDamageRate/extraDamageRate",
+    })
+
+local function skill1(argument)
+    local hurt_argument = nil
+    local caster, targets = nil, nil
+    local addProgressProbability, progressValue = nil, nil
+    local mode
+    local hurtpointsFunc
+    local isCritical
+    if argument ~= nil then
+        caster  = argument.Get("this")
+
+        targets = skillTargets.Target.execute(argument)
+        hurt_argument = Table.Create(
+        {
+            rate = argument.Get(skill1Argument[1]).Get("value"),
+            constant = argument.Get(skill1Argument[2]).Get("value"),
+            probability = argument.Get(skill1Argument[3]).Get("value"),
+            mode = argument.Get("gameMode"),
+        })
+        progressValue = argument.Get(skill1Argument[4]).Get("value")
+        addProgressProbability = argument.Get(skill1Argument[5]).Get("value")
+
+        mode = argument.Get("gameMode")
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local crticalDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+        hurtpointsFunc = GetAttackHurtPointsFunc(hurt_argument["constant"], hurt_argument["rate"], crticalDamageRate)
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtpointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewProbabilityAction("addProgress", function ()
+            return addProgressProbability, AddProgressAction(caster, {caster}, progressValue, true, constant.decimalZero)
+        end)
+
+    })
+
+    return actions
+end
+
+local function skill2(argument)
+    local caster, targets = nil, nil
+    local suspectArgument = Table.CreateWithKeys({"level", "probability", "extraLevel", "extraProbability"})
+    local statusFunc = nil
+
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+
+        suspectArgument.level =  argument.Get(skill2Argument[1]).Get("value")
+        suspectArgument.probability = argument.Get(skill2Argument[2]).Get("value")
+        suspectArgument.extraLevel = argument.Get(skill2Argument[3]).Get("value")
+        suspectArgument.extraProbability = argument.Get(skill2Argument[4]).Get("value")
+
+        local suspectLevel = suspectArgument.level
+
+        if utility.ProbabilityCheck("suspect/extraProbability", suspectArgument.extraProbability) then
+            suspectLevel = suspectLevel + suspectArgument.extraLevel
+        end
+        statusFunc = function (target)
+            return  persistentStatus.Suspect(suspectLevel, argument, target)
+        end
+    end
+
+    local actions = Table.Create(
+    {
+        NewProbabilityAction("suspect", function ()
+            return suspectArgument.probability, AddPersistentStatusActionForStatusFunc(caster, targets, statusFunc, true, constant.decimalZero)
+        end)
+    })
+
+    return actions
+end
+
+local function getAliveEnemiesWithSuspect(argument)
+    return
+        utility.Where(
+            characterFilter.AliveEnemies(argument),
+            persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Suspect))
+end
+
+--[[
+    Return a function to check whether a character meets a specific  suspectLevel level.
+--]]
+---@param targetLevel integer
+---@return function
+---```lua
+---    return function (character) return boolean
+---```
+local function suspectLevelConditionFunction(targetLevel)
+    return
+        persistentStatus.LevelConditionFunction(
+            persistentStatus.Name.Suspect,
+            suspectStatus.GetStatusLevel,
+            function (level)
+                return level >= targetLevel
+            end)
+end
+
+
+local function skill3(argument)
+    local hurt_argument = nil
+    local caster, targets = nil, nil
+    local attackDownStatusFunc, defendDownStatusFunc, lockedStatusFunc = nil, nil, nil
+    local suspectStatusFunc = nil
+    local hurtpointsFunc, mode, isCritical
+    local consumeSuspect = false
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = skillTargets.AliveEnemies.execute(argument)
+        hurt_argument = Table.Create(
+        {
+            rate = argument.Get(skill3Argument[1]).Get("value"),
+            constant = argument.Get(skill3Argument[2]).Get("value"),
+            probability = argument.Get(skill3Argument[3]).Get("value"),
+            mode = argument.Get("gameMode"),
+        })
+        local attackDownRounds, defendDownRounds, lockedRounds = nil, nil, nil
+        attackDownRounds  = argument.Get(skill3Argument[4]).Get("value")
+        defendDownRounds  = argument.Get(skill3Argument[5]).Get("value")
+        lockedRounds      = argument.Get(skill3Argument[6]).Get("value")
+
+        local probability = argument.Get(skill3Argument[7]).Get("value")
+
+        consumeSuspect    = utility.ProbabilityCheck("consumeSuspect", probability)
+
+        attackDownStatusFunc  = function (target)
+            return persistentStatus.StrongAttackDown(attackDownRounds, argument, target)
+        end
+        defendDownStatusFunc  = function (target)
+            return persistentStatus.StrongDefenseDown(defendDownRounds, argument, target)
+        end
+        lockedStatusFunc      = function (target)
+            return persistentStatus.Locked(lockedRounds, argument, target)
+        end
+
+        suspectStatusFunc = function (target)
+            return persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Suspect)
+        end
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local crticalDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+        hurtpointsFunc = GetAttackHurtPointsFunc(hurt_argument["constant"], hurt_argument["rate"], crticalDamageRate)
+
+    end
+    local actions = Table.Create(
+    {
+
+        NewAction("hurt",  function () return
+            AddHurtAction(caster, targets, hurtpointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, true) end),
+        -- use tagets to cache aliveEnemiesWithSuspect
+        NewAction("strongAttackDown", function (newArgument)
+            targets = getAliveEnemiesWithSuspect(newArgument)
+            local attackDownTargets = utility.Where(
+                targets,
+                suspectLevelConditionFunction(1)
+            )
+            return consumeSuspect and AddPersistentStatusActionForStatusFunc(caster, attackDownTargets, attackDownStatusFunc, false, constant.decimalZero) or {}
+        end),
+        NewAction("strongDefenseDown", function ()
+            local defenseDownTargets = utility.Where(
+                targets,
+                suspectLevelConditionFunction(2)
+            )
+            return consumeSuspect and AddPersistentStatusActionForStatusFunc(caster, defenseDownTargets, defendDownStatusFunc, false, constant.decimalZero) or {}
+        end),
+        NewAction("locked", function ()
+            local lockedTargets = utility.Where(
+                targets,
+                suspectLevelConditionFunction(3)
+            )
+            return consumeSuspect and AddPersistentStatusActionForStatusFunc(caster, lockedTargets, lockedStatusFunc, true, constant.decimalZero) or {}
+        end),
+        NewAction("removeSuspect", function ()
+            return consumeSuspect and RemovePersistentStatusAction(caster, targets, suspectStatusFunc, true, true, constant.decimalZero) or {}
+        end)
+    })
+    return actions
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Passive Reactors
+-------------------------------------------------------------------------------
+--]]
+function suit.Skill2PassiveCondition(argument)
+    local skillEvent  = argument.Get("skillEvent")
+    local caster      = argument.Get("caster")
+    local self        = argument.Get("this")
+    -- local isActiveSkill = true
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+    local probability = argument.Get("skill2_passive/suspect/probability").Get("value")
+    return
+        characterUtility.IsEnemy(self, caster) and
+        not self.Health.IsDead and
+        not caster.Health.IsDead and
+        isActiveSkill and
+        utility.ProbabilityCheck("skill2_passive/suspect/probability", probability)
+end
+
+local function skill2PassiveSkill(argument)
+    local caster, targets = nil, nil
+    local statusFunc = nil
+
+
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+        local suspectLevel = argument.Get("skill2_passive/suspect/level").Get("value")
+        statusFunc = function (target)
+            return persistentStatus.Suspect(suspectLevel, argument, target)
+        end
+
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("suspect", function ()
+            -- Early Check probability in PassiveCondition
+               return AddPersistentStatusActionForStatusFunc(caster, targets, statusFunc, true, constant.decimalZero)
+        end),
+    })
+    return actions
+end
+function suit.Skill3PassiveCondition(argument)
+    local self = argument.Get("this")
+    local creature = argument.Get("creature")
+    return
+        (not self.Health.IsDead) and
+        characterUtility.IsAlly(self, creature)
+end
+
+local function skill3PassiveSkill(argument)
+    local caster, targets = nil, nil
+    local status = nil
+
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = {argument.Get("creature")}
+        local lockedDamageRate = argument.Get(skill3PassiveSkillArgument[1], true)
+        local debuffDamageRate = argument.Get(skill3PassiveSkillArgument[2], true)
+
+        local isSkill3Evolved = caster.Get("isSkill3Evolved", true)
+
+        local effects =
+        {
+            persistentEffect.CreateLuaFunctionCasterAttributeEffect(
+                constant.AttributeType.DamageRate,
+                "Suit/suit_Rana_6",
+                "GetTargetLockedDamageRate",
+                caster,
+                {
+                    ["lockedDamageRate"] = lockedDamageRate
+                }
+            )
+        }
+
+        if isSkill3Evolved then
+            table.insert(effects,
+            persistentEffect.CreateLuaFunctionCasterAttributeEffect(
+                constant.AttributeType.DamageRate,
+                "Suit/suit_Rana_6",
+                "GetTargetDebuffDamageRate",
+                caster,
+                {
+                    ["debuffDamageRate"] = debuffDamageRate
+                })
+            )
+        end
+
+        status = persistentStatus.Passive(
+            effects,
+            {
+                persistentLifedata.TargetExistLifeData(caster)
+            })
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("skill3Passive", function ()
+               return AddPersistentStatusAction(caster, targets, status, true, constant.decimalZero)
+        end),
+    })
+    return actions
+end
+
+function suit.GetTargetLockedDamageRate(argument, castee, localVariables)
+    local self = argument.Get("this")
+    local casteeHasLocked = persistentStatus.GetCharacterFirstStatus(castee, persistentStatus.Name.Locked) ~= nil
+
+    if  characterUtility.IsEnemy(self, castee) and
+        casteeHasLocked then
+        return localVariables.Get("lockedDamageRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+function suit.GetTargetDebuffDamageRate(argument, castee, localVariables)
+    local self = argument.Get("this")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local casteeHasDebuff =  utility.Any
+    (
+        castee.PersistentStatusInfoManager.NonPassiveStatusCollection,
+        function (status)
+            return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+        end
+    )
+
+    if  characterUtility.IsEnemy(self, castee) and
+        casteeHasDebuff then
+        return localVariables.Get("debuffDamageRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+
+local function artifactPassiveSkill(argument)
+    local caster, targets = nil, nil
+    local statusFunc = nil
+    local probability = nil
+
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = characterFilter.AliveEnemies(argument)
+        -- targets = characterFilter.RandomAliveEnemy(argument)
+        local suspectLevel = argument.Get(artifactPassiveSkillArgument[1]).Get("value")
+        statusFunc = function (target)
+            return persistentStatus.Suspect(suspectLevel, argument, target)
+        end
+        probability = argument.Get(artifactPassiveSkillArgument[2]).Get("value")
+    end
+
+    local actions = Table.Create(
+    {
+        NewProbabilityAction("suspect", function ()
+            return probability, AddPersistentStatusActionForStatusFunc(caster, targets, statusFunc, true, constant.decimalZero)
+        end)
+    })
+    return actions
+
+end
+
+suit.skill1 = NewSkill(skill1, skill1Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+suit.skill2 = NewSkill(skill2, skill2Argument, {}, {})
+suit.skill3 = NewSkill(skill3, skill3Argument, {}, {NewActionTag(skillTargets.AliveEnemies.tags, {"Hurt"})})
+suit.skill2PassiveSkill = NewSkill(skill2PassiveSkill, {}, {}, {})
+suit.skill3PassiveSkill = NewSkill(skill3PassiveSkill, {}, {}, {})
+suit.artifactPassiveSkill = NewSkill(artifactPassiveSkill, {}, {}, {})
+
+return suit

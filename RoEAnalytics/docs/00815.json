@@ -1,0 +1,232 @@
+require("ActionOperation/Skill")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local action = require("ActionOperation/Action")
+local constant = require("Constant")
+local skillTargets = require("ActionOperation/SkillTargets")
+local characterFilter = require("CharacterFilter")
+local utility = require("Utility")
+local eventUtility = require("Event.EventUtility")
+local characterUtility = require("CharacterUtility")
+
+local suit = Table.Create()
+
+
+local skill1Argument = Table.Create(
+{
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/buffKart10/maxCount",
+})
+local function skill1(argument)
+    local caster, targets
+    local mode
+    local hurtConstantPart, hurtRate, isCritical, hurtPointsFunc, statusCount
+    local status
+    local maxCount = 0
+    local self
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.Target.execute(argument)
+
+        mode = argument.Get("gameMode")
+        hurtRate = argument.Get(skill1Argument[1], true)
+        hurtConstantPart = argument.Get(skill1Argument[2], true)
+        maxCount = argument.Get(skill1Argument[3], true)
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(hurtConstantPart, hurtRate, criticalHitDamageRate)
+        status = persistentStatus.BuffKart10(argument)
+        statusCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.BuffKart10)
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewAction("buffKart10", function (...)
+            return  statusCount < maxCount and AddPersistentStatusAction(caster, {self}, status, false, constant.decimalZero) or {}
+        end),
+    })
+
+    return actions
+end
+
+local skill2Argument = Table.Create(
+{
+    "skill2/hurt/rate",
+    "skill2/hurt/constantPart",
+    "skill2/buffKart10/maxCount",
+    "skill2/buffKart10Evolved/maxCount",
+})
+
+local function skill2(argument)
+    local caster, targets, self
+    local mode
+    local hurtConstantPart, hurtRate, isCritical, hurtPointsFunc, statusCount
+    local maxCount = 0
+    local maxCountEvolvedEffect = 0
+    local isSkill2Evolved = false
+    local status
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.Target.execute(argument)
+
+        mode = argument.Get("gameMode")
+        hurtRate = argument.Get(skill2Argument[1], true)
+        hurtConstantPart = argument.Get(skill2Argument[2], true)
+        maxCount = argument.Get(skill2Argument[3], true)
+        isSkill2Evolved = self.Get("isSkill2Evolved", true)
+        maxCountEvolvedEffect = isSkill2Evolved and argument.Get(skill2Argument[4], true) or 0
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(hurtConstantPart, hurtRate, criticalHitDamageRate)
+        status = persistentStatus.BuffKart10(argument)
+        statusCount = persistentStatus.GetSpecificStatusCount(self, persistentStatus.Name.BuffKart10)
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewAction("buffKart10", function (...)
+            return statusCount < maxCount and AddPersistentStatusAction(caster, {self}, status, false, constant.decimalZero) or {}
+        end),
+        NewAction("buffKart10Evolved", function (...)
+            if not isSkill2Evolved then
+                return {}
+            end
+
+            return statusCount < maxCountEvolvedEffect and AddPersistentStatusAction(caster, {self}, status, false, constant.decimalZero) or {}
+        end),
+    })
+
+    return actions
+end
+
+local skill3Argument = Table.Create(
+{
+    "skill3/hurt/rate",
+    "skill3/hurt/constantPart",
+    "skill3/hurt/extraRatePerStatus",
+    "skill3/hurt/maxExtraRate",
+})
+
+local function skill3(argument)
+    local caster, targets, self
+    local mode
+    local isCritical, hurtPointsFunc
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.Target.execute(argument)
+
+        mode = argument.Get("gameMode")
+        local originHurtRate = argument.Get(skill3Argument[1], true)
+        local hurtConstantPart = argument.Get(skill3Argument[2], true)
+
+        local statusCount = 0
+        local persistentStatusClassifier = argument.Get(constant.VariableName.PersistentStatusClassifier)
+
+        local aliveAllies = characterFilter.AliveAllies(argument)
+        for i, character in ipairs(aliveAllies) do
+            local buffStatus = utility.Where(
+                character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+                function (status)
+                    return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Buff
+                end
+            )
+            statusCount = statusCount + #buffStatus
+        end
+
+        local extraRatePerStatus = argument.Get(skill3Argument[3], true)
+        local maxExtraRate = argument.Get(skill3Argument[4], true)
+
+        local hurtRate = originHurtRate + utility.Clamp(extraRatePerStatus * statusCount, constant.decimalZero, maxExtraRate)
+        isCritical = GetIsCritical(mode, caster, false)
+
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(hurtConstantPart, hurtRate, criticalHitDamageRate)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+         end),
+    })
+    return actions
+
+end
+
+
+
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+
+function suit.IsSelfRoundEndWithoutPassive(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+
+    local isRoundEnd = eventUtility.IsRoundEndSkill(argument)
+    local selfHasPassiveStatus =
+        utility.Any(
+            self.PersistentStatusInfoManager.AllStatusCollection,
+            function (status)
+                return status.Id ==  persistentStatus.Name.PassiveKart10
+            end)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundEnd and
+        (not selfHasPassiveStatus)
+end
+
+--[[
+    Used at PersistentStatus CustomLogicLifeData Logic
+    return true while lifedata still remain, return false when status finished
+--]]
+function suit.IsNotTrigged(argument)
+    local status  = argument.Get("status")
+    local skillReactorEffect = status.Effects[1]
+    local skillReactorArgument = skillReactorEffect.Get("skillReactor/argument")
+    local triggeredTimes = skillReactorArgument.Get("triggeredTimes", true)
+
+    return triggeredTimes == 0
+end
+
+function suit.IsAddedStatusBySkill(argument)
+    local self                       = argument.Get("this")
+    local skillEvent                 = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local caster                     = argument.Get("caster")
+
+    local isAddedStatus = eventUtility.IsCharactersNewlyAddStatusTypeBySkill(
+        skillEvent, self, persistentStatusClassifier, PersistentStatusType.Buff)
+
+    return
+        caster ~= self and
+        characterUtility.IsAlly(self, caster) and
+        isAddedStatus
+
+
+end
+
+
+suit.skill1 = NewSkill(skill1, {}, {}, {})
+suit.skill2 = NewSkill(skill2, {}, {}, {})
+suit.skill3 = NewSkill(skill3, {}, {}, {})
+
+
+
+return suit

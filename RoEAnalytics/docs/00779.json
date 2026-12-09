@@ -1,0 +1,55 @@
+local utility = require("Utility")
+local constant = require("Constant")
+local variableFunction = Table.Create()
+
+-- convert ItemMap to <string, decimal> and set defaultValue
+local function convertItemMap(items)
+    local table = Table.Create()
+    for key, value in pairs(items) do
+        table[key] = utility.Decimal(value)
+    end
+    return table
+end
+
+function variableFunction.BossFightVariable(itemMap)
+    local itemTable = convertItemMap(itemMap)
+    local found, itemValue  = table.TryGetValue(itemTable,"BossFightEnhancer/bossfight_enhancer_001")
+    local value = found and itemValue / utility.Decimal(1) * utility.Decimal(0.05) or constant.decimalZero
+
+    return
+    {
+        passiveDamageRate = utility.Clamp(value, constant.decimalZero, utility.Decimal(10))
+    }
+end
+
+local function addBrutalStrikeVariable(table, addVulnerable_level, addVulnerable_rounds, addDamageReductionRate_rate)
+    table.brutalStrike_addVulnerable_level = addVulnerable_level
+    table.brutalStrike_addVulnerable_rounds = addVulnerable_rounds
+    table.brutalStrike_addDamageReductionRate_rate = addDamageReductionRate_rate
+    return table
+end
+
+local function addDeathCurseVariable(table, maxHealthPointsCoefficient)
+    table.deathCurse_maxHealthPointsCoefficient = maxHealthPointsCoefficient
+    return table
+end
+
+function variableFunction.TestDeathCurseVariable(itemMap)
+    local table = {}
+    addDeathCurseVariable(table, utility.Decimal(0.1))
+    return table
+end
+
+function variableFunction.DeathCurseVariable(itemMap)
+    local table = {}
+    addDeathCurseVariable(table, utility.Decimal(0.2))
+    return table
+end
+
+function variableFunction.TestBrutalStrikeVariable(itemMap)
+    local table = {}
+    addBrutalStrikeVariable(table, utility.Decimal(2), utility.Decimal(2), utility.Decimal(-0.25))
+    return table
+end
+
+return variableFunction

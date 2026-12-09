@@ -1,0 +1,132 @@
+--[[
+    Classifier module.
+    Classifies skills (bool flags) and actions (ActionCategory enum).
+    Reusable by all AI files (normal AI, boss AI, etc.) to avoid reimplementing classification.
+--]]
+
+local constants = require("AIModule.v2.Constants")
+local collections = require("AIModule.v2.Collections")
+local actionTargetResolver = require("AIModule.v2.ActionTargetResolver")
+
+local Classifier = {}
+
+local _IsHurtSetting = function(setting)
+    for _, key in pairs(setting) do
+        local result = string.find(key, "Hurt")
+        if result ~= nil then
+            return true
+        end
+    end
+
+    return false
+end
+
+--[[
+    Check if the given skill is a hurt skill based on its action tags.
+--]]
+---@return boolean
+function Classifier.IsHurtSkill(skill)
+    return #actionTargetResolver.FindAllActionTargets(skill.tags.actions, _IsHurtSetting) > 0
+end
+
+--[[
+    Check if the given skill is a healing skill based on its action tags.
+--]]
+---@return boolean
+function Classifier.IsHealingSkill(skill)
+    return #actionTargetResolver.FindAllActionTargetsOfSetting(skill.tags.actions, constants.SettingKeys.Heal) > 0
+end
+
+--[[
+    Check if the given skill is a debuff removal skill based on its action tags.
+--]]
+---@return boolean
+function Classifier.IsDebuffRemovalSkill(skill)
+    return #actionTargetResolver.FindAllActionTargetsOfSetting(skill.tags.actions, constants.SettingKeys.RemoveDebuff) > 0
+end
+
+--[[
+    Classify a skill into a result table with bool flags.
+    The result carries the skill reference and all classification flags,
+    so downstream functions (isUsable, pickTargets) can use the flags
+    without re-calling the classification functions.
+--]]
+---@return table { skill, IsHealingSkill: bool, IsDebuffRemovalSkill: bool, IsHurtSkill: bool }
+function Classifier.ClassifySkill(skill)
+
+    local isHealingSkill = Classifier.IsHealingSkill(skill)
+    local isDebuffRemovalSkill = Classifier.IsDebuffRemovalSkill(skill)
+    local isHurtSkill = Classifier.IsHurtSkill(skill)
+
+    return {
+        Skill = skill,
+        IsHealingSkill = isHealingSkill,
+        IsDebuffRemovalSkill = isDebuffRemovalSkill,
+        IsHurtSkill = isHurtSkill,
+        IsUnclassifiedSkill = (not isHealingSkill) and (not isDebuffRemovalSkill) and (not isHurtSkill)
+    }
+end
+
+--[[
+    Classify a single action into an ActionCategory enum value.
+    Checks action.setting against known SettingKeys.
+    A single action can only be one class.
+--]]
+---@return number ActionCategory enum value
+function Classifier.GetActionCategory(action)
+    if _IsHurtSetting(action.setting) then
+        return constants.ActionCategory.Hurt
+    elseif collections.ContainsAny(action.setting, constants.SettingKeys.Heal) then
+        return constants.ActionCategory.Healing
+    elseif collections.ContainsAny(action.setting, constants.SettingKeys.RemoveDebuff) then
+        return constants.ActionCategory.DebuffRemoval
+    else
+        return constants.ActionCategory.Default
+    end
+end
+
+--[[
+    Filter actions to only those whose target list contains "Target".
+--]]
+---@return table list of actions (may be empty)
+function Classifier.FilterActionsWithTargetKey(actions)
+    local result = {}
+
+    for _, action in ipairs(actions) do
+        if collections.ContainsElement(action.target, "Target") then
+            table.insert(result, action)
+        end
+    end
+
+    return result
+end
+
+--[[
+    Get all distinct ActionCategories among actions targeting "Target",
+    sorted from highest to lowest priority.
+    Returns { ActionCategory.Default } if no action targets "Target".
+--]]
+---@return table list of ActionCategory enum values (never empty)
+function Classifier.GetActionCategoriesWithTargetKey(actions)
+    local targetActions = Classifier.FilterActionsWithTargetKey(actions)
+
+    local seen = {}
+    local result = {}
+
+    for _, action in ipairs(targetActions) do
+        local actionCategory = Classifier.GetActionCategory(action)
+        if not seen[actionCategory] then
+            seen[actionCategory] = true
+            table.insert(result, actionCategory)
+        end
+    end
+
+    if #result == 0 then
+        return { constants.ActionCategory.Default }
+    end
+
+    table.sort(result, function(a, b) return a > b end)
+    return result
+end
+
+return Classifier

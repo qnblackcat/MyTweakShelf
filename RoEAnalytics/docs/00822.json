@@ -1,0 +1,32 @@
+local battleFormula   = require("BattleFormula")
+local characterFilter = require("CharacterFilter")
+local constant        = require("Constant")
+local eventUtility    = require("Event/EventUtility")
+local utility         = require("Utility")
+
+local suit = {}
+
+function suit.GetTotalHealRate(argument)
+    local passiveExtraHealRate = argument.Get("passiveExtraHealRate")
+    local baseHealRate         = battleFormula.GetCommonHealRate(argument)
+
+    return baseHealRate + passiveExtraHealRate
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Reactor: cast HealthDisabled to caster if attacked.
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetPassiveHealthDisabledReactorCondition(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+
+    return
+        (not caster.Health.IsDead) and
+        self ~= caster and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, true, true)
+end
+
+return suit

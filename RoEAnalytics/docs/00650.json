@@ -1,0 +1,48 @@
+local common = require("AIModule.common")
+local constant = require("Constant")
+local defaultPriority = Table.Create({4,3,2,1})
+
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, table, param)
+    local skillPriority = (param and param.skillPriority) or defaultPriority
+    local threshold = param and param.healThreshold or common.HpRateThreshold
+    -- use decimalOne for healThreshold to skip threshold check
+    for _, index in ipairs(skillPriority) do
+        if index <= #info.Self.Skills then
+            local skill = info.Self.Skills[index]
+            if skill.IsActive then
+                if common.isHealingSkill(skill) then
+                    local healingTarget = common.TryGetQualifiedHealingTarget(info, skill, threshold)
+                    if healingTarget ~= nil then
+                        --determine select target by potentialTargets
+                        if skill.potentialTargets == nil then
+                            return index - 1, {}
+                        --if healingTarget is not relative to potentialTargets
+                        elseif common.containsElement(skill.potentialTargets, healingTarget) == false then
+                            return index - 1, common.tryChooseMinHpRateTarget(skill.potentialTargets)
+                        else
+                            return index - 1, { healingTarget }
+                        end
+                    end
+                else
+                    return index - 1, common.tryToChooseSelectedTarget(skill, info.Selected)
+                end
+            end
+        end
+    end
+
+    -- fallback to skill 1
+    return 0, common.tryToChooseSelectedTarget(info.Self.Skills[1], info.Selected)
+end
+
+return ai

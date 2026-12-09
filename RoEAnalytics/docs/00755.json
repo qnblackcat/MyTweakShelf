@@ -1,0 +1,17 @@
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local toxic = {}
+
+function toxic.IsSelfRoundEnd(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local toxic = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Toxic)
+
+    return
+        self == caster and
+        (not self.Health.IsDead) and
+        toxic ~= nil and
+        eventUtility.IsRoundEndSkill(argument)
+end
+
+return toxic

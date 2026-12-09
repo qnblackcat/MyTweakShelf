@@ -1,0 +1,35 @@
+local common = require("AIModule.common")
+local skillSequenceWithPriority = require("AIModule.skillSequenceWithPriority")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local uitility = require("Utility")
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+local function anyAllyHasUpsideDownCondition(battleStatus)
+    local allyWrapper = common.getAliveAllies(battleStatus, battleStatus.Self)
+    local statusGroup = { persistentStatus.Name.UpsideDown }
+
+    local upsideDownCondition = function (characterWrapper)
+        return persistentStatus.HasOneOfStatuses(characterWrapper.statusCollection, statusGroup)
+    end
+
+    return uitility.Any(allyWrapper, upsideDownCondition)
+end
+
+function ai.QueryCommand(info, table, param)
+    -- If any ally has upsideDown, prefer use skill3
+    if info.Self.Skills[3].IsActive and anyAllyHasUpsideDownCondition(info) then
+        return 2, {}
+    end
+
+    return skillSequenceWithPriority.QueryCommand(info, table, param)
+end
+return ai

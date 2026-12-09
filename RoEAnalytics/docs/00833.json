@@ -1,0 +1,67 @@
+local eventUtility = require("Event/EventUtility")
+local constant = require("Constant")
+local characterUtility = require("CharacterUtility")
+local common = require("Suit/common")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = {}
+ 
+
+--[[
+------------------------------------------------------------------------------------------------
+    passive SkillReactor
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetShieldDamage(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local coefficient = argument.Get("advancedSacrifice/coefficient", true)
+    return decimal.round(coefficient * eventUtility.GetCharacterTotalDamageOfSkill(skillEvent, self), 0)
+end
+
+function suit.Skill2PassiveCondition(argument)
+    local self = argument.Get("this")
+    local passiveCaster = argument.Get("passiveCaster")
+    local caster = argument.Get("caster")
+    local shieldDamage = argument.Get("shieldDamage")
+    local skillEvent = argument.Get("skillEvent")
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+    local hasShield = self.Health.HealthGauges[2].CurrentHealthPoints > 0
+
+    return passiveCaster == caster and
+        (not self.Health.IsDead) and
+        (not passiveCaster.Health.IsDead) and
+        isActiveSkill and
+        shieldDamage > constant.decimalZero and
+        hasShield
+end
+
+function suit.BuffKeleira6ReactorCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillInfo = argument.Get("skillEvent/skillInfo")
+    local isActiveSkill = skillInfo[constant.SkillInfo.Key.IsActiveSkill]
+    local skillTags = skillInfo[constant.SkillInfo.Key.SkillTags]
+    local isSkill3 = common.HasSkillTag(skillTags, common.SkillTag.Skill3)
+
+    return persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.BuffKeleira6) ~= nil and
+        characterUtility.IsAlly(self, caster) and
+        (not self.Health.IsDead) and
+        isActiveSkill and
+        isSkill3
+end
+
+function suit.BuffKeleira6CreatorCondition(argument)
+    local passiveCaster = argument.Get("passiveCaster")
+    local skillInfo = argument.Get(constant.SkillInfo.Name)
+    local isActiveSkill = skillInfo[constant.SkillInfo.Key.IsActiveSkill]
+    local skillTags = skillInfo[constant.SkillInfo.Key.SkillTags]
+    local isSkill3 = common.HasSkillTag(skillTags, common.SkillTag.Skill3)
+
+    return (not passiveCaster.Health.IsDead) and
+        persistentStatus.GetCharacterFirstStatus(passiveCaster, persistentStatus.Name.BuffKeleira6) ~= nil and
+        isActiveSkill and
+        isSkill3
+end
+
+return suit

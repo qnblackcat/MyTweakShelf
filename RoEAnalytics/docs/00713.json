@@ -1,0 +1,63 @@
+local characterFilter  = require("CharacterFilter")
+local characterUtility  = require("CharacterUtility")
+local eventUtility     = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+local constant         = require("Constant")
+
+local debuffResonanceEnemy = {}
+
+-- called on enemy, so count ally --
+function debuffResonanceEnemy.ShouldUpdateDebuffResonanceEnemy(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local addDebuffCharacters = eventUtility.GetCharactersAddStatusTypeBySkill(skillEvent, persistentStatusClassifier, PersistentStatusType.Debuff)
+    local removeDebuffCharacters = eventUtility.GetCharactersRemoveStatusTypeBySkill(skillEvent, persistentStatusClassifier, PersistentStatusType.Debuff)
+    local hasDebuffResonance = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.DebuffResonanceEnemy)
+
+    local hasDebuffResonanceEnemy = hasDebuffResonance(self)
+    local hasEnemyAddDebuff = utility.Any(
+        addDebuffCharacters,
+        function (character)
+            return characterUtility.IsEnemy(self, character)
+        end)
+    local hasEnemyRemoveDebuff = utility.Any(
+        removeDebuffCharacters,
+        function (character)
+            return characterUtility.IsEnemy(self, character)
+        end)
+
+    return (not hasDebuffResonanceEnemy) or hasEnemyAddDebuff or hasEnemyRemoveDebuff
+end
+
+function debuffResonanceEnemy.GetReductionRateByEnemyDebuffsCount(argument)
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local provider = argument.Get("persistentStatusArgumentProvider")
+    local statusVariableStoreInfo = provider.GetPersistentStatusVariableStoreInfo(persistentStatus.Name.DebuffResonanceEnemy)
+    local damageReductionRatePerBuff = statusVariableStoreInfo.Get("damageReductionRate/deltaValue", true)
+    local maxRate = statusVariableStoreInfo.Get("damageReductionRate/maxValue", true)
+
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+
+    local debuffsCount = utility.Sum(
+        aliveEnemies,
+        function (enemy)
+            local debuffs = utility.Where(
+                enemy.PersistentStatusInfoManager.AllStatusCollection,
+                function (status)
+                    return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+                end)
+            return #debuffs
+        end)
+
+    local increaseReductionRate = utility.Clamp(
+        debuffsCount * damageReductionRatePerBuff,
+        constant.decimalZero,
+        maxRate
+    )
+
+    return increaseReductionRate
+end
+
+return debuffResonanceEnemy

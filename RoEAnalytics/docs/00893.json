@@ -1,0 +1,3014 @@
+{
+  "$id": "1",
+  "$type": "Pinkcore.Gameplay.PersistentStatusResolverManager, Gameplay",
+  "_resolvers": {
+    "$type": "Pinkcore.Gameplay.IPersistentStatusResolver[], Gameplay",
+    "$values": [
+      {
+        "$id": "2",
+        "$type": "Pinkcore.Gameplay.PersistentStatusShieldRateTransformer, Gameplay",
+        "_shieldPointOp": {
+          "$id": "3",
+          "$type": "Pinkcore.Gameplay.DynValueNumberConvertOperation`1[[System.Int32, mscorlib]], Gameplay",
+          "_op": {
+            "$id": "4",
+            "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+            "_luaFunctionCallerOp": {
+              "$id": "5",
+              "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+              "_variableName": "luaFunctionCaller"
+            },
+            "_modelId": "BattleFormula",
+            "_functionName": "GetShieldPoints",
+            "_parametersOp": {
+              "$id": "6",
+              "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+              "_op": {
+                "$id": "7",
+                "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+              }
+            }
+          }
+        }
+      },
+      {
+        "$id": "8",
+        "$type": "Pinkcore.Gameplay.PersistentStatusInteractionAcceptor, Gameplay",
+        "_unacceptableStatusIdPairs": {
+          "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]][], mscorlib",
+          "$values": [
+            {
+              "$id": "9",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDefenseDown",
+              "Item2": "DefenseDown"
+            },
+            {
+              "$id": "10",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongBleeding",
+              "Item2": "Bleeding"
+            },
+            {
+              "$id": "11",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongAttackDown",
+              "Item2": "AttackDown"
+            },
+            {
+              "$id": "12",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Shield",
+              "Item2": "RadiantShield"
+            },
+            {
+              "$id": "13",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongShield",
+              "Item2": "RadiantShield"
+            },
+            {
+              "$id": "14",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongShield",
+              "Item2": "Shield"
+            },
+            {
+              "$id": "15",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDamageTransfer",
+              "Item2": "DamageTransfer"
+            },
+            {
+              "$id": "16",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExtremeDamageTransfer",
+              "Item2": "DamageTransfer"
+            },
+            {
+              "$id": "17",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExtremeDamageTransfer",
+              "Item2": "StrongDamageTransfer"
+            },
+            {
+              "$id": "18",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDefenseUp",
+              "Item2": "DefenseUp"
+            },
+            {
+              "$id": "19",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongAttackUp",
+              "Item2": "AttackUp"
+            },
+            {
+              "$id": "20",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExAttackUp",
+              "Item2": "AttackUp"
+            },
+            {
+              "$id": "21",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExAttackUp",
+              "Item2": "StrongAttackUp"
+            },
+            {
+              "$id": "22",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongThorns",
+              "Item2": "Thorns"
+            },
+            {
+              "$id": "23",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongCriticalHitRateUp",
+              "Item2": "CriticalHitRateUp"
+            },
+            {
+              "$id": "24",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongSkillAvoidanceRateUp",
+              "Item2": "SkillAvoidanceRateUp"
+            },
+            {
+              "$id": "25",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDestroy",
+              "Item2": "Destroy"
+            },
+            {
+              "$id": "26",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Duel",
+              "Item2": "Irony"
+            },
+            {
+              "$id": "27",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Aphrodisiac",
+              "Item2": "HealRateUp"
+            },
+            {
+              "$id": "28",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongRegen",
+              "Item2": "Regen"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "29",
+        "$type": "Pinkcore.Gameplay.PersistentStatusIdReplacer, Gameplay",
+        "_replaceStatusIdPairs": {
+          "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]][], mscorlib",
+          "$values": [
+            {
+              "$id": "30",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDefenseDown",
+              "Item2": "DefenseDown"
+            },
+            {
+              "$id": "31",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongBleeding",
+              "Item2": "Bleeding"
+            },
+            {
+              "$id": "32",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongAttackDown",
+              "Item2": "AttackDown"
+            },
+            {
+              "$id": "33",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Shield",
+              "Item2": "RadiantShield"
+            },
+            {
+              "$id": "34",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongShield",
+              "Item2": "RadiantShield"
+            },
+            {
+              "$id": "35",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongShield",
+              "Item2": "Shield"
+            },
+            {
+              "$id": "36",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDamageTransfer",
+              "Item2": "DamageTransfer"
+            },
+            {
+              "$id": "37",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExtremeDamageTransfer",
+              "Item2": "DamageTransfer"
+            },
+            {
+              "$id": "38",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExtremeDamageTransfer",
+              "Item2": "StrongDamageTransfer"
+            },
+            {
+              "$id": "39",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDefenseUp",
+              "Item2": "DefenseUp"
+            },
+            {
+              "$id": "40",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongAttackUp",
+              "Item2": "AttackUp"
+            },
+            {
+              "$id": "41",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExAttackUp",
+              "Item2": "AttackUp"
+            },
+            {
+              "$id": "42",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExAttackUp",
+              "Item2": "StrongAttackUp"
+            },
+            {
+              "$id": "43",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongThorns",
+              "Item2": "Thorns"
+            },
+            {
+              "$id": "44",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongCriticalHitRateUp",
+              "Item2": "CriticalHitRateUp"
+            },
+            {
+              "$id": "45",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongSkillAvoidanceRateUp",
+              "Item2": "SkillAvoidanceRateUp"
+            },
+            {
+              "$id": "46",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDestroy",
+              "Item2": "Destroy"
+            },
+            {
+              "$id": "47",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Duel",
+              "Item2": "Irony"
+            },
+            {
+              "$id": "48",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Aphrodisiac",
+              "Item2": "HealRateUp"
+            },
+            {
+              "$id": "49",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongRegen",
+              "Item2": "Regen"
+            },
+            {
+              "$id": "50",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Irony",
+              "Item2": "Irony"
+            },
+            {
+              "$id": "51",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "RadiantShield",
+              "Item2": "RadiantShield"
+            },
+            {
+              "$id": "52",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "SatansGift",
+              "Item2": "SatansGift"
+            },
+            {
+              "$id": "53",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Doping_I",
+              "Item2": "Doping_I"
+            },
+            {
+              "$id": "54",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Doping_Ex",
+              "Item2": "Doping_Ex"
+            },
+            {
+              "$id": "55",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Doping_Love",
+              "Item2": "Doping_Love"
+            },
+            {
+              "$id": "56",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Amplify",
+              "Item2": "Amplify"
+            },
+            {
+              "$id": "57",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "PvpExtraRate",
+              "Item2": "PvpExtraRate"
+            },
+            {
+              "$id": "58",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "LeveragedStrike",
+              "Item2": "LeveragedStrike"
+            },
+            {
+              "$id": "59",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffResonance",
+              "Item2": "BuffResonance"
+            },
+            {
+              "$id": "60",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffKeleira2",
+              "Item2": "BuffKeleira2"
+            },
+            {
+              "$id": "61",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "PassiveMustExtraSkill2",
+              "Item2": "PassiveMustExtraSkill2"
+            },
+            {
+              "$id": "62",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "PassiveRana8",
+              "Item2": "PassiveRana8"
+            },
+            {
+              "$id": "63",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "PassiveLynn4",
+              "Item2": "PassiveLynn4"
+            },
+            {
+              "$id": "64",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "PassiveLynn5",
+              "Item2": "PassiveLynn5"
+            },
+            {
+              "$id": "65",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffSera4",
+              "Item2": "BuffSera4"
+            },
+            {
+              "$id": "66",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "DebuffResonance",
+              "Item2": "DebuffResonance"
+            },
+            {
+              "$id": "67",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "SwiftRemain",
+              "Item2": "SwiftRemain"
+            },
+            {
+              "$id": "68",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffInes12",
+              "Item2": "BuffInes12"
+            },
+            {
+              "$id": "69",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffKeleira3",
+              "Item2": "BuffKeleira3"
+            },
+            {
+              "$id": "70",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "OppressivenessLock",
+              "Item2": "OppressivenessLock"
+            },
+            {
+              "$id": "71",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "DebuffResonanceEnemy",
+              "Item2": "DebuffResonanceEnemy"
+            },
+            {
+              "$id": "72",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffAmano1",
+              "Item2": "BuffAmano1"
+            },
+            {
+              "$id": "73",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Amano1ExSkill2Ready",
+              "Item2": "Amano1ExSkill2Ready"
+            },
+            {
+              "$id": "74",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Peek",
+              "Item2": "Peek"
+            },
+            {
+              "$id": "75",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongPeek",
+              "Item2": "StrongPeek"
+            },
+            {
+              "$id": "76",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Weaken",
+              "Item2": "Weaken"
+            },
+            {
+              "$id": "77",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongWeaken",
+              "Item2": "StrongWeaken"
+            },
+            {
+              "$id": "78",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Phantom",
+              "Item2": "Phantom"
+            },
+            {
+              "$id": "79",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ElusivePhantom",
+              "Item2": "ElusivePhantom"
+            },
+            {
+              "$id": "80",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Resist",
+              "Item2": "Resist"
+            },
+            {
+              "$id": "81",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Haste",
+              "Item2": "Haste"
+            },
+            {
+              "$id": "82",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongHaste",
+              "Item2": "StrongHaste"
+            },
+            {
+              "$id": "83",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Demoralize",
+              "Item2": "Demoralize"
+            },
+            {
+              "$id": "84",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDemoralize",
+              "Item2": "StrongDemoralize"
+            },
+            {
+              "$id": "85",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Berserk",
+              "Item2": "Berserk"
+            },
+            {
+              "$id": "86",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BloodBerserk",
+              "Item2": "BloodBerserk"
+            },
+            {
+              "$id": "87",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Shackle",
+              "Item2": "Shackle"
+            },
+            {
+              "$id": "88",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongShackle",
+              "Item2": "StrongShackle"
+            },
+            {
+              "$id": "89",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "Insight",
+              "Item2": "Insight"
+            },
+            {
+              "$id": "90",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongInsight",
+              "Item2": "StrongInsight"
+            },
+            {
+              "$id": "91",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongRegen",
+              "Item2": "StrongRegen"
+            },
+            {
+              "$id": "92",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "DamageInversion",
+              "Item2": "DamageInversion"
+            },
+            {
+              "$id": "93",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDamageInversion",
+              "Item2": "StrongDamageInversion"
+            },
+            {
+              "$id": "94",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExDamageInversion",
+              "Item2": "ExDamageInversion"
+            },
+            {
+              "$id": "95",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "DamageInversionReactor",
+              "Item2": "DamageInversionReactor"
+            },
+            {
+              "$id": "96",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "StrongDamageInversionReactor",
+              "Item2": "StrongDamageInversionReactor"
+            },
+            {
+              "$id": "97",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExDamageInversionReactor",
+              "Item2": "ExDamageInversionReactor"
+            },
+            {
+              "$id": "98",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "DeathAvoidance",
+              "Item2": "DeathAvoidance"
+            },
+            {
+              "$id": "99",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExDeathAvoidance",
+              "Item2": "ExDeathAvoidance"
+            },
+            {
+              "$id": "100",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "DeathAvoidanceReactor",
+              "Item2": "DeathAvoidanceReactor"
+            },
+            {
+              "$id": "101",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "ExDeathAvoidanceReactor",
+              "Item2": "ExDeathAvoidanceReactor"
+            },
+            {
+              "$id": "102",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffKeleira6",
+              "Item2": "BuffKeleira6"
+            },
+            {
+              "$id": "103",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "GodFen",
+              "Item2": "GodFen"
+            },
+            {
+              "$id": "104",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffLuf13",
+              "Item2": "BuffLuf13"
+            },
+            {
+              "$id": "105",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffLuf13Passive",
+              "Item2": "BuffLuf13Passive"
+            },
+            {
+              "$id": "106",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffMisa10",
+              "Item2": "BuffMisa10"
+            },
+            {
+              "$id": "107",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "PassiveOnceExtraSkill2",
+              "Item2": "PassiveOnceExtraSkill2"
+            },
+            {
+              "$id": "108",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffLynn10",
+              "Item2": "BuffLynn10"
+            },
+            {
+              "$id": "109",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "BuffAmano2",
+              "Item2": "BuffAmano2"
+            },
+            {
+              "$id": "110",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "AuraKeleira7",
+              "Item2": "AuraKeleira7"
+            },
+            {
+              "$id": "111",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "PassiveKeleira7",
+              "Item2": "PassiveKeleira7"
+            },
+            {
+              "$id": "112",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "TokenAmano3",
+              "Item2": "TokenAmano3"
+            },
+            {
+              "$id": "113",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "AuraInes13",
+              "Item2": "AuraInes13"
+            },
+            {
+              "$id": "114",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "AuraKeleira8",
+              "Item2": "AuraKeleira8"
+            },
+            {
+              "$id": "115",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "CounterKeleira8",
+              "Item2": "CounterKeleira8"
+            },
+            {
+              "$id": "116",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "PassiveHealthLockKeleira8",
+              "Item2": "PassiveHealthLockKeleira8"
+            },
+            {
+              "$id": "117",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "HealthLockAvailableTokenKeleira8",
+              "Item2": "HealthLockAvailableTokenKeleira8"
+            },
+            {
+              "$id": "118",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[System.String, mscorlib]], mscorlib",
+              "Item1": "HealthDecreaseEffectAvailableTokenKeleira8",
+              "Item2": "HealthDecreaseEffectAvailableTokenKeleira8"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "119",
+        "$type": "Pinkcore.Gameplay.PersistentStatusCountBasedLifeDataReplacer, Gameplay",
+        "_statusIds": {
+          "$type": "System.String[], mscorlib",
+          "$values": [
+            "DefenseDown",
+            "StrongDefenseDown",
+            "Bleeding",
+            "StrongBleeding",
+            "AttackDown",
+            "StrongAttackDown",
+            "AttackUp",
+            "StrongAttackUp",
+            "Shield",
+            "StrongShield",
+            "Silence",
+            "DamageTransfer",
+            "StrongDamageTransfer",
+            "Marked",
+            "DefenseUp",
+            "StrongDefenseUp",
+            "Regen",
+            "DamageAbsorb",
+            "OmitDamage",
+            "HealthHitRateDown",
+            "ActionDisable",
+            "Reflection",
+            "UpsideDown",
+            "HealthLock",
+            "HealDisabled",
+            "Thorns",
+            "StrongThorns",
+            "CriticalHitRateUp",
+            "StrongCriticalHitRateUp",
+            "Pollution",
+            "PretendStrong",
+            "SkillAvoidanceRateUp",
+            "StrongSkillAvoidanceRateUp",
+            "Struggle",
+            "Destroy",
+            "StrongDestroy",
+            "Aphrodisiac",
+            "BrutalTears",
+            "FocusMagic",
+            "ExtremeDamageTransfer",
+            "DamageDecrease",
+            "GhostShadow",
+            "Locked",
+            "GodKart",
+            "Brittle",
+            "Weakness",
+            "Replica",
+            "HealRateUp",
+            "AspdUp",
+            "AspdDown",
+            "BuffLuf11",
+            "BuffMiri9",
+            "BuffMisa9",
+            "HeavyWound",
+            "BuffLynn8",
+            "GodErin",
+            "Miasma",
+            "Jamming",
+            "BuffRana13"
+          ]
+        }
+      },
+      {
+        "$id": "120",
+        "$type": "Pinkcore.Gameplay.PersistentStatusCustomComparerReplacer, Gameplay",
+        "_statusIdComparers": {
+          "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IPersistentStatusComparer, Gameplay]], Gameplay]][], mscorlib",
+          "$values": [
+            {
+              "$id": "121",
+              "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[Pinkcore.Gameplay.IPersistentStatusComparer, Gameplay]], Gameplay]], mscorlib",
+              "Item1": "DamageReductionIgnore",
+              "Item2": {
+                "$id": "122",
+                "$type": "Pinkcore.Gameplay.CustomStatusComparerOperation, Gameplay",
+                "_status1Name": "status1",
+                "_status2Name": "status2",
+                "_compareOp": {
+                  "$id": "123",
+                  "$type": "Pinkcore.Gameplay.DynValueNumberConvertOperation`1[[System.Int32, mscorlib]], Gameplay",
+                  "_op": {
+                    "$id": "124",
+                    "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+                    "_luaFunctionCallerOp": {
+                      "$id": "125",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+                      "_variableName": "luaFunctionCaller"
+                    },
+                    "_modelId": "PersistentStatus/DamageReductionIgnore",
+                    "_functionName": "CompareStatus",
+                    "_parametersOp": {
+                      "$id": "126",
+                      "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                      "_op": {
+                        "$id": "127",
+                        "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                      }
+                    }
+                  }
+                },
+                "_argumentOp": {
+                  "$id": "128",
+                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_op": {
+                    "$id": "129",
+                    "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      {
+        "$id": "130",
+        "$type": "Pinkcore.Gameplay.PersistentStatusImmunityRejector, Gameplay",
+        "_classifierOp": {
+          "$id": "131",
+          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.IPersistentStatusClassifier, Gameplay]], Gameplay",
+          "_variableName": "persistentStatusClassifier"
+        }
+      },
+      {
+        "$id": "132",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "DamageReduction",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$id": "133",
+              "$type": "Pinkcore.Gameplay.LevelEffectMerger, Gameplay"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$id": "134",
+              "$type": "Pinkcore.Gameplay.LongerRoundLifeDataMerger, Gameplay"
+            },
+            {
+              "$id": "135",
+              "$type": "Pinkcore.Gameplay.ArbitraryPickLifeDataMerger, Gameplay",
+              "_target": 1
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "136",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Revenge",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$id": "137",
+              "$type": "Pinkcore.Gameplay.ArbitraryPickEffectMerger, Gameplay",
+              "_target": 1
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "138",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "ConsecutiveStrike",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$id": "139",
+              "$type": "Pinkcore.Gameplay.CustomVariableStoreEffectMerger, Gameplay",
+              "_newEffectOp": {
+                "$id": "140",
+                "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[Pinkcore.Gameplay.IPersistentEffect, Gameplay]], Gameplay",
+                "_variableStoreInfoOp": {
+                  "$id": "141",
+                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_op": {
+                    "$id": "142",
+                    "$type": "Pinkcore.Gameplay.DynValueVariableStoreCastOperation, Gameplay",
+                    "_op": {
+                      "$id": "143",
+                      "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+                      "_luaFunctionCallerOp": {
+                        "$id": "144",
+                        "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+                        "_variableName": "luaFunctionCaller"
+                      },
+                      "_modelId": "PersistentEffect/SelectiveDamageRateLevelEffect",
+                      "_functionName": "CreateVariableStoreForMerging",
+                      "_parametersOp": {
+                        "$id": "145",
+                        "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                        "_op": {
+                          "$id": "146",
+                          "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                        }
+                      }
+                    }
+                  }
+                },
+                "_op": {
+                  "$id": "147",
+                  "$type": "Pinkcore.Gameplay.NewSelectiveDamageRateLevelEffectOperation, Gameplay",
+                  "_levelOp": {
+                    "$id": "148",
+                    "$type": "Pinkcore.Gameplay.DynValueNumberConvertOperation`1[[System.Int32, mscorlib]], Gameplay",
+                    "_op": {
+                      "$id": "149",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                      "_variableName": "level"
+                    }
+                  },
+                  "_deltaValueOp": {
+                    "$id": "150",
+                    "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                    "_op": {
+                      "$id": "151",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                      "_variableName": "deltaValue"
+                    }
+                  },
+                  "_maxValueOp": {
+                    "$id": "152",
+                    "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                    "_op": {
+                      "$id": "153",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                      "_variableName": "maxValue"
+                    }
+                  },
+                  "_maxLevelOp": {
+                    "$id": "154",
+                    "$type": "Pinkcore.Gameplay.DynValueNumberConvertOperation`1[[System.Int32, mscorlib]], Gameplay",
+                    "_op": {
+                      "$id": "155",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                      "_variableName": "maxLevel"
+                    }
+                  },
+                  "_characterCollectionOp": {
+                    "$id": "156",
+                    "$type": "Pinkcore.Gameplay.CollectionSelectOperation`2[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter],[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                    "_collectionOp": {
+                      "$id": "157",
+                      "$type": "Pinkcore.Gameplay.DynValueTableOperation, Gameplay",
+                      "_op": {
+                        "$id": "158",
+                        "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                        "_variableName": "characters"
+                      }
+                    },
+                    "_selectorOp": {
+                      "$id": "159",
+                      "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                      "_op": {
+                        "$id": "160",
+                        "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                        "_variableName": "character"
+                      }
+                    },
+                    "_elementName": "character"
+                  }
+                }
+              },
+              "_incomingEffectName": "incomingEffect",
+              "_existentEffectName": "existentEffect"
+            },
+            {
+              "$id": "161",
+              "$type": "Pinkcore.Gameplay.CustomVariableStoreEffectMerger, Gameplay",
+              "_newEffectOp": {
+                "$id": "162",
+                "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[Pinkcore.Gameplay.IPersistentEffect, Gameplay]], Gameplay",
+                "_variableStoreInfoOp": {
+                  "$id": "163",
+                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_op": {
+                    "$id": "164",
+                    "$type": "Pinkcore.Gameplay.DynValueVariableStoreCastOperation, Gameplay",
+                    "_op": {
+                      "$id": "165",
+                      "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+                      "_luaFunctionCallerOp": {
+                        "$id": "166",
+                        "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+                        "_variableName": "luaFunctionCaller"
+                      },
+                      "_modelId": "PersistentEffect/CasterLevelEffect",
+                      "_functionName": "CreateVariableStoreForMerging",
+                      "_parametersOp": {
+                        "$id": "167",
+                        "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                        "_op": {
+                          "$id": "168",
+                          "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                        }
+                      }
+                    }
+                  }
+                },
+                "_op": {
+                  "$id": "169",
+                  "$type": "Pinkcore.Gameplay.NewCustomStatusDataEffectOperation, Gameplay",
+                  "_id": "CasterLevelEffect",
+                  "_tuples": {
+                    "$type": "System.Collections.Generic.List`1[[System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib]], mscorlib",
+                    "$values": [
+                      {
+                        "$id": "170",
+                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                        "Item1": "level",
+                        "Item2": {
+                          "$id": "171",
+                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Int32, mscorlib],[System.Object, mscorlib]], Gameplay",
+                          "_op": {
+                            "$id": "172",
+                            "$type": "Pinkcore.Gameplay.DynValueNumberConvertOperation`1[[System.Int32, mscorlib]], Gameplay",
+                            "_op": {
+                              "$id": "173",
+                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                              "_variableName": "level"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "$id": "174",
+                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                        "Item1": "caster",
+                        "Item2": {
+                          "$id": "175",
+                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.ICharacterUnit, Gameplay],[System.Object, mscorlib]], Gameplay",
+                          "_op": {
+                            "$id": "176",
+                            "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                            "_op": {
+                              "$id": "177",
+                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                              "_variableName": "caster"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "_incomingEffectName": "incomingEffect",
+              "_existentEffectName": "existentEffect"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "178",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "StrongConsecutiveStrike",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$id": "179",
+              "$type": "Pinkcore.Gameplay.CustomVariableStoreEffectMerger, Gameplay",
+              "_newEffectOp": {
+                "$id": "180",
+                "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[Pinkcore.Gameplay.IPersistentEffect, Gameplay]], Gameplay",
+                "_variableStoreInfoOp": {
+                  "$id": "181",
+                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_op": {
+                    "$id": "182",
+                    "$type": "Pinkcore.Gameplay.DynValueVariableStoreCastOperation, Gameplay",
+                    "_op": {
+                      "$id": "183",
+                      "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+                      "_luaFunctionCallerOp": {
+                        "$id": "184",
+                        "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+                        "_variableName": "luaFunctionCaller"
+                      },
+                      "_modelId": "PersistentEffect/SelectiveDamageRateLevelEffect",
+                      "_functionName": "CreateVariableStoreForMerging",
+                      "_parametersOp": {
+                        "$id": "185",
+                        "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                        "_op": {
+                          "$id": "186",
+                          "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                        }
+                      }
+                    }
+                  }
+                },
+                "_op": {
+                  "$id": "187",
+                  "$type": "Pinkcore.Gameplay.NewSelectiveDamageRateLevelEffectOperation, Gameplay",
+                  "_levelOp": {
+                    "$id": "188",
+                    "$type": "Pinkcore.Gameplay.DynValueNumberConvertOperation`1[[System.Int32, mscorlib]], Gameplay",
+                    "_op": {
+                      "$id": "189",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                      "_variableName": "level"
+                    }
+                  },
+                  "_deltaValueOp": {
+                    "$id": "190",
+                    "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                    "_op": {
+                      "$id": "191",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                      "_variableName": "deltaValue"
+                    }
+                  },
+                  "_maxValueOp": {
+                    "$id": "192",
+                    "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[System.Decimal, mscorlib]], Gameplay",
+                    "_op": {
+                      "$id": "193",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                      "_variableName": "maxValue"
+                    }
+                  },
+                  "_maxLevelOp": {
+                    "$id": "194",
+                    "$type": "Pinkcore.Gameplay.DynValueNumberConvertOperation`1[[System.Int32, mscorlib]], Gameplay",
+                    "_op": {
+                      "$id": "195",
+                      "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                      "_variableName": "maxLevel"
+                    }
+                  },
+                  "_characterCollectionOp": {
+                    "$id": "196",
+                    "$type": "Pinkcore.Gameplay.CollectionSelectOperation`2[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter],[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                    "_collectionOp": {
+                      "$id": "197",
+                      "$type": "Pinkcore.Gameplay.DynValueTableOperation, Gameplay",
+                      "_op": {
+                        "$id": "198",
+                        "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                        "_variableName": "characters"
+                      }
+                    },
+                    "_selectorOp": {
+                      "$id": "199",
+                      "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                      "_op": {
+                        "$id": "200",
+                        "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                        "_variableName": "character"
+                      }
+                    },
+                    "_elementName": "character"
+                  }
+                }
+              },
+              "_incomingEffectName": "incomingEffect",
+              "_existentEffectName": "existentEffect"
+            },
+            {
+              "$id": "201",
+              "$type": "Pinkcore.Gameplay.CustomVariableStoreEffectMerger, Gameplay",
+              "_newEffectOp": {
+                "$id": "202",
+                "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[Pinkcore.Gameplay.IPersistentEffect, Gameplay]], Gameplay",
+                "_variableStoreInfoOp": {
+                  "$id": "203",
+                  "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_op": {
+                    "$id": "204",
+                    "$type": "Pinkcore.Gameplay.DynValueVariableStoreCastOperation, Gameplay",
+                    "_op": {
+                      "$id": "205",
+                      "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+                      "_luaFunctionCallerOp": {
+                        "$id": "206",
+                        "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+                        "_variableName": "luaFunctionCaller"
+                      },
+                      "_modelId": "PersistentEffect/CasterLevelEffect",
+                      "_functionName": "CreateVariableStoreForMerging",
+                      "_parametersOp": {
+                        "$id": "207",
+                        "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                        "_op": {
+                          "$id": "208",
+                          "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                        }
+                      }
+                    }
+                  }
+                },
+                "_op": {
+                  "$id": "209",
+                  "$type": "Pinkcore.Gameplay.NewCustomStatusDataEffectOperation, Gameplay",
+                  "_id": "CasterLevelEffect",
+                  "_tuples": {
+                    "$type": "System.Collections.Generic.List`1[[System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib]], mscorlib",
+                    "$values": [
+                      {
+                        "$id": "210",
+                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                        "Item1": "level",
+                        "Item2": {
+                          "$id": "211",
+                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Int32, mscorlib],[System.Object, mscorlib]], Gameplay",
+                          "_op": {
+                            "$id": "212",
+                            "$type": "Pinkcore.Gameplay.DynValueNumberConvertOperation`1[[System.Int32, mscorlib]], Gameplay",
+                            "_op": {
+                              "$id": "213",
+                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                              "_variableName": "level"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "$id": "214",
+                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                        "Item1": "caster",
+                        "Item2": {
+                          "$id": "215",
+                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.ICharacterUnit, Gameplay],[System.Object, mscorlib]], Gameplay",
+                          "_op": {
+                            "$id": "216",
+                            "$type": "Pinkcore.Gameplay.DynValueUserDataObjectCastOperation`1[[Pinkcore.Gameplay.ICharacterUnit, Gameplay]], Gameplay",
+                            "_op": {
+                              "$id": "217",
+                              "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                              "_variableName": "caster"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "_incomingEffectName": "incomingEffect",
+              "_existentEffectName": "existentEffect"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "218",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "PowerOfTheKing",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "219",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "WallOfTheKing",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "220",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "ShellOfTheKing",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "221",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Dodge",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "222",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "ArchdemonsPhysique",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "223",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "PassiveTotalSufferedDamage",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$id": "224",
+              "$type": "Pinkcore.Gameplay.CustomVariableStoreEffectMerger, Gameplay",
+              "_newEffectOp": {
+                "$id": "225",
+                "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[Pinkcore.Gameplay.IPersistentEffect, Gameplay]], Gameplay",
+                "_variableStoreInfoOp": {
+                  "$id": "226",
+                  "$type": "Pinkcore.Gameplay.VariableStoreOperation`1[[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                  "_variableStoreInfoOp": {
+                    "$id": "227",
+                    "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                    "_op": {
+                      "$id": "228",
+                      "$type": "Pinkcore.Gameplay.DynValueVariableStoreCastOperation, Gameplay",
+                      "_op": {
+                        "$id": "229",
+                        "$type": "Pinkcore.Gameplay.LuaFunctionCallOperation, Gameplay",
+                        "_luaFunctionCallerOp": {
+                          "$id": "230",
+                          "$type": "Pinkcore.Gameplay.VariableOperation`1[[Pinkcore.Gameplay.LuaFunctionCaller, Gameplay]], Gameplay",
+                          "_variableName": "luaFunctionCaller"
+                        },
+                        "_modelId": "PersistentEffect/TotalSufferedDamageEffect",
+                        "_functionName": "CreateVariableStoreForMerging",
+                        "_parametersOp": {
+                          "$id": "231",
+                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                          "_op": {
+                            "$id": "232",
+                            "$type": "Pinkcore.Gameplay.ArgumentOperation, Gameplay"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "_op": {
+                    "$id": "233",
+                    "$type": "Pinkcore.Gameplay.ConvertOperation`2[[Pinkcore.Gameplay.IVariableStore, Gameplay],[Pinkcore.Gameplay.IVariableStoreInfo, Gameplay]], Gameplay",
+                    "_op": {
+                      "$id": "234",
+                      "$type": "Pinkcore.Gameplay.NewVariableStoreOperation, Gameplay",
+                      "_tuples": {
+                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]][], mscorlib",
+                        "$values": [
+                          {
+                            "$id": "235",
+                            "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                            "Item1": "sufferedDamage",
+                            "Item2": {
+                              "$id": "236",
+                              "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Int32, mscorlib],[System.Object, mscorlib]], Gameplay",
+                              "_op": {
+                                "$id": "237",
+                                "$type": "Pinkcore.Gameplay.DynValueNumberConvertOperation`1[[System.Int32, mscorlib]], Gameplay",
+                                "_op": {
+                                  "$id": "238",
+                                  "$type": "Pinkcore.Gameplay.VariableOperation`1[[MoonSharp.Interpreter.DynValue, MoonSharp.Interpreter]], Gameplay",
+                                  "_variableName": "sufferedDamage"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                },
+                "_op": {
+                  "$id": "239",
+                  "$type": "Pinkcore.Gameplay.NewCustomStatusDataEffectOperation, Gameplay",
+                  "_id": "TotalSufferedDamageEffect",
+                  "_tuples": {
+                    "$type": "System.Collections.Generic.List`1[[System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib]], mscorlib",
+                    "$values": [
+                      {
+                        "$id": "240",
+                        "$type": "System.ValueTuple`2[[System.String, mscorlib],[Pinkcore.Gameplay.IArgumentOperation`1[[System.Object, mscorlib]], Gameplay]], mscorlib",
+                        "Item1": "totalSufferedDamage",
+                        "Item2": {
+                          "$id": "241",
+                          "$type": "Pinkcore.Gameplay.ConvertOperation`2[[System.Int32, mscorlib],[System.Object, mscorlib]], Gameplay",
+                          "_op": {
+                            "$id": "242",
+                            "$type": "Pinkcore.Gameplay.VariableOperation`1[[System.Int32, mscorlib]], Gameplay",
+                            "_variableName": "sufferedDamage"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "_incomingEffectName": "incomingEffect",
+              "_existentEffectName": "existentEffect"
+            },
+            {
+              "$id": "243",
+              "$type": "Pinkcore.Gameplay.ArbitraryPickEffectMerger, Gameplay",
+              "_target": 1
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": []
+        }
+      },
+      {
+        "$id": "244",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Noise",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "245",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Tinnitus",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "246",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Encourage",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "247",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "QuickAttack",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "248",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Charge",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "249",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Vulnerable",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "250",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "DamageReductionDown",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "251",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Poltergeist",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "252",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Decay",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "253",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Suspect",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "254",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Invisibility",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "255",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "ThousandFlowerIceSoul",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "256",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "ShieldGenerator",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$id": "257",
+              "$type": "Pinkcore.Gameplay.ArbitraryPickEffectMerger, Gameplay",
+              "_target": 0
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "258",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "GodInes",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "259",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Discipline",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "260",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "FragileBones",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "261",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "RedDragon",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "262",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "GreenDragon",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "263",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "WhiteDragon",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "264",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffInes10",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "265",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "IceShield",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$id": "266",
+              "$type": "Pinkcore.Gameplay.ShieldEffectMerger, Gameplay",
+              "_mergeMethod": 0
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "267",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffLynn6",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "268",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffFen8",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "269",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffLynn7",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "270",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "MarkedLynn7",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "271",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffKeleira4",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "272",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "ResearchMaterial",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "273",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "ResearchResult",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "274",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "ResearchResultS3",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "275",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffRana10",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "276",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Swift",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "277",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "ToBuffRana10",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "278",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffMiri10",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "279",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Oppressiveness",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "280",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffLynn9",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "281",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffProjectEnemy3_1",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "266"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "282",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffProjectEnemy3_2",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "283",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "PowerShield",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "266"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "284",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "WeaknessMark",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "285",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenLuf13",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "286",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenMisa10",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "287",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenFen2",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "288",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenKeleira2",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "289",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "Toxic",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "290",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "HealShift",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$id": "291",
+              "$type": "Pinkcore.Gameplay.HigherLevelEffectMerger, Gameplay"
+            },
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "134"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "292",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffProjectEnemy4",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": []
+        }
+      },
+      {
+        "$id": "293",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffProjectEnemy4_1",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "137"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "294",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffProjectEnemy4_2",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "295",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "SpecialResearchP4_2",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": []
+        }
+      },
+      {
+        "$id": "296",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffAmano3",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "297",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "AuraAmano3",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "298",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenKart14",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "299",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenKart14Counter",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "300",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffKart14",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "301",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenSera5",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "302",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "BuffMiri11",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$id": "303",
+              "$type": "Pinkcore.Gameplay.ShieldEffectMerger, Gameplay",
+              "_mergeMethod": 1
+            },
+            {
+              "$ref": "137"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            },
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "304",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenMiri11",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "305",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenInes13",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      },
+      {
+        "$id": "306",
+        "$type": "Pinkcore.Gameplay.PersistentStatusMerger, Gameplay",
+        "_statusId": "TokenAmano4",
+        "_effectMergerCollection": {
+          "$type": "Pinkcore.Gameplay.IEffectMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "133"
+            }
+          ]
+        },
+        "_lifeDataMergerCollection": {
+          "$type": "Pinkcore.Gameplay.ILifeDataMerger[], Gameplay",
+          "$values": [
+            {
+              "$ref": "135"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

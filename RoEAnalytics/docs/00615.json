@@ -1,0 +1,23 @@
+local characaterFilter = require("CharacterFilter")
+local targets = Table.Create()
+
+local BaseTargets = {}
+function BaseTargets.new(execute, tags)
+    local obj = {}
+    obj.execute = execute
+    obj.tags = tags
+    return obj
+end
+
+local targetsName = Table.Create(
+{
+    Target = "Target",
+    AliveAllies = "AliveAllies",
+    AliveEnemies = "AliveEnemies"
+})
+
+targets.Target = BaseTargets.new(characaterFilter.PlayerSelectTargets, {targetsName.Target})
+targets.AliveAllies = BaseTargets.new(characaterFilter.AliveAllies, {targetsName.AliveAllies})
+targets.AliveEnemies = BaseTargets.new(characaterFilter.AliveEnemies, {targetsName.AliveEnemies})
+
+return targets

@@ -1,0 +1,113 @@
+require("ActionOperation/Skill")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility = require("Utility")
+local eventUtility = require("Event.EventUtility")
+local common = require("Suit/common")
+local constant = require("Constant")
+
+local suit = Table.Create()
+
+local function getBuffLynn9Level(character)
+    local status = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.BuffLynn9)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+local function getAllHealthChangeAppliedToAllies(skillEvent, self)
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, false)
+    local totalHealthChangeApplied = utility.Sum(
+        healthEventTuples,
+        function (tuple)
+            local healthEventType = tuple.Ev.Get("healthEffectType")
+            if tuple.Character.PlayerFaction.FactionId == self.PlayerFaction.FactionId and
+               (healthEventType == HealthEventType.Damage or healthEventType == HealthEventType.Sacrifice) then
+                return tuple.Ev.Get("healthChangeApplied")
+            end
+            return 0
+        end)
+    return totalHealthChangeApplied
+end
+
+function suit.GetSkill3ExtraRate(argument)
+    local self = argument.Get("this")
+    local buffLynn9Level = getBuffLynn9Level(self)
+    local maxRemovableLevel = argument.Get("skill3/persistentStatusLevelAdd/maxRemovableLevel", true)
+    local extraCoefficient = argument.Get("skill3/advancedHurt/extraCoefficient", true)
+    local removeLevel = math.min(buffLynn9Level, maxRemovableLevel)
+    return removeLevel * extraCoefficient
+end
+
+function suit.GetSkill3BuffLynn9RemoveLevel(argument)
+    local self = argument.Get("this")
+    local buffLynn9Level = getBuffLynn9Level(self)
+    local maxRemovableLevel = argument.Get("skill3/persistentStatusLevelAdd/maxRemovableLevel", true)
+
+    return -math.min(buffLynn9Level, maxRemovableLevel)
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+
+function suit.PassiveCdResetCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+    local minLevel = argument.Get("skill3_passive/skillCdOverwrite/minLevel", true)
+    local skillIndex = argument.Get("skill3_passive/skillCdOverwrite/skillIndex", true)
+
+--[[
+------------------------------------------------------------------------------------------------
+    Get skillCD from characterAgent.SkillStatuses (Need to inject ISkillStatus)
+------------------------------------------------------------------------------------------------
+--]]
+    local skillStatusList =
+        Enumerable.FromList(self.SkillStatuses)
+            :Where(function (skillStatus)
+                return skillStatus.IsEnabled -- Filter disabled skill, e.g. artifact_skill with no artifact
+            end)
+            :ToList()
+    local skillStatus = skillStatusList[skillIndex]
+    local skillCD = skillStatus.CoolDown
+
+    return
+        not self.Health.isDead
+        and caster == self
+        and isRoundStart
+        and getBuffLynn9Level(self) >= minLevel
+        and skillCD > 0
+
+end
+
+function suit.BuffLynn9Condition(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+   
+    return getAllHealthChangeAppliedToAllies(skillEvent, self) > 0
+end
+
+function suit.GetBuffLynn9DeltaLevel(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+    local totalHealthChanged = getAllHealthChangeAppliedToAllies(skillEvent, self)
+
+    return decimal.round(totalHealthChanged / self.Health.MaxHealth * 100, 0)
+end
+
+function suit.GetSkill3ArtifactAbsorptionCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isArtifactSkillEnabled = self.Get("isArtifactSkillEnabled")
+    local isSkill3 = eventUtility.IsSkill3Name(argument)
+    local skillDamage = argument.Get("damage", true)
+    
+    return 
+        (not self.Health.IsDead) and
+        self == caster and
+        isArtifactSkillEnabled and
+        isSkill3 and
+        skillDamage > 0
+end
+
+return suit

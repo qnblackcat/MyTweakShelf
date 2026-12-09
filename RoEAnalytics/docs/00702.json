@@ -1,0 +1,49 @@
+
+local roundEventHurtLimitEffect = require("PersistentEffect/RoundEventHurtLimitEffect")
+local bleedingAmplifyEffect     = require("PersistentEffect/BleedingAmplifyEffect")
+local constant = require("Constant")
+
+local bleeding = {}
+
+function bleeding.IsSelfRoundStart(argument)
+    local target     = argument.Get("target")
+    local caster     = argument.Get("caster")
+    local skillId    = argument.Get(constant.VariableName.SkillEventSkillId)
+
+    return
+        target == caster and
+        (not target.Health.IsDead) and
+        skillId == "RoundStart"
+end
+
+function bleeding.GetBleedingSacrificePoints(argument)
+    local target             = argument.Get("target")
+    local maxHealth          = target.Health.MaxHealth
+    local maxCoefficient     = argument.Get("maxHealthPointsCoefficient", true)
+    local currentHealth      = target.Health.CurrentHealth
+    local currentCoefficient = argument.Get("currentHealthPointsCoefficient", true)
+    local constantPart       = argument.Get("constantPart", true)
+
+
+    local amplifyRate = bleedingAmplifyEffect.GetAmplifyRate(target)
+
+    local damage  = (maxHealth * maxCoefficient + currentHealth * currentCoefficient + constantPart) * amplifyRate
+
+
+    local limitDamage = roundEventHurtLimitEffect.GetHurtLimitOrNil(target, damage)
+
+    return limitDamage
+end
+
+function bleeding.BleedingSacrificeTag()
+    return { Type = constant.ActionCommandExtensiveType.BleedingSacrifice }
+end
+
+function bleeding.BleedingSacrificeCommandExtensiveAttributes()
+    return
+        {
+            bleeding.BleedingSacrificeTag(),
+        }
+end
+
+return bleeding

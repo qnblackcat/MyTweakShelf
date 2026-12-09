@@ -1,0 +1,345 @@
+local utility = require("Utility")
+local common = require("Suit/common")
+local constant = require("Constant")
+-- this require will lead to error
+-- error Msg: One or more errors occurred. (Index was outside the bounds of the array)
+-- local lockedCasteeDamageRateEffect = require("PersistentEffect/LockedCasteeDamageRateEffect")
+
+local emptyTable = {}
+-- public attributes, currently only expose effect types and custom status data effect types
+local persistentEffect =
+{
+    Type =
+    {
+        ActionDisabledEffect                = "ActionDisabledEffect",
+        AttributeEffect                     = "AttributeEffect",
+        AttributeLevelEffect                = "AttributeLevelEffect",
+        CustomStatusDataEffect              = "CustomStatusDataEffect",
+        DamageTransferEffect                = "DamageTransferEffect",
+        IronyEffect                         = "IronyEffect",
+        MarkedEffect                        = "MarkedEffect",
+        MergeGroupInfoEffect                = "MergeGroupInfoEffect",
+        OmitDamageEffect                    = "OmitDamageEffect",
+        RoundActionEffect                   = "RoundActionEffect",
+        RoundCommandEffect                  = "RoundCommandEffect",
+        SelectiveDamageRateLevelEffect      = "SelectiveDamageRateLevelEffect",
+        ShieldEffect                        = "ShieldEffect",
+        SilenceEffect                       = "SilenceEffect",
+        SkillReactorEffect                  = "SkillReactorEffect",
+        HealthLogicModiferEffect            = "HealthLogicModiferEffect",
+        HealDisabledEffect                  = "HealDisabledEffect",
+        RoundEventHurtLimitEffect           = "RoundEventHurtLimitEffect",
+        ImmunityEffect                      = "ImmunityEffect",
+        ImmunitySpecificTypeEffect          = "ImmunitySpecificTypeEffect",
+        GuaranteedHitEffect                 = "GuaranteedHitEffect",
+        SimpleLevelEffect                   = "SimpleLevelEffect",
+        InvisibilityEffect                  = "InvisibilityEffect",
+        LossHealthAttributeEffect           = "LossHealthAttributeEffect",
+        ExtraMaxHealthEffect                = "ExtraMaxHealthEffect",
+        LuaFunctionBasicAttributeEffect     = "LuaFunctionBasicAttributeEffect",
+        LuaFunctionCasterAttributeEffect    = "LuaFunctionCasterAttributeEffect",
+        StageAttributeRateEffect            = "StageAttributeRateEffect",
+        CustomAttributeEffect               = "CustomAttributeEffect",
+    },
+
+    ---@enum CustomStatusDataEffectType
+    CustomStatusDataEffectType =
+    {
+        CasterLevelEffect                       = "CasterLevelEffect",
+        TotalSufferedDamageEffect               = "TotalSufferedDamageEffect",
+        PassiveReflectHurtMustCriticalEffect    = "PassiveReflectHurtMustCriticalEffect",
+        PassiveReflectHurtExtraDamageRateEffect = "PassiveReflectHurtExtraDamageRateEffect",
+        CasterReflectionDamageRateEffect        = "CasterReflectionDamageRateEffect",
+        ExtraHurtRevengeLevelEffect             = "ExtraHurtRevengeLevelEffect",
+        BleedingAmplifyEffect                   = "BleedingAmplifyEffect",
+        FrostbiteAmplifyEffect                  = "FrostbiteAmplifyEffect",
+        BurnAmplifyEffect                       = "BurnAmplifyEffect",
+    },
+
+    ---@enum CustomStatusDataEffectVariableName
+    CustomStatusDataEffectVariableName =
+    {
+        PassiveReflectHurtMustCriticalEffect =
+        {
+            Caster = "Caster",
+        },
+        PassiveReflectHurtExtraDamageRateEffect =
+        {
+            Caster = "Caster",
+            ExtraDamageRate = "ExtraDamageRate",
+        },
+        CasterReflectionDamageRateEffect =
+        {
+            ExtraDamageRate = "ExtraDamageRate",
+        },
+        BleedingAmplifyEffect =
+        {
+            Rate = "Rate",
+        },
+        FrostbiteAmplifyEffect =
+        {
+            Rate = "Rate",
+        },
+        BurnAmplifyEffect =
+        {
+            Rate = "Rate",
+        }
+    },
+    ExtraMaxHealthEffectTargetType =
+    {
+        HealthRate = 0,
+        HealthValue = 1,
+    },
+}
+
+local function StatusToEffects(status)
+    return status.Effects
+end
+
+function persistentEffect.GetNonPassiveEffectsFromCharacter(character)
+    return utility.SelectMany(character.PersistentStatusInfoManager.NonPassiveStatusCollection, StatusToEffects)
+end
+
+function persistentEffect.GetAllEffectsFromCharacter(character)
+    return utility.SelectMany(character.PersistentStatusInfoManager.AllStatusCollection, StatusToEffects)
+end
+
+-- Define AttributeEffect Structure
+function persistentEffect.AttributeEffect(attributeType, deltaValue)
+    return
+    {
+        Type = persistentEffect.Type.AttributeEffect,
+        AttributeType = attributeType,
+        DeltaValue = deltaValue
+    }
+end
+
+function persistentEffect.AttributeLevelEffect(attributeType, level, maxLevel, initValue, deltaValue)
+    return
+    {
+        Type = persistentEffect.Type.AttributeLevelEffect,
+        AttributeType = attributeType,
+        Level = level,
+        MaxLevel = maxLevel,
+        InitValue = initValue,
+        DeltaValue = deltaValue,
+    }
+end
+
+function persistentEffect.ExtraMaxHealthEffect(target, deltaValue, extraLifeRecoveryOnEnable)
+    return
+    {
+        Target = target,
+        Type = persistentEffect.Type.ExtraMaxHealthEffect,
+        DeltaValue = deltaValue,
+        ExtraLifeRecoveryOnEnable = extraLifeRecoveryOnEnable,
+    }
+end
+
+
+function persistentEffect.RoundEventHurtLimitEffect(deltaValue)
+    return
+    {
+        Type = persistentEffect.Type.RoundEventHurtLimitEffect,
+        LimitValue = deltaValue
+    }
+end
+
+function persistentEffect.ImmunityEffect(statusId)
+    return
+    {
+        Type = persistentEffect.Type.ImmunityEffect,
+        StatusId = statusId
+    }
+end
+
+function persistentEffect.ImmunitySpecificTypeEffect(statusType)
+    return
+    {
+        Type = persistentEffect.Type.ImmunitySpecificTypeEffect,
+        StatusType = statusType
+    }
+end
+
+function persistentEffect.GuaranteedHitEffect(hitType)
+    return
+    {
+        Type = persistentEffect.Type.GuaranteedHitEffect,
+        HitType = hitType
+    }
+end
+
+function persistentEffect.SimpleLevelEffect(level, maxLevel)
+    return
+    {
+        Type = persistentEffect.Type.SimpleLevelEffect,
+        Level = level,
+        MaxLevel = maxLevel,
+    }
+end
+
+local function CreateCustomStatusDataEffect(id, data)
+    return
+    {
+        Type = persistentEffect.Type.CustomStatusDataEffect,
+        Id = id,
+        Data = data
+    }
+end
+
+function persistentEffect.PassiveReflectHurtMustCriticalEffect(caster)
+    return CreateCustomStatusDataEffect(
+        persistentEffect.CustomStatusDataEffectType.PassiveReflectHurtMustCriticalEffect,
+        {
+            [persistentEffect.CustomStatusDataEffectVariableName.PassiveReflectHurtMustCriticalEffect.Caster] = caster
+        }
+    )
+end
+
+function persistentEffect.PassiveReflectHurtExtraDamageRateEffect(caster, extraDamageRate)
+    return CreateCustomStatusDataEffect(
+        persistentEffect.CustomStatusDataEffectType.PassiveReflectHurtExtraDamageRateEffect,
+        {
+            [persistentEffect.CustomStatusDataEffectVariableName.PassiveReflectHurtExtraDamageRateEffect.Caster] = caster,
+            [persistentEffect.CustomStatusDataEffectVariableName.PassiveReflectHurtExtraDamageRateEffect.ExtraDamageRate] = extraDamageRate
+        }
+    )
+end
+
+function persistentEffect.CreateLuaFunctionBasicAttributeEffect(
+    attributeType, module, functionName, effectBinder, data)
+    return
+    {
+        Type = persistentEffect.Type.LuaFunctionBasicAttributeEffect,
+        AttributeType = attributeType,
+        Module = module,
+        FunctionName = functionName,
+        EffectBinder = effectBinder,
+        Data = data
+    }
+end
+
+function persistentEffect.CreateLuaFunctionCasterAttributeEffect(
+    attributeType, module, functionName, effectBinder, data)
+    return
+    {
+        Type = persistentEffect.Type.LuaFunctionCasterAttributeEffect,
+        AttributeType = attributeType,
+        Module = module,
+        FunctionName = functionName,
+        EffectBinder = effectBinder,
+        Data = data
+    }
+end
+function persistentEffect.CreateLuaFunctionCasteeAttributeEffect(
+    attributeType, module, functionName, effectBinder, data)
+    return
+    {
+        Type = persistentEffect.Type.LuaFunctionCasteeAttributeEffect,
+        AttributeType = attributeType,
+        Module = module,
+        FunctionName = functionName,
+        EffectBinder = effectBinder,
+        Data = data
+    }
+end
+function persistentEffect.LossHealthAttributeEffect(attributeType, target, singlePercentageValue, maxValue)
+    return
+    {
+        Type = persistentEffect.Type.LuaFunctionBasicAttributeEffect,
+        AttributeType = attributeType,
+        Module = "PersistentEffect/PersistentEffect",
+        FunctionName = "GetLossHealthAttributeValue",
+        EffectBinder = target,
+        Data = {
+            ["singlePercentageValue"] = singlePercentageValue,
+            ["maxValue"] = maxValue
+        }
+    }
+end
+function persistentEffect.GetLossHealthAttributeValue(argument, localVariables)
+    local self                  = argument.Get("this")
+    local lossHealthPercentage  = common.GetLossHealthPercentage(self)
+    local singlePercentageValue = localVariables.Get("singlePercentageValue", true)
+    local maxValue              = localVariables.Get("maxValue", true)
+
+    return utility.Clamp(lossHealthPercentage * singlePercentageValue, constant.decimalZero, maxValue)
+end
+
+function persistentEffect.CreateBleedingAmplifyEffect(rate)
+    return CreateCustomStatusDataEffect(
+        persistentEffect.CustomStatusDataEffectType.BleedingAmplifyEffect,
+        {
+            [persistentEffect.CustomStatusDataEffectVariableName.BleedingAmplifyEffect.Rate] = rate
+        }
+    )
+end
+
+function persistentEffect.CreateFrostbiteAmplifyEffect(rate)
+    return CreateCustomStatusDataEffect(
+        persistentEffect.CustomStatusDataEffectType.FrostbiteAmplifyEffect,
+        {
+            [persistentEffect.CustomStatusDataEffectVariableName.FrostbiteAmplifyEffect.Rate] = rate
+        }
+    )
+end
+
+function persistentEffect.CreateBurnAmplifyEffect(rate)
+    return CreateCustomStatusDataEffect(
+        persistentEffect.CustomStatusDataEffectType.BurnAmplifyEffect,
+        {
+            [persistentEffect.CustomStatusDataEffectVariableName.BurnAmplifyEffect.Rate] = rate
+        }
+    )
+end
+
+function persistentEffect.StageAttributeRateEffect(attributeType, rateValue)
+    return
+    {
+        Type = persistentEffect.Type.StageAttributeRateEffect,
+        AttributeType = attributeType,
+        RateValue = rateValue
+    }
+end
+
+function persistentEffect.ActionDisabledEffect()
+    return
+    {
+        Type = persistentEffect.Type.ActionDisabledEffect
+    }
+end
+
+--[[
+    SkillReactorEffect — delegates reactor logic to a Lua module.
+    moduleName / reactorName: identifies the table returned by NewReactor(...)
+    priority: fire ordering priority for SkillReactorManager
+    isCasterCharacterOnly: true when the reactor should only fire when the status
+        holder is the skill caster (not an ally / enemy)
+    reactorArgument: the reactor's frozen argument snapshot, produced by the
+        caller invoking the reactor module's `Argument(...)` at this construction
+        moment — mirrors non-Lua NewSkillReactorEffectOperation which builds its
+        ISkillReactor with construction-time argument context. For per-target
+        distribution, the caller is expected to compute one reactorArgument per
+        target (typically inside an AddPersistentStatusActionForStatusFunc
+        statusFunc closure, overriding `this` to the per-target holder).
+        Required.
+--]]
+function persistentEffect.CreateReactorArgument(argument, target, reactor)
+    local perTargetArgument = ToExtensiveVariableStore(argument)
+    perTargetArgument.Set(constant.VariableName.Target, target)
+    return reactor.Argument(perTargetArgument)
+end
+
+function persistentEffect.CreateSkillReactorEffect(priority, moduleName, reactorName, isCasterCharacterOnly, reactorArgument)
+    return
+    {
+        Type = persistentEffect.Type.SkillReactorEffect,
+        Priority = priority,
+        Module = moduleName,
+        Reactor = reactorName,
+        IsCasterCharacterOnly = isCasterCharacterOnly,
+        ReactorArgument = reactorArgument,
+    }
+end
+
+return persistentEffect

@@ -1,0 +1,20 @@
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local constant = require("Constant")
+
+local suit = {}
+
+function suit.IsAttckedBySkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self       = argument.Get("this")
+
+    local isAttckedBySkill = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, true, true)
+    local regen = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Regen)
+
+    return (not self.Health.IsDead) and
+        isAttckedBySkill and
+        regen ~= nil
+
+end
+
+return suit

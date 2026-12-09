@@ -1,0 +1,97 @@
+local utility = require("Utility")
+local constant = require("Constant")
+local characterUtility = require("CharacterUtility")
+
+local suit = {}
+
+function suit.GetSkill1ExtraDamageRate(argument)
+    local castee = argument.Get("target")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local result = utility.Any
+        (
+            castee.PersistentStatusInfoManager.NonPassiveStatusCollection,
+            function (status)
+                return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+            end
+        )
+
+    if result then
+        return argument.Get("debuffDamageRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+--Obsolete
+function suit.GetSkill3ExtraDamageRate(argument)
+    local castee = argument.Get("target")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local debuffCollection = utility.Where
+        (
+            castee.PersistentStatusInfoManager.NonPassiveStatusCollection,
+            function (status)
+                return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+            end
+        )
+
+    local single = argument.Get("singleDebuffDamageRate", true)
+    local max = argument.Get("maxDebuffDamageRate, true")
+
+    return utility.Clamp
+    (
+        #debuffCollection * single,
+        constant.decimalZero,
+        max
+    )
+end
+
+function suit.GetSkill3SpeedCoefficient(argument)
+    local castee = argument.Get("target")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local debuffCollection = utility.Where
+        (
+            castee.PersistentStatusInfoManager.NonPassiveStatusCollection,
+            function (status)
+                return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+            end
+        )
+
+    local basic = argument.Get("basicSpeedCoefficient", true)
+    local single = argument.Get("singleDebuffDamageRate", true)
+    local max = argument.Get("maxDebuffDamageRate", true)
+
+    return basic + utility.Clamp
+    (
+        #debuffCollection * single,
+        constant.decimalZero,
+        max
+    )
+
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    passive DamageRate when caster attack enemy with debuff
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetTargetDebuffExtraDamageRate(argument, castee, localVariables)
+    local self = argument.Get("this")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+    local casteeHasDebuff =  utility.Any
+    (
+        castee.PersistentStatusInfoManager.NonPassiveStatusCollection,
+        function (status)
+            return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+        end
+    )
+
+    if  characterUtility.IsEnemy(self, castee) and
+        casteeHasDebuff then
+        return localVariables.Get("extraDamageRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+return suit

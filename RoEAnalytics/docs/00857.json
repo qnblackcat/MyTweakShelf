@@ -1,0 +1,134 @@
+local weaknessMark = require("PersistentStatus/WeaknessMark")
+local utility = require("Utility")
+local eventUtility  = require("Event/EventUtility")
+local characterUtility  = require("CharacterUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter = require("CharacterFilter")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+local ProbabilityCheck = require("Utility").ProbabilityCheck
+
+local suit = {}
+
+function suit.TargetHasIronyOrDuel(argument)
+    local target = argument.Get("targets")[1]
+
+    local irony = persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Irony)
+    local duel = persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Duel)
+
+    return irony ~= nil or duel ~= nil
+end
+
+function suit.GetSkill2PassiveTarget(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+
+    local targets = eventUtility.GetCharactersLevelAdjustSpecificStatusBySkill(
+        skillEvent, persistentStatus.Name.WeaknessMark, false, true
+    )
+
+    local candidates = utility.Where(targets, function(character)
+        return characterUtility.IsEnemy(self, character)
+            and not character.Health.IsDead
+    end)
+
+    return candidates
+end
+
+function suit.ShouldActiveSkill2Passive(argument)
+    local targets = argument.Get("targets")
+    local probability = argument.Get("passive/probability", true)
+
+    return #targets > 0
+        and ProbabilityCheck("Skill2Passive", probability)
+end
+
+function _GetTotalShieldPointsOfCharacter(character)
+    return utility.Sum(
+        persistentEffect.GetAllEffectsFromCharacter(character),
+        function (effect)
+            return effect.Get("type").Name == persistentEffect.Type.ShieldEffect
+                and effect.Get("shieldPoints")
+                or 0
+        end,
+        0
+    )
+end
+
+function suit.GetSelfShieldPointsLossBySkill(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local caster = argument.Get("caster")
+
+    if characterUtility.IsAlly(self, caster) then
+        return 0
+    end
+
+    if not eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, false) then
+        return 0
+    end
+
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, false)
+
+    local shieldChanges = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return tuple.Character == self
+                and tuple.Ev.Get("healthEffectType") == HealthEventType.Damage
+        end
+    )
+    if #shieldChanges == 0 then
+        return 0
+    end
+
+    local result = utility.Sum(
+        shieldChanges,
+        function(tuple)
+            local healthChangesApplied = tuple.Ev.Get("healthChangeAppliedVaraibles")
+
+            return utility.Sum(
+                healthChangesApplied,
+                function(healthChangeApplied)
+                    return healthChangeApplied.Get("item1") ~= HealthEventTarget.Blood
+                        and healthChangeApplied.Get("item2")
+                        or 0
+                end,
+                0
+            )
+        end,
+        0
+    )
+
+    return result
+end
+
+function suit.GetSkill3ExtraShieldPointsDamage(argument)
+    local allyShieldPointsCoefficient = argument.Get("allyShieldPointsCoefficient", true)
+    local allyShieldPoints = utility.Sum(characterFilter.AliveAllies(argument), _GetTotalShieldPointsOfCharacter, 0)
+
+    return allyShieldPoints * allyShieldPointsCoefficient
+end
+
+function suit.IsAttributeRestraintTriggeredBySelfSkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+
+    if self ~= caster then
+        return false
+    end
+
+    local targets = eventUtility.GetCharactersAttackedBySkillWithAttributeRestraint(skillEvent, false, false, false)
+    return #targets > 0
+end
+
+function suit.HasTokenMiri11PassedThresholdLevel(argument)
+    local self = argument.Get("this")
+    local thresholdLevel = argument.Get("tokenMiri11/thresholdLevel", true)
+    local status = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.TokenMiri11)
+
+    local level = status and status.Effects[1].Get("level") or 0
+
+    return level >= thresholdLevel
+end
+
+return suit

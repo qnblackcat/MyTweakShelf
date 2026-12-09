@@ -1,0 +1,111 @@
+local common = require("AIModule.common")
+
+--phase one: 100% ~ 70%
+--  1: 普攻1(初始CD0, 之後CD0)
+--  2: 技能1(初始CD2, 之後CD2)
+--phase two: 70% ~ 30%
+--  3: 普攻2(初始CD0, 之後CD0)
+--  4: 技能2(初始CD0, 之後CD2)
+--  5: 普攻2(初始CD0, 之後CD99)
+--  6: 普攻2(初始CD0, 之後CD99)
+--  7: 技能(王之尊嚴)(初始CD0,之後CD99)
+--phase three: 30% ~ 0%
+--  8: 普攻3(初始CD0, 之後CD0)
+--  9: 技能3(初始CD0, 之後CD2)
+--  10: 普攻3(初始CD0, 之後CD99)
+--  11: 普攻3(初始CD0, 之後CD99)
+--  12: 技能(王之威嚴+王之尊嚴)(初始CD0,之後CD99)
+--phase threeA: 30% ~ 0%
+--  13: 普攻4(初始CD0, 之後CD0)
+
+
+BossSkillSet = {
+    PhaseOne = {1},
+    PhaseTwo = {2},
+    PhaseThree = {3},
+    PhaseThreeA = {3}
+}
+
+BossPhaseCheckPoing = {
+    PhaseTwo = 0.7,
+    PhaseThree = 0.2,
+}
+
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, memoryTable, param)
+    -- 追蹤血量變化
+    if memoryTable.HealthRatio == nil then
+        memoryTable.HealthRatio = info.Self.Health / info.Self.MaxHealth
+    else
+        local currentHealthRatio = info.Self.Health / info.Self. MaxHealth
+        -- 如果血量從PhaseTwo以上進入PhaseTwo以下
+        -- 未來將不再把 Skill_set 回推到 phase one
+        if memoryTable.HealthRatio > BossPhaseCheckPoing.PhaseTwo* decimal.fromStr("1") and currentHealthRatio <= BossPhaseCheckPoing.PhaseTwo* decimal.fromStr("1") then
+            memoryTable.SkipPhaseOne = true
+        end
+        -- 如果血量從PhaseThree以上進入PhaseThree以下
+        -- 未來將不再把 Skill_set 回推到 phase two
+        if memoryTable.HealthRatio > BossPhaseCheckPoing.PhaseThree* decimal.fromStr("1") and currentHealthRatio <= BossPhaseCheckPoing.PhaseThree* decimal.fromStr("1") then
+           memoryTable.SkipPhaseTwo = true
+       end
+        -- 更新血量資料
+        memoryTable.HealthRatio = currentHealthRatio
+    end
+
+    Skill_set = {}
+    HpRatio = info.Self.Health / info.Self.MaxHealth
+
+    if HpRatio <= BossPhaseCheckPoing.PhaseTwo* decimal.fromStr("1") and HpRatio > BossPhaseCheckPoing.PhaseThree* decimal.fromStr("1") then
+        Skill_set = BossSkillSet.PhaseTwo
+    elseif HpRatio <= BossPhaseCheckPoing.PhaseThree* decimal.fromStr("1") then
+        Skill_set = BossSkillSet.PhaseThree
+    else
+        Skill_set = BossSkillSet.PhaseOne
+    end
+
+-- 檢查是否需要因回復血量而修正技能組
+    if memoryTable.SkipPhaseTwo and Skill_set == BossSkillSet.PhaseOne then
+        Skill_set = BossSkillSet.PhaseThreeA
+    elseif memoryTable.SkipPhaseTwo and Skill_set == BossSkillSet.PhaseTwo then
+        Skill_set = BossSkillSet.PhaseThreeA
+    elseif memoryTable.SkipPhaseOne and Skill_set == BossSkillSet.PhaseOne then
+        Skill_set = BossSkillSet.PhaseTwo
+    end
+
+    --check skill from the last to the second one
+    for i = #Skill_set, 2, -1 do
+        local skill = info.Self.Skills[Skill_set[i]]
+        if skill.IsActive then
+            if common.isHealingSkill(skill) then
+                local healingTarget = common.TryGetQualifiedHealingTarget(info, skill, common.HpRateThreshold)
+                if healingTarget ~= nil then
+                    --determine select target by potentialTargets
+                    if skill.potentialTargets == nil then
+                        return Skill_set[i] - 1, {}
+                    --if healingTarget is not relative to potentialTargets
+                    elseif common.containsElement(skill.potentialTargets, healingTarget) == false then
+                        return Skill_set[i] - 1, common.chooseRamdomCharacter(skill.potentialTargets)
+                    else
+                        return Skill_set[i] - 1, { healingTarget }
+                    end
+                end
+            else
+                return Skill_set[i] - 1, common.chooseRamdomCharacter(skill.potentialTargets)
+            end
+        end
+    end
+
+    -- fallback to normal skill
+    return Skill_set[1] - 1, common.chooseRamdomCharacter(info.Self.Skills[Skill_set[1]].potentialTargets)
+end
+return ai

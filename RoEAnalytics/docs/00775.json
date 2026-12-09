@@ -1,0 +1,186 @@
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local constant = require("Constant")
+local common = require("Suit/common")
+local stageCharacterFilter = require("ReactorSkill/StageCharacterFilter")
+local persistentEffect = require("PersistentEffect/PersistentEffect")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local battleFormula = require("BattleFormula")
+local characterUtility = require("CharacterUtility")
+
+local StageRuleSelections =
+{
+    "SpecialResearchP4S0-1",
+    "SpecialResearchP4S0-2",
+    "SpecialResearchP4S0-3",
+}
+
+local setting =
+{
+    SpecialResearchP4 = {
+        CasteeCriticalDamageTakenRateIncrease = decimal.fromStr("0.8"),
+        CasterEffectHitRateIncrease = decimal.fromStr("0.5"),
+    }
+}
+
+local stage = {}
+
+function stage.GetStageRuleSelection(argument)
+    local stageRuleSelection = argument.Get("stageVariables/specialResearch/selectedRuleId")
+
+    for i, s in ipairs(StageRuleSelections) do
+        if (stageRuleSelection == s) then
+            return i
+        end
+    end
+
+    return -1
+end
+
+stage.SpecialResearchP4 = {}
+
+function stage.SpecialResearchP4.CasteeCriticalDamageTakenRateIncrease(argument, caster, localVariables)
+    local statusOwner = argument.Get("this")
+
+    if battleFormula.IsHurtAttributeRestraint(argument, caster, statusOwner) then
+        return setting.SpecialResearchP4.CasteeCriticalDamageTakenRateIncrease
+    else
+        return constant.decimalZero
+    end
+end
+
+function stage.SpecialResearchP4.CasterEffectHitRateIncrease(argument, castee, localVariables)
+    local statusOwner = argument.Get("this")
+
+    if battleFormula.IsCharacterAttributeRestraint(argument, statusOwner, castee) then
+        return setting.SpecialResearchP4.CasterEffectHitRateIncrease
+    else
+        return constant.decimalZero
+    end
+end
+
+function stage.SpecialResearchP4.IsPlayerSkillCritical(argument)
+    local this = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+
+    local shouldActiveSkill = utility.Any(
+        eventUtility.GetCharactersCriticalAttackedBySkill(skillEvent, false),
+        function (character)
+            return characterUtility.IsEnemy(this, character)
+                and eventUtility.IsCharacterAttackBySkillWithAttributeRestraint(skillEvent, character, false, false, false)
+        end
+    )
+
+    return this == caster and shouldActiveSkill
+end
+
+stage.SpecialResearchP4_1 = {}
+function stage.SpecialResearchP4_1.WeaknessMarkLevelDecreasedBySkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+
+    local delta = eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+        skillEvent,
+        self,
+        persistentStatus.Name.WeaknessMark,
+        false,
+        true
+    )
+
+    local casterIsPlayer = caster.PlayerFaction.FactionId == constant.Faction.Player
+
+    return casterIsPlayer and delta or 0
+end
+
+stage.SpecialResearchP4_2 = {}
+function stage.SpecialResearchP4_2.ShouldTriggerEffect(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+
+    local skillEvent = argument.Get("skillEvent")
+    local charactersAttackedBySkill = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, false)
+
+    local enemiesAttackedBySkill = utility.Where(
+        charactersAttackedBySkill,
+        function (character)
+            return characterUtility.IsEnemy(self, character)
+        end
+    )
+
+    return self == caster
+        and #enemiesAttackedBySkill > 0
+end
+
+function stage.SpecialResearchP4_2.ShouldAddDamageIncrease(argument)
+    local self = argument.Get("this")
+
+    local status = persistentStatus.GetCharacterFirstStatus(self, "SpecialResearchP4_2")
+    return status and status.Effects[1].Get("level") >= 2 or false
+end
+
+stage.SpecialResearchP4_3 = {}
+function stage.SpecialResearchP4_3.HasAppliedDebuff(argument)
+    local caster = argument.Get("caster")
+    if (caster.PlayerFaction.FactionId ~= constant.Faction.Player) then
+        return false
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local hasAppliedDebuffToSelf = eventUtility.IsCharactersAddStatusTypeBySkill(
+        skillEvent,
+        self,
+        persistentStatusClassifier,
+        PersistentStatusType.Debuff
+    )
+
+    return hasAppliedDebuffToSelf
+end
+
+stage.Extra01 = {}
+function stage.Extra01.HealCondition(argument)
+    local caster = argument.Get("caster")
+    return constant.SkillCasterType.FamiliaSkillUnit.IsInstanceOfType(caster)
+        and caster.PlayerFaction.FactionId == constant.Faction.Player
+end
+
+stage.Extra02 = {}
+function stage.Extra02.CasteeDamageTakenRateDecrease(argument, caster, localVariables)
+    local statusOwner = argument.Get("this")
+
+    if statusOwner.CharacterType == CharacterType.Defense
+        and battleFormula.IsCharacterAttributeRestraint(argument, statusOwner, caster)
+    then
+        return localVariables.Get("casteeDamageTakenRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+stage.Extra03 = {}
+function stage.Extra03.ExtraRestraintDamageRate(argument, localVariables)
+    local statusOwner = argument.Get("this")
+
+    if statusOwner.CharacterType == CharacterType.Offense then
+        return localVariables.Get("extraRestraintDamageRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+stage.Extra04 = {}
+function stage.Extra04.ShouldTriggerSkill(argument)
+    local caster = argument.Get("caster")
+    local skillTags = argument.Get("skillEvent/skillInfo")[constant.SkillInfo.Key.SkillTags]
+
+    return caster.PlayerFaction.FactionId == constant.Faction.Player
+        and caster.CharacterType == CharacterType.Assist
+        and eventUtility.IsActiveSkill(argument)
+        and common.HasSkillTag(skillTags, common.SkillTag.Skill3)
+end
+
+return stage

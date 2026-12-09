@@ -1,0 +1,59 @@
+local characterFilter  = require("CharacterFilter")
+local eventUtility     = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+local constant         = require("Constant")
+
+local suit = {}
+
+local function GetRandomTargetCountAliveAllies(argument)
+    local targetCount         = decimal.toInt(argument.Get("targetCount", true))
+    local shuffledAliveAllies = utility.Shuffle(characterFilter.AliveAllies(argument))
+    return utility.Subarray(shuffledAliveAllies, 1, targetCount)
+end
+
+function suit.GetSkill3StrongShieldTargets(argument)
+    local isEvolved = argument.Get("isEvolved", true) == constant.decimalOne
+    if isEvolved then
+        return characterFilter.AliveAllies(argument)
+    else
+        return GetRandomTargetCountAliveAllies(argument)
+    end
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    Passive skillReactor effectHurt if caster has Shield
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetTargetShieldCondition(argument)
+    local self = argument.Get("this")
+    return persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Shield) ~= nil
+end
+
+function suit.GetPassiveShieldThornsCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isSelfAttackedByCharacter = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, true)
+    local targets    = argument.Get("targets")
+
+    if isSelfAttackedByCharacter then
+
+        local passiveCaster = argument.Get(constant.VariableName.PassiveCaster)
+        -- shield may break after attacked, so record has shield while preSkillState
+        local selfHasShield = argument.Get("selfHasShield")
+
+        return
+            (not self.Health.IsDead) and
+            (not passiveCaster.Health.IsDead) and
+            targets and
+            #targets > 0 and
+            (not targets[1].Health.IsDead ) and
+            selfHasShield
+    else
+        return false
+    end
+
+end
+
+return suit

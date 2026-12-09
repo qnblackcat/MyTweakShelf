@@ -1,0 +1,162 @@
+require("ActionOperation/Skill")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local skillTargets = require("ActionOperation/SkillTargets")
+local action = require("ActionOperation/Action")
+local utility = require("Utility")
+local constant = require("Constant")
+local inspect = require("Plugin.inspect")
+
+local skill1Argument = Table.Create({
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/hurt/probability"
+})
+
+local skill2Argument = Table.Create({
+    "skill2/hurt/rate",
+    "skill2/hurt/constantPart",
+    "skill2/hurt/probability",
+    "skill2/defenseDown/rounds",
+    "skill2/defenseDown/probability",
+})
+
+local skill3Argument = Table.Create({
+    "skill3/hurt/rate",
+    "skill3/hurt/constantPart",
+    "skill3/hurt/probability",
+    "skill3/hurt/enhanceRate",
+    "skill3/hurt/enhanceProbability",
+})
+
+local function skill1(argument)
+    local hurt_argument = nil
+    local caster, targets = nil, nil
+    local mode
+    local hurtpointsFunc
+    local isCritical
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+        mode = argument.Get("gameMode")
+        hurt_argument = Table.Create(
+        {
+            rate = argument.Get(skill1Argument[1]).Get("value"),
+            constant = argument.Get(skill1Argument[2]).Get("value"),
+            probability = argument.Get(skill1Argument[3]).Get("value"),
+            mode = argument.Get("gameMode"),
+        })
+        isCritical = GetIsCritical(mode, caster, false)
+        local crticalDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+        hurtpointsFunc = GetAttackHurtPointsFunc(hurt_argument["constant"], hurt_argument["rate"], crticalDamageRate)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtpointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end)
+    })
+
+    return actions
+end
+
+local function skill2(argument)
+    local caster, targets = nil, nil
+    local hurt_argument, strongDefenseDown_argument = nil, nil
+    local statusFunc = nil
+    local mode
+    local hurtpointsFunc
+    local isCritical
+
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+        hurt_argument = Table.Create(
+        {
+            rate = argument.Get(skill2Argument[1]).Get("value"),
+            constant = argument.Get(skill2Argument[2]).Get("value"),
+            probability =  argument.Get(skill2Argument[3]).Get("value"),
+            mode = argument.Get("gameMode")
+        })
+        mode = argument.Get("gameMode")
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local crticalDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+        hurtpointsFunc = GetAttackHurtPointsFunc(hurt_argument["constant"], hurt_argument["rate"], crticalDamageRate)
+
+        strongDefenseDown_argument = Table.Create(
+        {
+            rounds = decimal.toInt(
+                argument.Get(skill2Argument[4]).Get("value")),
+            probability = argument.Get(skill2Argument[5]).Get("value")
+        })
+        statusFunc = function (target)
+            return  persistentStatus.StrongDefenseDown(strongDefenseDown_argument.rounds, argument, target)
+        end
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtpointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewProbabilityAction("defenseDown", function ()
+            return strongDefenseDown_argument.probability, AddPersistentStatusActionForStatusFunc(caster, targets, statusFunc, false, constant.decimalZero)
+        end)
+    })
+    return actions
+end
+
+local function skill3(argument)
+    local caster, targets = nil, nil
+    local hurt_argument = nil
+    local mode
+    local hurtpointsFunc
+    local isCritical
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+        hurt_argument = Table.Create(
+        {
+            rate = argument.Get(skill3Argument[1]).Get("value"),
+            constant = argument.Get(skill3Argument[2]).Get("value"),
+            probability = argument.Get(skill3Argument[3]).Get("value"),
+            enhanceRate = argument.Get(skill3Argument[4]).Get("value"),
+            enhanceProbability = argument.Get(skill3Argument[5]).Get("value"),
+            mode = argument.Get("gameMode"),
+        })
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+        local crticalDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+
+        hurtpointsFunc = function (caster, target)
+            local rawHurtPoint = (hurt_argument.constant + caster.Get("currentAttributes/Attack") * hurt_argument.rate)
+
+            if utility.ProbabilityCheck("enhanceProbability", argument["enhanceProbability"]) then
+                rawHurtPoint = rawHurtPoint * (constant.decimalOne + argument["enhanceRate"])
+            end
+
+            return rawHurtPoint * crticalDamageRate
+        end
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...) return AddHurtAction(caster, targets, hurtpointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false) end)
+    })
+
+    return actions
+end
+
+local suit = Table.Create({
+    skill1 = NewSkill(skill1, skill1Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})}),
+    skill2 = NewSkill(skill2, skill2Argument, {},{
+                            NewActionTag(skillTargets.Target.tags, {"Hurt"}),
+                            NewActionTag(skillTargets.Target.tags, {"StrongDefenseDown"})
+                        }),
+    skill3 = NewSkill(
+        skill3, skill3Argument, {},{NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+})
+return suit

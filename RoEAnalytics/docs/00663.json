@@ -1,0 +1,89 @@
+--[[
+    Collections utility module.
+    Provides common list operations: membership checks and filtering.
+--]]
+
+local collections = {}
+
+--[[
+    Check if a list contains the given element.
+    Returns false if element is nil.
+--]]
+---@return boolean
+function collections.ContainsElement(list, element)
+    if element == nil then
+        return false
+    end
+
+    for _, v in pairs(list) do
+        if v == element then
+            return true
+        end
+    end
+
+    return false
+end
+
+--[[
+    Check if a list contains any of the given keys.
+--]]
+---@return boolean
+function collections.ContainsAny(list, keys)
+    for _, key in pairs(keys) do
+        if collections.ContainsElement(list, key) then
+            return true
+        end
+    end
+
+    return false
+end
+
+--[[
+    Return a new array with all occurrences of targetValue removed.
+--]]
+---@return table
+function collections.RemoveElement(targetValue, array)
+    local result = {}
+
+    for _, v in ipairs(array) do
+        if v ~= targetValue then
+            table.insert(result, v)
+        end
+    end
+
+    return result
+end
+
+--[[
+    Filter a list by a predicate function.
+    Returns a new array containing only elements where predicate returns true.
+--]]
+---@return table
+function collections.Where(list, predicate)
+    local result = {}
+
+    for _, v in ipairs(list) do
+        if predicate(v) then
+            table.insert(result, v)
+        end
+    end
+
+    return result
+end
+
+--[[
+    Get a random element from a list.
+    Uses another table to handle discontinuous indices safely.
+--]]
+---@return any
+function collections.GetRandomElement(list)
+    local box = {}
+
+    for _, value in ipairs(list) do
+        table.insert(box, value)
+    end
+
+    return box[math.random(#box)]
+end
+
+return collections

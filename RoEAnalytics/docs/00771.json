@@ -1,0 +1,303 @@
+local battleFormula   = require("BattleFormula")
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local constant = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local Faction =
+{
+    Player = 0,
+    Enemy  = 1,
+}
+
+local StageRuleSelections =
+{
+    "SpecialResearchP1S0-1",
+    "SpecialResearchP1S0-2",
+    "SpecialResearchP1S0-3",
+}
+
+local StausIdsModuleA =
+{
+    persistentStatus.Name.Bleeding,
+    persistentStatus.Name.StrongBleeding,
+    persistentStatus.Name.Frostbite,
+    persistentStatus.Name.Burn,
+}
+
+local BloodRateToAttakRateMap =
+{
+    { decimal.fromStr("0.4"), decimal.fromStr("0.05") },
+    { decimal.fromStr("0.6"), decimal.fromStr("0.04") },
+    { decimal.fromStr("0.8"), decimal.fromStr("0.03") },
+    { decimal.fromStr("1"), decimal.fromStr("0.02") },
+}
+
+local stage = {}
+
+local function GetMaterialLevel(character)
+    local material = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.ResearchMaterial)
+    return material ~= nil and material.Effects[1].Get("level") or 0
+end
+
+local function GetResultLevel(character)
+    local result = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.ResearchResult)
+    return result ~= nil and result.Effects[1].Get("level") or 0
+end
+
+local function GetAlivePlayerCharacters(argument)
+    return
+        utility.Where(
+            argument.Get("characters"),
+            function (character)
+                return (not character.Health.IsDead) and character.PlayerFaction.FactionId == Faction.Player
+            end);
+end
+
+local function GetAliveEnemyCharacters(argument)
+    return
+        utility.Where(
+            argument.Get("characters"),
+            function (character)
+                return (not character.Health.IsDead) and character.PlayerFaction.FactionId == Faction.Enemy
+            end);
+end
+
+function stage.GetPlayerCharacters(argument)
+    return
+        utility.Where(
+            argument.Get("characters"),
+            function (character)
+                return character.PlayerFaction.FactionId == Faction.Player
+            end);
+end
+
+function stage.GetAlivePlayerCharacters(argument)
+    return GetAlivePlayerCharacters(argument);
+end
+
+function stage.GetAliveEnemyCharacters(argument)
+    return GetAliveEnemyCharacters(argument)
+end
+
+function stage.GetStageRuleSelection(argument)
+    local stageRuleSelection = argument.Get("stageVariables/specialResearch/selectedRuleId")
+
+    for i, s in ipairs(StageRuleSelections) do
+        if (stageRuleSelection == s) then
+            return i
+        end
+    end    
+
+    return -1
+end
+
+--[[
+---------------------------------------------------------------------------
+    ResearchMaterial add level when any damage caused by anyone but stage
+---------------------------------------------------------------------------
+--]]
+function stage.GetResearchMaterialLevel(argument)
+    local caster = argument.Get("caster")
+
+    if (caster.Get("typeId") == constant.STAGE_TYPE_ID) then
+        return 0
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, false)
+    local healthChangesApplied = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            local healthEventType = tuple.Ev.Get("healthEffectType")
+
+            return 
+                tuple.Character.PlayerFaction.FactionId == Faction.Enemy and
+                (healthEventType == HealthEventType.Damage or healthEventType == HealthEventType.Sacrifice) and
+                utility.Any(
+                    tuple.Ev.Get("healthChangeReceivedVaraibles"),
+                    function (healthChangeApplied)
+                        return healthChangeApplied.Get("item1") == HealthEventTarget.Blood and
+                            healthChangeApplied.Get("item2") > 0
+                    end)
+        end)
+
+    if (#healthChangesApplied > 0) then
+        return 1
+    end
+
+    return 0
+end
+
+function stage.IsResearchMaterialLevelPositive(argument)
+    local researchMaterialLevel = argument.Get("researchMaterialLevel")
+
+    return researchMaterialLevel > 0
+end
+
+function stage.GetCharacterMaterialLevelTable(argument)
+    local characterLevelMap = {}
+
+    for i, character in ipairs(GetAlivePlayerCharacters(argument)) do
+        local level = GetMaterialLevel(character)
+
+        if (level > 0) then
+            characterLevelMap[character] = level
+        end
+    end
+
+    return characterLevelMap
+end
+
+function stage.GetMaxHealthSacrificeRate(argument)
+    local totalResultLevels =
+        utility.Sum(
+            GetAlivePlayerCharacters(argument),
+            function (character)
+                return GetResultLevel(character)
+            end)
+
+    return decimal.convert(totalResultLevels) * decimal.fromStr("0.003")
+end
+
+function stage.GetAttackRateModuleA(argument)
+    local resultLevel = GetResultLevel(argument.Get("this"))
+
+    return decimal.convert(resultLevel) * decimal.fromStr("0.03")
+end
+
+function stage.GetAttackRateModuleB(argument)
+    local self = argument.Get("this")
+
+    local resultLevel = GetResultLevel(self)
+
+    local bloodRate = decimal.convert(self.Health.CurrentHealth) / self.Health.MaxHealth
+
+    local attackRate = constant.decimalZero
+    local attackRateTuple =
+        utility
+            .First(
+                BloodRateToAttakRateMap,
+                function (t)
+                    if (bloodRate <= t[1]) then
+                        return true
+                    end
+
+                    return false
+                end)
+            .Value
+
+    if (attackRateTuple ~= nil) then
+        attackRate = attackRateTuple[2]
+    end
+
+    return decimal.convert(resultLevel) * attackRate
+end
+
+function stage.GetPlayerCharactersAddingSpecificStatusModuleA(argument)
+    if (argument.Get("stageRuleSelection") ~= 1) then
+        return {}
+    end
+
+    local caster = argument.Get("caster")
+
+    if (caster.PlayerFaction.FactionId ~= Faction.Player) then
+        return {}
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+
+    local isSpecificStatusAdded = 
+        utility.Any(
+            eventUtility.ExtractPersistentStatusEventTuples(skillEvent),
+            function (tuple)
+                return
+                    tuple.Ev.Get("eventType") == PersistentStatusEventType.Add and
+                    utility
+                        .Any(
+                            StausIdsModuleA,
+                            function (targetStatusId)
+                                return tuple.Ev.Get("status").Id == targetStatusId
+                            end)
+            end
+        )
+    
+    if (isSpecificStatusAdded) then
+        return { caster }
+    end
+
+    return {}
+end
+
+function stage.GetHealedPlayerCharactersModuleB(argument)
+    if (argument.Get("stageRuleSelection") ~= 2) then
+        return {}
+    end
+
+    local caster = argument.Get("caster")
+
+    if (caster.Get("typeId") == constant.STAGE_TYPE_ID) then
+        return {}
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, false)
+    local healthChangesApplied = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            local healthEventType = tuple.Ev.Get("healthEffectType")
+
+            return 
+                tuple.Character.PlayerFaction.FactionId == Faction.Player and
+                (healthEventType == HealthEventType.Recover or
+                healthEventType == HealthEventType.Absorb or
+                healthEventType == HealthEventType.DirectHeal) and
+                utility.Any(
+                    tuple.Ev.Get("healthChangeReceivedVaraibles"),
+                    function (healthChangeReceived)
+                        return healthChangeReceived.Get("item1") == HealthEventTarget.Blood and
+                            healthChangeReceived.Get("item2") > 0
+                    end)
+        end)
+
+    return
+        utility.Distinct(
+            utility
+                .Select(
+                    healthChangesApplied,
+                    function (tuple)
+                        return tuple.Character
+                    end))
+            
+end
+
+function stage.IsTargetsExist(argument)
+    local targets = argument.Get("targets")
+
+    return #targets > 0
+end
+
+function stage.GetCriticalDamageModuleC(argument)
+    local resultLevel = GetResultLevel(argument.Get("this"))
+
+    return
+        utility
+            .Clamp(
+                decimal.convert(resultLevel) * decimal.fromStr("0.05"),
+                constant.decimalZero,
+                decimal.fromStr("0.25"))
+end
+
+function stage.GetExceededCriticalRateModuleC(argument)
+    local execeededCiritalHitRate = battleFormula.GetBattleCriticalHitRate(argument) - constant.decimalOne
+
+    if (execeededCiritalHitRate > constant.decimalZero) then
+        return execeededCiritalHitRate
+    end
+
+    return constant.decimalZero
+end
+
+return stage

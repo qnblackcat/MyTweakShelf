@@ -1,0 +1,23 @@
+local characterFilter  = require("CharacterFilter")
+local eventUtility     = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+
+local suit = {}
+
+function suit.TargetsWithBleeding(argument)
+    return
+        utility.Where(
+            characterFilter.AliveEnemiesTargets(argument),
+            persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Bleeding))
+end
+
+-- return: bool
+function suit.CheckIfGetHealed(argument)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    
+    return eventUtility.IsCharacterHealedBySkill(skillEvent, self)
+end
+
+return suit

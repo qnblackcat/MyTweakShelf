@@ -1,0 +1,81 @@
+local constant         = require("Constant")
+local utility          = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter = require("CharacterFilter")
+local eventUtility      = require("Event.EventUtility")
+
+local suit = {}
+
+local function _GetTokenMisa10Level(character)
+    local status = persistentStatus.GetCharacterFirstStatus(character, persistentStatus.Name.TokenMisa10)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+function suit.IsRoundStart(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundStart
+end
+
+function suit.GetCustomDamageRate(argument, localVariables)
+    local statusCaster = localVariables.Get("statusCaster")
+
+    local isAlive = not statusCaster.Health.IsDead
+    local delta = localVariables.Get("damageRateDelta", true)
+    local level = _GetTokenMisa10Level(statusCaster)
+
+    return isAlive and delta * level or constant.decimalZero
+end
+
+function suit.HasAnyEnemyWeaknessMarkDecreasedBySkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+
+    for _, enemy in ipairs(characterFilter.AliveEnemies(argument)) do
+        local delta = eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+            skillEvent,
+            enemy,
+            persistentStatus.Name.WeaknessMark,
+            false,
+            true
+        )
+
+        if delta > 0 then
+            return true
+        end
+    end
+
+    return false
+end
+
+function suit.HasSelfWeaknessMarkDecreasedBySkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local statusCaster = argument.Get("statusCaster")
+    local self = argument.Get("this")
+
+    local isStatusCasterAlive = not statusCaster.Health.IsDead
+
+    local delta = eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+        skillEvent,
+        self,
+        persistentStatus.Name.WeaknessMark,
+        false,
+        true
+    )
+
+    return isStatusCasterAlive and delta > 0
+end
+
+function suit.GetDebuffMisa10IgnoreDamageReductionTakenRate(argument, caster, localVariables)
+    if argument.Get(constant.VariableName.ActionCommandType) == constant.ActionCommandType.HurtCommand then
+        return localVariables.Get("rate")
+    else
+        return constant.decimalZero
+    end
+end
+
+return suit

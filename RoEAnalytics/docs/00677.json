@@ -1,0 +1,14 @@
+local eventUtility  = require("Event/EventUtility")
+local utility       = require("Utility")
+
+local deathrattle = {}
+
+function deathrattle.SelfDeathrattleCondition(argument)
+    local self             = argument.Get("this")
+    local skillEvent       = argument.Get("skillEvent")
+    local killedCharacters = eventUtility.GetCharactersKilledBySkill(skillEvent)
+
+    return utility.Contains(killedCharacters, self)        
+end
+
+return deathrattle

@@ -1,0 +1,29 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local constant = require("Constant")
+
+local burn = {}
+
+function burn.IsSelfRoundStart(argument)
+    local target     = argument.Get("target")
+    local caster     = argument.Get("caster")
+    local skillId    = argument.Get(constant.VariableName.SkillEventSkillId)
+
+    return
+        target == caster and
+        (not target.Health.IsDead) and
+        skillId == "RoundStart"
+end
+
+function burn.GetMaxHealthPointsCoefficientByLevel(argument)
+    local target         = argument.Get("target")
+    local maxCoefficient = argument.Get("maxHealthPointsCoefficient", true)
+
+    local burnStatus = persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Decay)
+    local burnLevel = burnStatus ~= nil and burnStatus.Effects[1].Get("level") or 0
+
+    local newMaxCoefficient = maxCoefficient * burnLevel
+
+    return newMaxCoefficient
+end
+
+return burn

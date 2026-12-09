@@ -1,0 +1,26 @@
+local eventUtility = require("Event/EventUtility")
+local constant     = require("Constant")
+
+local upsideDown = {}
+
+function upsideDown.GetTotalForwardAgainstTargetsDamage(argument)
+    local self           = argument.Get("this")
+    local skillEvent     = argument.Get("skillEvent")
+    local elementManager = argument.Get(constant.VariableName.ElementManager)
+    local pvpTypeManager = argument.Get(constant.VariableName.PvpTypeManager)
+    local gameMode       = argument.Get(constant.VariableName.GameMode)
+
+    return eventUtility.GetTotalDamageOfForwardAgainstEnemyTargets(skillEvent, self, elementManager, pvpTypeManager, gameMode)
+end
+
+function upsideDown.GetAttackingReverseAgainstTargetsCount(argument)
+    local self           = argument.Get("this")
+    local skillEvent     = argument.Get("skillEvent")
+    local elementManager = argument.Get(constant.VariableName.ElementManager)
+    local pvpTypeManager = argument.Get(constant.VariableName.PvpTypeManager)
+    local gameMode       = argument.Get(constant.VariableName.GameMode)
+
+    return eventUtility.GetAttackingReverseAgainstEnemyTargetsCount(skillEvent, self, elementManager, pvpTypeManager, gameMode)
+end
+
+return upsideDown

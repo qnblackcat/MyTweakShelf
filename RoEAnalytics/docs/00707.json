@@ -1,0 +1,24 @@
+local eventUtility = require("Event/EventUtility")
+
+local charge = {}
+
+function charge.IsSelfRoundEnd(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+    local isRoundEnd = eventUtility.IsRoundEndSkill(argument)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundEnd
+end
+
+function charge.GetLevel(chargeStatus)
+    return chargeStatus.Effects[1].Get("level")
+end
+
+function charge.IsReachMaxLevel(chargeStatus)
+    return chargeStatus.Effects[1].Get("level") == chargeStatus.Effects[1].Get("maxLevel")
+end
+
+return charge

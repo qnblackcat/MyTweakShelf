@@ -1,0 +1,26 @@
+local eventUtility = require("Event/EventUtility")
+local constant = require("Constant")
+
+local suit = {}
+
+-- return: bool
+function suit.Skill1ExtraCheckIfTargetIsKilled(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local skillId = argument.Get(constant.VariableName.SkillEventSkillId)
+
+    return
+        skillId == "skill1" and
+        argument.Get("caster") == argument.Get("this") and
+        eventUtility.IsAnyTargetKilledBySkill(skillEvent)
+end
+
+function suit.IsAttckedBySkill(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self       = argument.Get("this")
+
+    return
+        not self.Health.IsDead and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, true, true)
+end
+
+return suit

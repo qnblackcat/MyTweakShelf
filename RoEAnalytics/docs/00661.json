@@ -1,0 +1,91 @@
+--[[
+    Action target resolution module.
+    Handles skill-tag-aware logic: looking up action target keys from skill tags,
+    and resolving the full set of characters a skill would affect.
+    Used by SkillCondition to determine "should I use this skill?".
+--]]
+
+local collections = require("AIModule.v2.Collections")
+local targeting = require("AIModule.v2.Targeting")
+
+local actionTargetResolver = {}
+
+--[[
+    Scan skill actions for ALL matching predicate, return a list of their target keys.
+--]]
+---@return table list of target key tables (may be empty)
+function actionTargetResolver.FindAllActionTargets(actions, predicate)
+    local results = {}
+    for _, action in pairs(actions) do
+        if(predicate(action.setting)) then
+            table.insert(results, action.target)
+        end
+    end
+    return results
+end
+
+--[[
+    Scan skill actions for ALL matching settingKeys, return a list of their target keys.
+--]]
+---@return table list of target key tables (may be empty)
+function actionTargetResolver.FindAllActionTargetsOfSetting(actions, settingKeys)
+    local results = {}
+    for _, action in pairs(actions) do
+        for _, key in pairs(settingKeys) do
+            if collections.ContainsElement(action.setting, key) then
+                table.insert(results, action.target)
+                break
+            end
+        end
+    end
+    return results
+end
+
+--[[
+    Resolve the possible set of characters this skill would AFFECT.
+    Used for "should I use this skill?" decisions, NOT for target picking.
+    Maps action target keys to the appropriate character set.
+--]]
+---@return table always returns a table (may be empty)
+function actionTargetResolver.ResolveAffectedCharacters(info, skill, targetKeys)
+    if #skill.PotentialTargets ~= 0 and collections.ContainsElement(targetKeys, "Target") then
+        return skill.PotentialTargets
+    elseif collections.ContainsElement(targetKeys, "Self") then
+        return { info.Self }
+    elseif collections.ContainsAny(targetKeys, { "LeastHealthAlly(ExcludeSelf)", "AliveAllies(ExcludeSelf)" }) then
+        local teammates = targeting.GetAllies(info.Self.factionId, info.allCharacters)
+        return collections.RemoveElement(info.Self, teammates)
+    elseif collections.ContainsAny(targetKeys, { "AliveAllies", "InjuredAliveAllies", "RandomAliveAlly", "LeastHealthInjuredAllyOrRandom" }) then
+        return targeting.GetAllies(info.Self.factionId, info.allCharacters)
+    else
+        return {}
+    end
+end
+
+--[[
+    Resolve the affected set for ALL matching settings of the given type.
+    Iterates all matching actions and merges the resolved character sets.
+    Returns an empty table if no matching settings are found.
+--]]
+---@return table always returns a table (may be empty)
+function actionTargetResolver.ResolveAllAffectedCharactersOfSetting(info, skill, settingKeys)
+    local allTargetKeys = actionTargetResolver.FindAllActionTargetsOfSetting(skill.tags.actions, settingKeys)
+    if #allTargetKeys == 0 then
+        return {}
+    end
+
+    local seen = {}
+    local merged = {}
+    for _, targetKeys in ipairs(allTargetKeys) do
+        local characters = actionTargetResolver.ResolveAffectedCharacters(info, skill, targetKeys)
+        for _, char in ipairs(characters) do
+            if not seen[char] then
+                seen[char] = true
+                table.insert(merged, char)
+            end
+        end
+    end
+    return merged
+end
+
+return actionTargetResolver

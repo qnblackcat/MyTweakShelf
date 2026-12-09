@@ -1,0 +1,54 @@
+local eventUtility      = require("Event.EventUtility")
+local constant         = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local common = require("AIModule.common")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Passive
+-------------------------------------------------------------------------------
+--]]
+
+function suit.PassiveSkill2Condition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local isActiveSkill = eventUtility.IsActiveSkill(argument)
+    local isHealed = eventUtility.IsCharacterHealedBySkill(skillEvent, self)
+    local isAddAnyStatus = eventUtility.IsCharacterAddAnyStatusBySkill(skillEvent, self, true)
+
+    return
+        (not self.Health.IsDead) and
+        self ~= caster and
+        isActiveSkill and
+        (isHealed or isAddAnyStatus)
+end
+
+function suit.IsBuffMiri10MaxLevel(argument)
+    local self = argument.Get("this")
+    local buffMiri10Status = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.BuffMiri10)
+
+    if buffMiri10Status == nil then
+        return false
+    end
+
+    return
+        (not self.Health.IsDead) and
+        common.isStatusReachMaxLevel(buffMiri10Status)
+end
+
+function suit.PassiveCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+
+    return
+        (not self.Health.IsDead) and
+        self == caster and
+        isRoundStart and
+        suit.IsBuffMiri10MaxLevel(argument)
+end
+
+return suit

@@ -1,0 +1,73 @@
+local lifeData =
+{
+    Type =
+    {
+        RoundEventCountLifeData = "RoundEventCountLifeData",
+        TargetAliveLifeData     = "TargetAliveLifeData",
+        StatusLockingLifeData   = "StatusLockingLifeData",
+        TargetExistLifeData     = "TargetExistLifeData",
+        LevelEffectAvailableLifeData = "LevelEffectAvailableLifeData",
+        StatusUniqueLifeData    = "StatusUniqueLifeData",
+    },
+}
+
+-- Define RoundEventCountLifeData Structure
+function lifeData.RoundEventCountLifeData(eventType, rounds, isCountInvisible)
+    return
+    {
+        ["Type"] = lifeData.Type.RoundEventCountLifeData,
+        ["EventType"] = eventType,
+        ["Rounds"] = rounds,
+        ["IsRoundStarted"] = false,
+        ["IsCountInvisible"] = isCountInvisible
+    }
+    -- Type: string
+    -- EventType: enum(RoundEvent.RoundEventType)
+    -- Rounds: int
+    -- IsRoundStarted: boolean
+    -- IsCountInvisible: boolean
+end
+
+function lifeData.TargetAliveLifeData(target)
+    return
+    {
+        Type = lifeData.Type.TargetAliveLifeData,
+        Target = target
+    }
+end
+
+function lifeData.TargetExistLifeData(target)
+    return
+    {
+        Type = lifeData.Type.TargetExistLifeData,
+        Target = target
+    }
+
+end
+
+function lifeData.StatusLockingLifeData(targetStatus)
+    return
+    {
+        Type = lifeData.Type.StatusLockingLifeData,
+        TargetStatus = targetStatus
+    }
+end
+
+function lifeData.LevelEffectAvailableLifeData(index)
+    return
+    {
+        Type = lifeData.Type.LevelEffectAvailableLifeData,
+        Index = index
+    }
+end
+
+function lifeData.StatusUniqueLifeData(statusId, targetCharacter)
+    return
+    {
+        Type = lifeData.Type.StatusUniqueLifeData,
+        StatusId = statusId,
+        TargetCharacter = targetCharacter
+    }
+end
+
+return lifeData

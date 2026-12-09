@@ -1,0 +1,14 @@
+local constant = require("Constant")
+local param =
+{
+    skillPriority3421 =
+    {
+        skillPriority = {3, 4, 2, 1},
+    },
+    skillPriority2431 =
+    {
+        skillPriority = {2, 4, 3, 1},
+    },
+}
+
+return param

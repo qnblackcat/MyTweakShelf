@@ -1,0 +1,35 @@
+
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local criticalEcho = {}
+local constant = require("Constant")
+
+function criticalEcho.GetCriticalAttackedTargets(argument)
+
+    local skillEvent = argument.Get("skillEvent")
+    local criticalAttackedCharacters = eventUtility.GetCharactersCriticalAttackedBySkill(skillEvent, true)
+    local aliveCriticalAttackedCharacters = utility.Where(
+        criticalAttackedCharacters,
+        function (character)
+            return not character.Health.IsDead
+        end
+    )
+    return aliveCriticalAttackedCharacters
+end
+
+function criticalEcho.ActiveCondition(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+    local criticalAttackedTargets = argument.Get("targets")
+
+    return
+        (not self.Health.IsDead) and
+        caster == self and
+        isActiveSkill and
+        #criticalAttackedTargets > 0
+end
+
+
+return criticalEcho

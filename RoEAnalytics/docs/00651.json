@@ -1,0 +1,57 @@
+local queryConfig = require("AIModule.v2.QueryConfig")
+local targetingStrategy = require("AIModule.v2.TargetingStrategy")
+local classifier = require("AIModule.v2.Classifier")
+local skillCondition = require("AIModule.v2.SkillCondition")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local utility = require("Utility")
+
+local ai = {}
+
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+local function _ShouldUseSkill(info, index, skill, healThreshold)
+    if not skill or not skill.IsActive then
+        return false
+    end
+
+    if index >= 3 then
+        local status = persistentStatus.GetCharacterFirstStatus(info.Self.CharacterAgent, persistentStatus.Name.AuraAmano3)
+
+        if status ~= nil and persistentStatus.GetRemainingRoundsOrZero(status) >= 2 then
+            return false
+        end
+    end
+
+    local classifiedSkill = classifier.ClassifySkill(skill)
+
+    return classifiedSkill.IsUnclassifiedSkill
+        or classifiedSkill.IsHurtSkill
+        or classifiedSkill.IsHealingSkill and skillCondition.HasAffectedCharacterBelowHpThreshold(info, classifiedSkill.Skill, healThreshold)
+        or classifiedSkill.IsDebuffRemovalSkill and skillCondition.HasAffectedCharacterWithDebuff(info, classifiedSkill.Skill)
+end
+
+function ai.QueryCommand(info, table, param)
+    local order = queryConfig.GetSkillOrder(info, param)
+    local healThreshold = queryConfig.GetHealThreshold(param)
+
+    for _, index in ipairs(order) do
+        if index <= #info.Self.Skills then
+            local skill = info.Self.Skills[index]
+
+            if _ShouldUseSkill(info, index, skill, healThreshold) then
+                return index - 1, targetingStrategy.SelectTargetForSkill(info, skill)
+            end
+        end
+    end
+
+    local fallbackSkill = info.Self.Skills[1]
+    return 0, targetingStrategy.SelectTargetForSkill(info, fallbackSkill)
+end
+
+return ai

@@ -1,0 +1,26 @@
+local eventUtility  = require("Event/EventUtility")
+local persistentStatus  = require("PersistentStatus/PersistentStatus")
+
+local poltergeist = {}
+
+function poltergeist.GetSelfHasPoltergeistCondition(argument)
+    local self           = argument.Get("this")
+    local hasPoltergeist = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Poltergeist)
+
+    return hasPoltergeist(self)
+end
+
+function poltergeist.IsAttackedOrDebuffedBySkill(argument)
+    local self                       = argument.Get("this")
+    local skillEvent                 = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local isAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, true)
+    local isDebuffed = eventUtility.IsCharactersAddStatusTypeBySkill(skillEvent, self, persistentStatusClassifier, PersistentStatusType.Debuff)
+
+    return
+        (not self.Health.IsDead) and
+        (isAttacked or isDebuffed)
+end
+
+return poltergeist

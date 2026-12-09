@@ -1,0 +1,30 @@
+local common = require("AIModule.common")
+
+local ai =
+{
+}
+
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, table, param)
+    local maxHealthCharacter = nil
+    local maxHealth = decimal.min
+    local enemies = common.getFactionCharacters(info.self.factionId, info.allCharacters, "e")
+
+    for _, c in pairs(enemies) do
+        if c.Health > maxHealth and c.isDead == false then
+            maxHealth = c.Health
+            maxHealthCharacter = c
+        end
+    end
+
+    return 0, {maxHealthCharacter}
+end
+
+return ai

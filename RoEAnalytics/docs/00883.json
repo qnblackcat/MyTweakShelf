@@ -1,0 +1,43 @@
+local constant  = require("Constant")
+local eventUtility = require("Event/EventUtility")
+local characterFilter = require("CharacterFilter")
+
+local suit = {}
+
+function suit.GetSkill3HurtRate(argument)
+    local baseRate = argument.Get("rate", true)
+    local extraRateMaxTargetCount = argument.Get("extraRateMaxTargetCount", true)
+    local extraRatePerTargetLess = argument.Get("extraRatePerTargetLess", true)
+    local enemies = characterFilter.AliveEnemies(argument)
+
+    if #enemies < extraRateMaxTargetCount then
+        return baseRate + (extraRateMaxTargetCount - #enemies) * extraRatePerTargetLess
+    else
+        return baseRate
+    end
+end
+
+-- this function is called by passive status on enemy create by Rana_8
+function suit.IsAttackedByPassiveCasterWithMaxDiscipline(argument)
+    -- self is enemy
+    local self = argument.Get("this") 
+    -- passiveCaster is suit_Rana_8
+    local passiveCaster = argument.Get(constant.VariableName.PassiveCaster)
+
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+    -- check Discipline before skill
+    local isDisciplineMax = argument.Get("isDisciplineMax")
+
+    local isActiveSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsActiveSkill]
+    local isSelfAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, true)
+
+    return 
+        (not self.Health.IsDead) and
+        passiveCaster == caster and
+        isActiveSkill and 
+        isSelfAttacked and 
+        isDisciplineMax
+end
+
+return suit

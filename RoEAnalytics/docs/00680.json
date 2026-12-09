@@ -1,0 +1,1074 @@
+local characterUtility = require("CharacterUtility")
+local constant         = require("Constant")
+local eventConstant    = require("Event/EventConstant")
+local utility          = require("Utility")
+local common           = require("Suit/common")
+local bleeding         = require("PersistentStatus/Bleeding")
+
+local eventUtility = {}
+
+--[[
+------------------------------------------------------------------------------------------------
+    ActionTargetEvent utilities
+------------------------------------------------------------------------------------------------
+--]]
+
+
+--[[
+------------------------------------------------------------------------------------------------
+    ActionCommandEvent utilities
+------------------------------------------------------------------------------------------------
+--]]
+
+--[[
+    input:  tuple represents (ICharacterUnit, CharacterEvent) in IActionCommandEvent
+    output: tuple array, each tuple represents (Character: ICharacterUnit, Ev: ICharacterEvent)
+
+    function signature: (ICharacterUnit, CharacterEvent) ---> (ICharacterUnit, ICharacterEvent)[]
+
+    i.e. each CharacterEvent may contain multiple ICharacterEvent, this function is
+         used to unpack that.
+--]]
+local function UnpackCharacterEvent(characterEventTuple)
+    local characterUnit    = characterEventTuple.Get("item1")
+    local iCharacterEvents = characterEventTuple.Get("item2/events")
+    local isHit            = characterEventTuple.Get("item2/isHit")
+
+    return
+        Enumerable.CastAsEnumerable(iCharacterEvents)
+        :Select([[ iCharacterEvent, characterUnit, isHit =>
+            { Character = characterUnit, Ev = iCharacterEvent, IsHit = isHit } ]],
+            characterUnit,
+            isHit)
+        :ToList()
+end
+
+local function UnpackActionCommandResult(actionCommandResultTuple)
+    return
+        {
+            Caster = actionCommandResultTuple.Get("caster"),
+            Command = actionCommandResultTuple.Get("command"),
+            Castee = actionCommandResultTuple.Get("castee"),
+            Event = actionCommandResultTuple.Get("event"),
+        }
+end
+
+function eventUtility.ExtractCharacterEventTuples(actionCommandEvents, characterEventType, shouldIncludeMiss)
+    return
+        Enumerable.CastAsEnumerable(actionCommandEvents)
+        :SelectMany([[ actionCommandEvent => actionCommandEvent.Get("events") ]])
+        :SelectMany([[ eventTuple, unpackFunc => unpackFunc(eventTuple) ]], UnpackCharacterEvent)
+        :Where([[ characterEventTuple, shouldIncludeMiss, characterEventType =>
+            (shouldIncludeMiss or characterEventTuple.IsHit) and
+            characterEventTuple.Ev.Get("type").Name == characterEventType ]],
+            shouldIncludeMiss,
+            characterEventType)
+        :ToList()
+end
+
+function eventUtility.ExtractCharacterEvents(characterEvent, characterEventType, shouldIncludeMiss)
+    local characterEvents = characterEvent.Get("events")
+    local isHit = characterEvent.Get("isHit")
+    return
+        Enumerable.CastAsEnumerable(characterEvents)
+        :Select([[ characterEvent, isHit =>
+            { Ev = characterEvent, IsHit = isHit } ]],
+            isHit)
+        :Where([[ characterEvent, shouldIncludeMiss, characterEventType =>
+            (shouldIncludeMiss or characterEvent.IsHit) and
+            characterEvent.Ev.Get("type").Name == characterEventType ]],
+            shouldIncludeMiss,
+            characterEventType)
+        :ToList()
+end
+
+function eventUtility.ExtractActionCommandResultTuples(actionCommandEvents, actionCommandType, shouldIncludeMiss)
+    return
+        Enumerable.CastAsEnumerable(actionCommandEvents)
+        :SelectMany([[ actionCommandEvent => actionCommandEvent.Get("actionCommandResults") ]])
+        :Select([[ actionCommandResult, unpackFunc => unpackFunc(actionCommandResult) ]], UnpackActionCommandResult)
+        :Where([[ actionCommandResultTuple, shouldIncludeMiss, actionCommandType =>
+            (shouldIncludeMiss or actionCommandResultTuple.Event.Get("isHit")) and
+            actionCommandResultTuple.Command.Get("command/type").Name == actionCommandType ]],
+            shouldIncludeMiss,
+            actionCommandType)
+        :ToList()
+end
+
+function eventUtility.ExtractHealthEventTuples(skillEvent, includeMiss, includeNoDamage)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        includeMiss)
+
+    local validHealthEventTuples = utility.Where(
+        characterHealthEventTuples,
+        function (tuple)
+            return (includeNoDamage or tuple.Ev.Get("healthChangeReceived") > 0) end)
+
+    return validHealthEventTuples
+end
+
+function eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterStatusEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.PersistentStatusEvent,
+        false)
+    return characterStatusEventTuples
+end
+
+function eventUtility.ExtractPersistentStatusActionCommandResultTuples(skillEvent)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local actionCommandResultTuples = eventUtility.ExtractActionCommandResultTuples(
+        actionCommandEvents,
+        eventConstant.ActionCommandType.PersistentStatusCommand,
+        false)
+
+    return actionCommandResultTuples
+end
+
+--[[
+------------------------------------------------------------------------------------------------
+    SkillEvent utilities
+------------------------------------------------------------------------------------------------
+--]]
+local function IsValidDamageCharacterHealthEvent(healthEvent, includeEffectHurt)
+    return
+        healthEvent.Get("healthEffectType") == HealthEventType.Damage and
+        (  (healthEvent.Get("healthEventSource") == HealthEventSource.Character) or
+          ((healthEvent.Get("healthEventSource") == HealthEventSource.Effect)    and includeEffectHurt) )
+end
+
+function eventUtility.ExtractActionEvents(skillEvent, actionEventType)
+    local actionNameEventMap = skillEvent.Get("actionNameEventMap")
+
+    return
+        Enumerable.FromDictionary(actionNameEventMap)
+        :Values()
+        :Where([[ actionEvent, actionEventType =>
+            actionEvent.Get("type").Name == actionEventType ]],
+            actionEventType)
+        :ToList()
+end
+
+function eventUtility.IsAnyTargetKilledBySkill(skillEvent)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        true)
+
+    return
+        Enumerable.CastAsEnumerable(characterHealthEventTuples)
+        :Any([[ tuple =>
+            tuple.Ev.Get("healthEffectType") == HealthEventType.Damage and
+            tuple.Ev.Get("healthChangeReceived") > 0 and
+            tuple.Character.Health.IsDead ]])
+end
+
+function eventUtility.IsCharacterAttackBySkillWithAttributeRestraint(skillEvent, character, includeMiss, includeEffectHurt, includeNoDamage)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        includeMiss)
+
+    return
+        Enumerable.CastAsEnumerable(characterHealthEventTuples)
+        :Any([[ tuple, character, includeEffectHurt, includeNoDamage, IsValidDamageCharacterHealthEvent =>
+            tuple.Character == character and
+            tuple.Ev.Get("isAttributeRestraint") and
+            (includeNoDamage or tuple.Ev.Get("healthChangeReceived") > 0) and
+            IsValidDamageCharacterHealthEvent(tuple.Ev, includeEffectHurt) ]],
+            character,
+            includeEffectHurt,
+            includeNoDamage,
+            IsValidDamageCharacterHealthEvent
+        )
+end
+
+function eventUtility.IsCharacterAttackedBySkill(skillEvent, character, includeMiss, includeEffectHurt, includeNoDamage)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        includeMiss)
+
+    return
+        Enumerable.CastAsEnumerable(characterHealthEventTuples)
+        :Any([[ tuple, character, includeEffectHurt, includeNoDamage, IsValidDamageCharacterHealthEvent =>
+            tuple.Character == character and
+            (includeNoDamage or tuple.Ev.Get("healthChangeReceived") > 0) and
+            IsValidDamageCharacterHealthEvent(tuple.Ev, includeEffectHurt) ]],
+            character,
+            includeEffectHurt,
+            includeNoDamage,
+            IsValidDamageCharacterHealthEvent
+        )
+end
+
+function eventUtility.IsAnyCharacterAttackedBySkill(skillEvent, characters, includeMiss, includeEffectHurt, includeNoDamage)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        includeMiss)
+
+    local anyFunc = function (array, target)
+        for key, value in pairs(array) do
+            if value == target then
+                return true
+            end
+        end
+        return false
+    end
+
+    return
+        Enumerable.CastAsEnumerable(characterHealthEventTuples)
+        :Any([[ tuple, characters, includeEffectHurt, includeNoDamage, IsValidDamageCharacterHealthEvent, anyFunc =>
+            anyFunc(characters, tuple.Character) and
+            (includeNoDamage or tuple.Ev.Get("healthChangeReceived") > 0) and
+            IsValidDamageCharacterHealthEvent(tuple.Ev, includeEffectHurt) ]],
+            characters,
+            includeEffectHurt,
+            includeNoDamage,
+            IsValidDamageCharacterHealthEvent,
+            anyFunc)
+end
+
+function eventUtility.GetCharactersCriticalAttackedBySkill(skillEvent, includeNoDamage)
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, includeNoDamage)
+
+    local validStatusEventTuples = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return tuple.Ev.Get("isCritical") and
+                (includeNoDamage or tuple.Ev.Get("healthChangeReceived") > 0)
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.GetCharactersAttackedBySkill(skillEvent, includeMiss, includeEffectHurt, includeNoDamage)
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, includeMiss, includeNoDamage)
+
+    local validStatusEventTuples = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return
+                IsValidDamageCharacterHealthEvent(tuple.Ev, includeEffectHurt)
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.GetCharactersAttackedBySkillWithAttributeRestraint(skillEvent, includeMiss, includeEffectHurt, includeNoDamage)
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, includeMiss, includeNoDamage)
+
+    local validStatusEventTuples = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return
+                tuple.Ev.Get("isAttributeRestraint") and
+                IsValidDamageCharacterHealthEvent(tuple.Ev, includeEffectHurt)
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.GetCharactersAttackedAndMissBySkill(skillEvent, includeEffectHurt)
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, true, true)
+
+    local validStatusEventTuples = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return
+                (not tuple.IsHit) and
+                IsValidDamageCharacterHealthEvent(tuple.Ev, includeEffectHurt)
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.IsCharacterHealedBySkill(skillEvent, character)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        false)
+
+    return
+        Enumerable.CastAsEnumerable(characterHealthEventTuples)
+        :Any([[ tuple, character =>
+            local healthEffectType = tuple.Ev.Get("healthEffectType")
+            local isAnyTargetValid = Enumerable.CastAsEnumerable(tuple.Ev.Get("healthChangeReceivedVaraibles"))
+                -- tuple: (HealthEventTarget, int) in engine
+                :Any([=[ tuple =>
+                    tuple.Get("item1") == HealthEventTarget.Blood and
+                    tuple.Get("item2") > 0 ]=])
+
+            return
+                tuple.Character == character and
+                (healthEffectType == HealthEventType.Recover or
+                healthEffectType == HealthEventType.Absorb or
+                healthEffectType == HealthEventType.DirectHeal) and
+                isAnyTargetValid ]],
+            character)
+end
+
+function eventUtility.IsSelfBeAttackedAndMissBySkill(argument, includeEffectHurt)
+    local self       = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isDodgeSussess = eventUtility.IsCharacterAttackedAndMissBySkill(skillEvent, self, includeEffectHurt)
+    return isDodgeSussess
+end
+
+function eventUtility.IsCharacterAttackedAndMissBySkill(skillEvent, character, includeEffectHurt)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        true)
+
+    return
+        Enumerable.CastAsEnumerable(characterHealthEventTuples)
+        :Any([[ tuple, character, includeEffectHurt, IsValidDamageCharacterHealthEvent =>
+            tuple.Character == character and
+            not tuple.IsHit and
+            IsValidDamageCharacterHealthEvent(tuple.Ev, includeEffectHurt) ]],
+            character,
+            includeEffectHurt,
+            IsValidDamageCharacterHealthEvent)
+end
+
+function eventUtility.IsCharacterDamagedByBleeding(skillEvent, character)
+    return 
+        eventUtility
+            .GetActionCommandResultsByActionCommandExtensiveType(skillEvent, constant.ActionCommandExtensiveType.BleedingSacrifice)
+            :Any([[ actionCommandResult, character =>
+                actionCommandResult.Get("castee") == character and
+                actionCommandResult.Get("event/isHit") ]],
+                character)
+end
+
+function eventUtility.IsCharacterDamagedByDamageStatus(skillEvent, character, damageStatusSkillIds)
+    local skillId = skillEvent.Get("skillId")
+
+    if utility.Contains(damageStatusSkillIds, skillId) then
+        return eventUtility.IsCharacterAttackedBySkill(skillEvent, character, false, true, false)
+    end
+
+    return eventUtility.IsCharacterDamagedByBleeding(skillEvent, character)
+end
+
+function eventUtility.IsCharacterAddSpecificStatusBySkill(skillEvent, character, statusId, addedByCommandOnly)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    return utility.Any(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Character == character and
+                tuple.Ev.Get("status").Id == statusId and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Add and
+                (
+                    not addedByCommandOnly or
+                    tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand
+                )
+        end
+    )
+end
+
+function eventUtility.IsCharacterNewlyAddSpecificStatusBySkill(skillEvent, character, statusId)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    local hasAdded = utility.Any(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Character == character
+                and tuple.Ev.Get("status").Id == statusId
+                and tuple.Ev.Get("eventType") == PersistentStatusEventType.Add
+        end
+    )
+
+    local isNewlyAdded = not utility.Any(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Character == character
+                and tuple.Ev.Get("status").Id == statusId
+                and tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove
+                and (
+                    tuple.Ev.Get("resolvedType") == PersistentStatusResolvedType.Replaced
+                    or tuple.Ev.Get("resolvedType") == PersistentStatusResolvedType.Merged
+                )
+        end
+    )
+
+    return hasAdded and isNewlyAdded
+end
+
+function eventUtility.GetCharactersAddSpecificStatusBySkill(skillEvent, statusId)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    local validStatusEventTuples = utility.Where(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Ev.Get("status").Id == statusId and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Add and
+                tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.IsCharacterRemoveSpecificStatusBySkill(skillEvent, character, statusId, removedByCommandOnly)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    return utility.Any(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Character == character and
+                tuple.Ev.Get("status").Id == statusId and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove and
+                ( (not removedByCommandOnly) or
+                  (tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand and
+                   tuple.Ev.Get("resolvedType") == PersistentStatusResolvedType.None) )
+
+        end
+    )
+end
+
+function eventUtility.GetCharactersRemoveSpecificStatusBySkill(skillEvent, statusId, removedByCommandOnly)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    local validStatusEventTuples = utility.Where(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Ev.Get("status").Id == statusId and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove and
+                ( (not removedByCommandOnly) or
+                  (tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand and
+                   tuple.Ev.Get("resolvedType") == PersistentStatusResolvedType.None) )
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.IsCharacterRemoveSpecificStatusByLifeData(skillEvent, character, statusId)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    return utility.Any(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Character == character and
+                tuple.Ev.Get("status").Id == statusId and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove and
+                tuple.Ev.Get("source") == PersistentStatusEventSource.LifeDataFinished
+        end
+    )
+end
+
+function eventUtility.GetCharactersRemoveSpecificStatusByLifeData(skillEvent, statusId)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    local validStatusEventTuples = utility.Where(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Ev.Get("status").Id == statusId and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove and
+                tuple.Ev.Get("source") == PersistentStatusEventSource.LifeDataFinished
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.IsCharactersAddStatusTypeBySkill(skillEvent, character, persistentStatusClassifier, persistentStatusType)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    return utility.Any(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Character == character and
+                persistentStatusClassifier.GetStatusTypeById(tuple.Ev.Get("status").Id) == persistentStatusType and
+                (not persistentStatusClassifier.IsPassive(tuple.Ev.Get("status").Id)) and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Add and
+                tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand
+        end
+    )
+end
+
+function eventUtility.GetEventTuplesByAddStatusTypeFromSkill(skillEvent, persistentStatusClassifier, persistentStatusType)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    return
+        utility.Where(
+            persistentStatusEventTuples,
+            function (tuple)
+                local statusId = tuple.Ev.Get("status").Id
+
+                return
+                    persistentStatusClassifier.GetStatusTypeById(statusId) == persistentStatusType and
+                    (not persistentStatusClassifier.IsPassive(statusId)) and
+                    tuple.Ev.Get("eventType") == PersistentStatusEventType.Add and
+                    tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand
+            end
+        )
+end
+
+function eventUtility.GetEventTuplesByRemoveStatusTypeFromSkill(skillEvent, persistentStatusClassifier, persistentStatusType)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    return
+        utility.Where(
+            persistentStatusEventTuples,
+            function (tuple)
+                local statusId = tuple.Ev.Get("status").Id
+
+                return
+                    persistentStatusClassifier.GetStatusTypeById(statusId) == persistentStatusType and
+                    (not persistentStatusClassifier.IsPassive(statusId)) and
+                    tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove
+            end
+        )
+end
+
+function eventUtility.GetActionCommandResultTuplesByAddStatusTypeFromSkill(skillEvent, persistentStatusClassifier, persistentStatusType)
+    local persistentStatusCommandResultTuples = eventUtility.ExtractPersistentStatusActionCommandResultTuples(skillEvent)
+
+    return
+        utility.Where(
+            persistentStatusCommandResultTuples,
+            function (tuple)
+                local statusId = tuple.Command.Get("command/status").Id
+
+                return
+                    persistentStatusClassifier.GetStatusTypeById(statusId) == persistentStatusType and
+                    (not persistentStatusClassifier.IsPassive(statusId)) and
+                    tuple.Command.Get("command/operationType") == OperationType.Add
+            end
+        )
+end
+
+function eventUtility.GetCharactersAddStatusTypeBySkill(skillEvent, persistentStatusClassifier, persistentStatusType)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    local validStatusEventTuples = utility.Where(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                persistentStatusClassifier.GetStatusTypeById(tuple.Ev.Get("status").Id) == persistentStatusType and
+                (not persistentStatusClassifier.IsPassive(tuple.Ev.Get("status").Id)) and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Add and
+                tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.IsCharactersNewlyAddStatusTypeBySkill(skillEvent, character, persistentStatusClassifier, persistentStatusType)
+    local newlyAddCharacters = eventUtility.GetCharactersNewlyAddStatusTypeBySkill(
+        skillEvent, persistentStatusClassifier, persistentStatusType)
+
+    return utility.Contains(newlyAddCharacters, character)
+end
+
+function eventUtility.GetCharactersNewlyAddStatusTypeBySkill(skillEvent, persistentStatusClassifier, persistentStatusType)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    -- If there has status with same id us replaced or merged,
+    -- That means the add status must be added from merge or replace other same status, so its not newly added
+    local isStatusRemovedByReplacedOrMerged = function(character, statusId)
+        return utility.Any(
+            persistentStatusEventTuples,
+            function (tuple)
+                return
+                    tuple.Character == character and
+                    tuple.Ev.Get("status").Id == statusId and
+                    tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove and
+                    ( tuple.Ev.Get("resolvedType") == PersistentStatusResolvedType.Replaced or
+                      tuple.Ev.Get("resolvedType") == PersistentStatusResolvedType.Merged )
+            end
+        )
+    end
+
+    local validStatusEventTuples = utility.Where(
+        persistentStatusEventTuples,
+        function (tuple)
+
+            local statusId = tuple.Ev.Get("status").Id
+            return
+                persistentStatusClassifier.GetStatusTypeById(statusId) == persistentStatusType and
+                (not persistentStatusClassifier.IsPassive(statusId)) and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Add and
+                tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand and
+                (not isStatusRemovedByReplacedOrMerged(tuple.Character, statusId))
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.IsCharacterAddAnyStatusBySkill(skillEvent, character, includeRejected)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    return utility.Any(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Character == character and
+                (
+                    (
+                        tuple.Ev.Get("eventType") == PersistentStatusEventType.Add and
+                        tuple.Ev.Get("source") == PersistentStatusEventSource.PersistentStatusCommand
+                    )
+                    or
+                    (
+                        tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove and
+                        ( tuple.Ev.Get("resolvedType") == PersistentStatusResolvedType.Replaced or
+                          tuple.Ev.Get("resolvedType") == PersistentStatusResolvedType.Merged )
+                    )
+                    or
+                    (
+                        includeRejected and
+                        tuple.Ev.Get("eventType") == PersistentStatusEventType.None and
+                        tuple.Ev.Get("resolvedType") == PersistentStatusResolvedType.Rejected
+                    )
+                )
+        end
+    )
+end
+
+function eventUtility.GetCharactersLevelAdjustSpecificStatusBySkill(skillEvent, statusId, isLevelUp, isLevelDown)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    local validStatusEventTuples = utility.Where(
+        persistentStatusEventTuples,
+        function (tuple)
+            local hasLevelUp = utility.Any(
+                tuple.Ev.Get("effectResolvedEvents"),
+                function (effectResolvedEvent)
+                    return
+                        effectResolvedEvent.Get("eventType") == PersistentEffectResolvedType.LevelAdjust and
+                        ( (effectResolvedEvent.Get("deltaLevel") > 0 and isLevelUp) or
+                          (effectResolvedEvent.Get("deltaLevel") < 0 and isLevelDown) )
+                end)
+            return
+                tuple.Ev.Get("status").Id == statusId and
+                hasLevelUp
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.GetCharactersRemoveStatusTypeBySkill(skillEvent, persistentStatusClassifier, persistentStatusType)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    local validStatusEventTuples = utility.Where(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                persistentStatusClassifier.GetStatusTypeById(tuple.Ev.Get("status").Id) == persistentStatusType and
+                (not persistentStatusClassifier.IsPassive(tuple.Ev.Get("status").Id)) and
+                tuple.Ev.Get("eventType") == PersistentStatusEventType.Remove
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validStatusEventTuples)
+end
+
+function eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(skillEvent, character, statusId, isLevelUp, isLevelDown)
+    local persistentStatusEventTuples = eventUtility.ExtractPersistentStatusEventTuples(skillEvent)
+
+    local validCharacterTuples = utility.Where(
+        persistentStatusEventTuples,
+        function (tuple)
+            return
+                tuple.Ev.Get("status").Id == statusId and
+                tuple.Character == character
+        end
+    )
+
+    local function GetAbsoluteDeltaLevelFromEffectResolvedEvent(effectResolvedEvent)
+        if (effectResolvedEvent.Get("eventType") == PersistentEffectResolvedType.LevelAdjust) then
+            local deltaLevel = effectResolvedEvent.Get("deltaLevel")
+            if ( deltaLevel > 0 and isLevelUp) then
+                return deltaLevel
+            elseif (deltaLevel < 0 and isLevelDown) then
+                return  math.abs(deltaLevel)
+            end
+            return 0
+        end
+        return 0
+    end
+
+    return utility.Sum(
+        validCharacterTuples,
+        function (tuple)
+            return utility.Sum(
+                tuple.Ev.Get("effectResolvedEvents"),
+                GetAbsoluteDeltaLevelFromEffectResolvedEvent
+            )
+        end
+    )
+end
+
+function eventUtility.IsCharacterKilledBySkill(skillEvent, character)
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, false)
+
+    return utility.Any(
+        healthEventTuples,
+        function (tuple)
+            return
+                tuple.Character == character and
+                utility.Any(
+                    tuple.Ev.Get("healthChangeResultTypes"),
+                    function (resultType)
+                        return resultType == HealthChangeResultType.HealthKill
+                    end
+                )
+        end
+    )
+end
+function eventUtility.IsAnyEnemyKilledBySkill(skillEvent, reference)
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, false)
+
+    return utility.Any(
+        healthEventTuples,
+        function (tuple)
+            return
+                characterUtility.IsEnemy(tuple.Character, reference) and
+                utility.Any(
+                    tuple.Ev.Get("healthChangeResultTypes"),
+                    function (resultType)
+                        return resultType == HealthChangeResultType.HealthKill
+                    end
+                )
+        end
+    )
+end
+
+function eventUtility.GetCharactersKilledBySkill(skillEvent)
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, false)
+
+    local validHealthEventTuples = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return
+                utility.Any(
+                    tuple.Ev.Get("healthChangeResultTypes"),
+                    function (resultType)
+                        return resultType == HealthChangeResultType.HealthKill
+                    end
+                )
+        end
+    )
+
+    return eventUtility.ExtractDistinctCharactersFromTuple(validHealthEventTuples)
+end
+
+function eventUtility.IsCharacterGetHealthLockBySkill(skillEvent, character)
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, true)
+
+    return utility.Any(
+        healthEventTuples,
+        function (tuple)
+            return
+                tuple.Character == character and
+                utility.Any(
+                    tuple.Ev.Get("healthChangeResultTypes"),
+                    function (resultType)
+                        return resultType == HealthChangeResultType.HealthLock
+                    end
+                )
+        end
+    )
+end
+
+local function GetIsAgainstFunction(elementManager, pvpTypeManager, gameMode)
+    if gameMode == constant.GameMode.PvE then
+        return
+            function(source, target)
+                return elementManager.isAgainst(source.Get("element"), target.Get("element"))
+            end
+    elseif gameMode == constant.GameMode.PvP then
+        return
+            function(source, target)
+                return pvpTypeManager.isAgainst(source.Get("pvpType"), target.Get("pvpType"))
+            end
+    else
+        assert(false, "gameMode: " .. gameMode .. " is outOfRange!")
+        return
+            function (...)
+                return false
+            end
+    end
+
+end
+
+local function GetElementCheckCondition(elementManager, pvpTypeManager, gameMode, checkType)
+    local isAgainst = GetIsAgainstFunction(elementManager, pvpTypeManager, gameMode)
+
+    return
+        function(caster, castee)
+            if checkType == constant.elementCheckType.forwardAgainst then
+                return isAgainst(caster, castee)
+            elseif checkType == constant.elementCheckType.nonForwardAgainst then
+                return not isAgainst(caster, castee)
+            elseif checkType == constant.elementCheckType.reverseAgainst then
+                return isAgainst(castee, caster)
+            elseif checkType == constant.elementCheckType.nonReverseAgainst then
+                return not isAgainst(castee, caster)
+            else
+                return true
+            end
+        end
+end
+
+local function GetCharacterDamageEventTuples(skillEvent)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    local characterHealthEventTuples = eventUtility.ExtractCharacterEventTuples(
+        actionCommandEvents,
+        eventConstant.CharacterEventType.HealthEvent,
+        false)
+
+    return
+        Enumerable.CastAsEnumerable(characterHealthEventTuples)
+        :Where([[ tuple =>
+            tuple.Ev.Get("healthEffectType") == HealthEventType.Damage and
+            tuple.Ev.Get("healthEventSource") == HealthEventSource.Character ]])
+        :ToList()
+end
+
+function eventUtility.ExtractDistinctCharactersFromTuple(characterEventTuples)
+    local tupleCharacters = utility.Select(
+        characterEventTuples,
+        function (tuple)
+            return tuple.Character
+        end
+    )
+    return utility.Distinct(tupleCharacters)
+end
+
+function eventUtility.GetTotalDamageOfSkill(skillEvent)
+    local characterDamageEventTuples = GetCharacterDamageEventTuples(skillEvent)
+
+    return
+        Enumerable.CastAsEnumerable(characterDamageEventTuples)
+        :Sum([[ tuple => tuple.Ev.Get("healthChangeReceived") ]])
+end
+
+function eventUtility.GetCharacterTotalDamageOfSkill(skillEvent, character)
+    local characterDamageEventTuples = GetCharacterDamageEventTuples(skillEvent)
+
+    return
+        Enumerable.CastAsEnumerable(characterDamageEventTuples)
+        :Where([[ tuple, character =>
+            tuple.Character == character ]],
+            character)
+        :Sum([[ tuple => tuple.Ev.Get("healthChangeReceived") ]])
+end
+
+function eventUtility.GetTotalDamageOfForwardAgainstEnemyTargets(skillEvent, character, elementManager, pvpTypeManager, gameMode)
+    local characterDamageEventTuples = GetCharacterDamageEventTuples(skillEvent)
+    local elementAgainstCheck = function (tuple)
+        return tuple.Ev.Get("isAttributeRestraint")
+    end
+
+    return
+        Enumerable.CastAsEnumerable(characterDamageEventTuples)
+        :Where([[ tuple, character, factionCheckFunc, elementCheckFunc =>
+            factionCheckFunc(character, tuple.Character) and
+            elementCheckFunc(tuple) ]],
+            character,
+            characterUtility.IsEnemy,
+            elementAgainstCheck)
+        :Sum([[ tuple => tuple.Ev.Get("healthChangeReceived") ]])
+end
+
+function eventUtility.GetAttackingReverseAgainstEnemyTargetsCount(skillEvent, character, elementManager, pvpTypeManager, gameMode)
+    local characterDamageEventTuples = GetCharacterDamageEventTuples(skillEvent)
+    local elementCheckCondition      = GetElementCheckCondition(
+        elementManager,
+        pvpTypeManager,
+        gameMode,
+        constant.elementCheckType.reverseAgainst)
+
+    local enemyTargets = Enumerable.CastAsEnumerable(characterDamageEventTuples)
+        :Where([[ tuple, character, factionCheckFunc, elementCheckFunc =>
+            factionCheckFunc(character, tuple.Character) and
+            elementCheckFunc(character, tuple.Character) ]],
+            character,
+            characterUtility.IsEnemy,
+            elementCheckCondition)
+        :Select([[ tuple => tuple.Character ]])
+        :ToList()
+
+    local distinctEnemyTargets = utility.Distinct(enemyTargets)
+
+    return #distinctEnemyTargets
+end
+
+function eventUtility.GetActionCommandResultsByActionCommandExtensiveType(skillEvent, actionCommandExtensiveType)
+    local actionCommandEvents = eventUtility.ExtractActionEvents(
+        skillEvent,
+        eventConstant.ActionEventType.ActionCommandEvent)
+
+    return
+        Enumerable
+            .CastAsEnumerable(actionCommandEvents)
+            :SelectMany(
+                [[ actionCommandEvent, func=> func(actionCommandEvent) ]],
+                function (actionCommandEvent)
+                    return actionCommandEvent.Get("actionCommandResults")
+                end)
+            :Where(
+                [[ actionCommandResult, conditionFunc => conditionFunc(actionCommandResult) ]],
+                function (actionCommandResult)
+                    local extensiveAttributes = actionCommandResult.Get("command/extensiveAttributes")
+
+                    return
+                        Enumerable
+                            .CastAsEnumerable(extensiveAttributes)
+                            :Any(
+                                [[ attr, conditionFunc => conditionFunc(attr) ]],
+                                function (attr)
+                                    return attr.Type == actionCommandExtensiveType
+                                end)
+                end
+            )
+end
+
+function eventUtility.GetBloodDecreaseEventTuple(skillEvent, characterPredicate)
+    if characterPredicate == nil then
+        characterPredicate = function(_) return true end
+    end
+
+    local healthEventTuples = eventUtility.ExtractHealthEventTuples(skillEvent, false, false)
+
+    local IsDamageOrSacrifice = function(healthEventType)
+        return healthEventType == HealthEventType.Damage
+            or healthEventType == HealthEventType.Sacrifice
+    end
+
+    local targetEvents = utility.Where(
+        healthEventTuples,
+        function (tuple)
+            return characterPredicate(tuple.Character)
+                and IsDamageOrSacrifice(tuple.Ev.Get("healthEffectType"))
+        end
+    )
+
+    local bloodDecreaseEvents = utility.Where(
+        targetEvents,
+        function(tuple)
+            local healthChangesApplied = tuple.Ev.Get("healthChangeAppliedVaraibles")
+
+            return utility.Any(
+                healthChangesApplied,
+                function(healthChangeApplied)
+                    return healthChangeApplied.Get("item1") == HealthEventTarget.Blood
+                        and healthChangeApplied.Get("item2") > 0
+                end
+            )
+        end
+    )
+
+    return bloodDecreaseEvents
+end
+
+function eventUtility.IsRoundStartSkill(argument)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+    return skillId == "RoundStart"
+end
+
+function eventUtility.IsRoundEndSkill(argument)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+    return skillId == "RoundEnd"
+end
+
+function eventUtility.IsActiveSkill(argument)
+    local skillInfo = argument.Get(constant.VariableName.SkillEventSkillInfo)
+    return common.IsActiveSkill(skillInfo)
+end
+
+function eventUtility.IsSkill1Name(argument)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+    return common.IsSkill1Name(skillId)
+end
+
+function eventUtility.IsSkill2Name(argument)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+    return common.IsSkill2Name(skillId)
+end
+
+function eventUtility.IsSkill3Name(argument)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+    return common.IsSkill3Name(skillId)
+end
+
+function eventUtility.IsSkill1Tag(argument)
+    local skillInfo = argument.Get(constant.VariableName.SkillEventSkillInfo)
+    return common.IsSkill1Tag(skillInfo)
+end
+
+function eventUtility.IsSkill2Tag(argument)
+    local skillInfo = argument.Get(constant.VariableName.SkillEventSkillInfo)
+    return common.IsSkill2Tag(skillInfo)
+end
+
+function eventUtility.IsSkill3Tag(argument)
+    local skillInfo = argument.Get(constant.VariableName.SkillEventSkillInfo)
+    return common.IsSkill3Tag(skillInfo)
+end
+
+return eventUtility

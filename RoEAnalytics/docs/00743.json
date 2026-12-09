@@ -1,0 +1,17 @@
+local eventUtility = require("Event/EventUtility")
+local constant = require("Constant")
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local restraintDiscipline = {}
+
+function restraintDiscipline.ReactorCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, true, false, true)
+
+    return (not self.Health.IsDead) and
+        isAttacked
+end
+
+return restraintDiscipline

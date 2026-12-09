@@ -1,0 +1,113 @@
+local eventUtility     = require("Event.EventUtility")
+local constant         = require("Constant")
+local utility          = require("Utility")
+local characterFilter  = require("CharacterFilter")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local duel             = require("PersistentStatus/Duel")
+
+local suit = {}
+
+--[[
+    Skill 3 Passive
+--]]
+function suit.IsDuelTargetRoundStart(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+
+    if (not constant.SkillCasterType.CharacterUnit.IsInstanceOfType(caster)) then
+        return false
+    end
+    
+    local isRoundStart = eventUtility.IsRoundStartSkill(argument)
+    local casterDuelTargetIsSelf = duel.IsCharacterHasDuelTargetEqual(caster, self)
+
+    return
+        (not self.Health.IsDead) and
+        isRoundStart and
+        casterDuelTargetIsSelf
+end
+
+--[[
+    Skill 3 Evolved Passive
+--]]
+function suit.GetCharactersWithDuelAgainstSelf(argument)
+    local self       = argument.Get("this")
+    local characters = utility.Where(
+        argument.Get("characters"), 
+        function (character)
+            return (not character.Health.IsDead) and
+                duel.IsCharacterHasDuelTargetEqual(character, self)
+        end
+    )
+
+    return characters
+end
+
+function suit.GetSkill3CdAddCondition(argument)
+    local self           = argument.Get("this")
+    local duelCharacters = argument.Get("duelCharacters")
+    local skillEvent     = argument.Get("skillEvent")
+
+    local killedCharacters = eventUtility.GetCharactersKilledBySkill(skillEvent)
+
+    local getDuelCharacters = eventUtility.GetCharactersAddSpecificStatusBySkill(
+        skillEvent, persistentStatus.Name.Duel)
+
+    local isAnyDuelTargetDead = 
+        utility.Any(
+            duelCharacters,
+            function (character)
+                return utility.Contains(killedCharacters, character)
+            end) or
+        utility.Any(
+            getDuelCharacters,
+            function (character)
+                return utility.Contains(killedCharacters, character)
+            end)
+
+    return
+        (not self.Health.IsDead) and
+        self.Get("isSkill3Evolved") and
+        isAnyDuelTargetDead
+end
+
+--[[
+    Skill 2 Passive
+    LuaFunctionCasteeAttributeEffect
+--]]
+function suit.GetExtraDamageTakenRate(argument, caster, localVariable)
+    local self         = argument.Get("this")
+    local aliveEnimies = characterFilter.AliveEnemies(argument)
+    local duelEnimies  = utility.Where(aliveEnimies,
+        function (enemy)
+            return duel.IsCharacterHasDuelTargetEqual(enemy, self)
+        end)
+
+    if #duelEnimies > 0 then
+        local casterDuelAgainstSelf = utility.Contains(duelEnimies, caster)
+        if casterDuelAgainstSelf then
+            return localVariable.Get("deulTargetDamageTakenRate", true)
+        else
+            return localVariable.Get("nonDeulTargetDamageTakenRate", true)
+        end
+    else
+        return constant.decimalZero
+    end
+end
+
+
+--[[
+    Skill 3 Evolved Passive
+    LuaFunctionCasterAttributeEffect 
+--]]
+function suit.GetDuelTargetDamageRate(argument, castee, localVariable)
+    local self         = argument.Get("this")
+    local casteeDuelAgainstSelf = duel.IsCharacterHasDuelTargetEqual(castee, self)
+    if casteeDuelAgainstSelf then
+        return localVariable.Get("deulTargetDamageRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+return suit

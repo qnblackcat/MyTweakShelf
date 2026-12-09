@@ -1,0 +1,71 @@
+require("ActionOperation.Skill")
+require("ActionOperation/Action")
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local skillTargets = require("ActionOperation.SkillTargets")
+local constant = require("Constant")
+local effect = require("PersistentEffect.PersistentEffect")
+local swift = {}
+
+function swift.IsReachMaxLevelOnRoundEnd(argument)
+    local self       = argument.Get("this")
+    local caster     = argument.Get("caster")
+    local isRoundEnd = eventUtility.IsRoundEndSkill(argument)
+    local swiftStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Swift)
+    local isReachMaxLevel = swiftStatus ~= nil and swift.IsReachMaxLevel(swiftStatus)
+
+    return (not self.Health.IsDead) and
+        self == caster and
+        isRoundEnd and
+        isReachMaxLevel
+end
+
+function swift.IsReachMaxLevel(swiftStatus)
+    return swiftStatus.Effects[1].Get("level") == swiftStatus.Effects[1].Get("maxLevel")
+end
+
+local function getSwiftRemain(argument)
+    local targets, caster, status = nil, nil, nil
+    if argument ~= nil then
+        caster = argument.Get("caster")
+        targets = skillTargets.Target.execute(argument)
+        status = persistentStatus.SwiftRemain(argument, 1)
+    end   
+
+    local actions = Table.Create(
+    {
+        NewAction("swiftRemain", function (...)
+            return AddPersistentStatusAction(
+                caster,
+                targets,
+                status,
+                true,
+                constant.decimalZero)
+        end),
+        NewAction("removeSwift", function (...)
+            return RemovePersistentStatusAction(
+                caster,
+                targets,
+                function (target)
+                    return persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Swift)
+                end,
+                true, 
+                true,
+                constant.decimalZero)
+        end),
+        NewAction("addProgress", function (...)
+            return AddProgressAction(
+                caster,
+                targets,
+                utility.Decimal(100),
+                true, 
+                constant.decimalZero)
+        end),
+    })
+    return actions
+end
+
+swift.skill = NewSkill(getSwiftRemain, {}, {}, {})
+
+return swift

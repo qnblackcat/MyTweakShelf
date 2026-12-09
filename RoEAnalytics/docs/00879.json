@@ -1,0 +1,44 @@
+local characterFilter  = require("CharacterFilter")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+local constant         = require("Constant")
+local eventUtility     = require("Event/EventUtility")
+local common           = require("Suit/common")
+
+local suit = {}
+
+function suit.AliveAlliesWithUpsideDown(argument)
+    return
+        utility.Where(
+            characterFilter.AliveAllies(argument),
+            persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.UpsideDown))
+end
+
+function suit.Skill2GetAliveAlliesExcludeSelfWithLeastUpsideDownStatus(argument)
+    return characterFilter.AliveAllies(argument)
+    -- local targetCount = decimal.toInt(argument.Get("targetCount/value"))
+    -- return characterFilter.AliveAlliesExcludeSelfWithLeastRemainingRoundsStatus(argument, targetCount, persistentStatus.Name.UpsideDown)
+end
+
+function suit.ArtifactPassiveCondition(argument)
+    local self = argument.Get(constant.VariableName.This)
+    local caster = argument.Get(constant.VariableName.Caster)
+    local skillEvent = argument.Get(constant.VariableName.SkillEvent)
+    local skillInfo = argument.Get(constant.VariableName.SkillEventSkillInfo)
+    local skillId  = argument.Get(constant.VariableName.SkillEventSkillId)
+    local isActiveSkill = skillInfo[constant.SkillInfo.Key.IsActiveSkill]
+    local targets = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+    local isRestraintAttack = utility.Any(targets,
+        function (target)
+            return eventUtility.IsCharacterAttackBySkillWithAttributeRestraint(skillEvent, target, false, false, false)
+        end
+    )
+
+    return (not self.Health.IsDead) and
+            self == caster and
+            isActiveSkill and
+            isRestraintAttack and
+            skillId == common.SkillName.Skill2Artifact
+end
+
+return suit

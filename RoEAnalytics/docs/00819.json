@@ -1,0 +1,125 @@
+local weaknessMark = require("PersistentStatus/WeaknessMark")
+local utility = require("Utility")
+local eventUtility = require("Event/EventUtility")
+local characterUtility  = require("CharacterUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter = require("CharacterFilter")
+
+local suit = {}
+
+function suit.GetEffectiveWeaknessMarkLevel(argument)
+    local target = argument.Get("targets")[1]
+    local maxEffectiveWeaknessMarkLevel = argument.Get("maxEffectiveWeaknessMarkLevel", true)
+    local weaknessMarkLevel = weaknessMark.GetWeaknessMarkLevel(target)
+
+    return utility.Clamp(weaknessMarkLevel, 0, maxEffectiveWeaknessMarkLevel)
+end
+
+function suit.GetSkill2PassiveTarget(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local caster = argument.Get("caster")
+    local self = argument.Get("this")
+
+    if characterUtility.IsEnemy(self, caster) then
+        return {}
+    end
+
+    local targets = eventUtility.GetCharactersAttackedBySkillWithAttributeRestraint(skillEvent, false, false, false)
+    return utility.RandomPick(targets, 1)
+end
+
+function suit.ShouldActiveSkill2Passive(argument)
+    local self = argument.Get("this")
+
+    return not self.Health.IsDead
+        and #argument.Get("targets") > 0
+end
+
+function suit.GetTokenKart14Level(argument)
+    local self = argument.Get("this")
+    local status = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.TokenKart14)
+    return status and status.Effects[1].Get("level") or 0
+end
+
+function suit.GetWeaknessMarkDecreasedAmount(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local self = argument.Get("this")
+
+    return eventUtility.GetSumOfCharacterLevelAdjustSpecificStatusBySkill(
+        skillEvent,
+        self,
+        persistentStatus.Name.WeaknessMark,
+        false,
+        true
+    )
+end
+
+function suit.ShouldIncreaseCounter(argument)
+    return argument.Get("deltaLevel") > 0
+end
+
+function suit.GetTokenKart14DeltaLevel(argument)
+    return utility.Max(
+        characterFilter.AliveEnemies(argument),
+        function(enemy)
+            local status = persistentStatus.GetCharacterFirstStatus(enemy,  persistentStatus.Name.TokenKart14Counter)
+            return status and status.Effects[1].Get("level") or 0
+        end
+    )
+end
+
+local function _HasAnyEnemyWeaknessMarkAddOrIncreasedBySkill(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isEnemy = function(character)
+        return characterUtility.IsEnemy(self, character)
+    end
+
+    local charactersAdded = eventUtility.GetCharactersAddSpecificStatusBySkill(
+        skillEvent,
+        persistentStatus.Name.WeaknessMark
+    )
+    if utility.Any(charactersAdded, isEnemy) then
+        return true
+    end
+
+    local charactersLevelAdjusted = eventUtility.GetCharactersLevelAdjustSpecificStatusBySkill(
+        skillEvent,
+        persistentStatus.Name.WeaknessMark,
+        true,
+        false
+    )
+    if utility.Any(charactersLevelAdjusted, isEnemy) then
+        return true
+    end
+
+    return false
+end
+
+function suit.ShouldAddBuffKart14(argument)
+    local self = argument.Get("this")
+
+    return self.Get("isArtifactSkillEnabled")
+        and _HasAnyEnemyWeaknessMarkAddOrIncreasedBySkill(argument)
+end
+
+function suit.Skill3EvolvedPassiveDeltaLevel(argument)
+    local level = suit.GetTokenKart14Level(argument)
+    local ratio = argument.Get("addTokenKart14Level/returnRatio", true)
+
+    return level * ratio
+end
+
+function suit.ShouldActiveSkill3EvolvedPassive(argument)
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillEvent = argument.Get("skillEvent")
+
+    return not self.Health.IsDead
+        and self == caster
+        and eventUtility.IsSkill3Name(argument)
+        and eventUtility.IsAnyEnemyKilledBySkill(skillEvent ,self)
+end
+
+return suit

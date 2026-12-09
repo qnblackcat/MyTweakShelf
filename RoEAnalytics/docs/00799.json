@@ -1,0 +1,75 @@
+local common           = require("Suit/common")
+local constant         = require("Constant")
+local eventUtility     = require("Event/EventUtility")
+local characterUtility  = require("CharacterUtility")
+local persistentStatus    = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+
+local suit = {}
+
+function suit.GetSkill2ActionDisableCondition(argument)
+    local self                 = argument.Get("this")
+    local hasInvisibility      = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Invisibility)
+
+    if hasInvisibility(self) then
+        return constant.decimalOne
+    else
+        return constant.decimalZero
+    end
+end
+
+function suit.GetPassiveCondition(argument)
+    local self                 = argument.Get("this")
+    local skillEvent           = argument.Get("skillEvent")
+    local isEvovled            = argument.Get("isEvovled", true)
+
+    local isInvisibilityExpired = eventUtility.IsCharacterRemoveSpecificStatusByLifeData(
+        skillEvent, self, persistentStatus.Name.Invisibility)
+    local isInvisibilityRemoved = eventUtility.IsCharacterRemoveSpecificStatusBySkill(
+        skillEvent, self, persistentStatus.Name.Invisibility, true)
+
+    return
+        (not self.Health.IsDead) and
+        isEvovled and
+        (isInvisibilityExpired or isInvisibilityRemoved)
+end
+
+function suit.GetAllyAttackedRandomEnemy(argument)
+    local self                 = argument.Get("this")
+    local caster               = argument.Get("caster")
+    local skillEvent           = argument.Get("skillEvent")
+    local isActiveSkill        = eventUtility.IsActiveSkill(argument)
+
+    if (caster ~= self and characterUtility.IsAlly(self, caster) and isActiveSkill) then
+        local attackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+        local attackedAliveEnemies = utility.Where(
+            attackedCharacters,
+            function (attackedCharacter)
+                return
+                    (not attackedCharacter.Health.IsDead) and
+                    characterUtility.IsEnemy(self, attackedCharacter)
+            end
+        )
+
+        if #attackedAliveEnemies > 0 then
+            return { attackedAliveEnemies[math.random(#attackedAliveEnemies)] }
+        end
+    end
+
+    return {}
+end
+
+function suit.GetExtraSkill1Condition(argument)
+    local self                 = argument.Get("this")
+    local probability          = argument.Get("extraSkill1/probability", true)
+    local aliveTargets         = argument.Get("targets")
+    local hasInvisibility      = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Invisibility)
+
+    return
+        (not self.Health.IsDead) and
+        hasInvisibility(self) and
+        #aliveTargets > 0 and
+        utility.ProbabilityCheck("ExtraSkill1Condition", probability)
+end
+
+return suit

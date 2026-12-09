@@ -1,0 +1,29 @@
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = {}
+
+
+--[[
+------------------------------------------------------------------------------------------------
+    passive SkillReactor
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetSkill3PassiveCondition(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+
+    local isAddedAttackValueUp  = eventUtility.IsCharacterAddSpecificStatusBySkill(
+        skillEvent, self, persistentStatus.Name.AttackValueUp, true);
+    local isAddedAttackUp       = eventUtility.IsCharacterAddSpecificStatusBySkill(
+        skillEvent, self, persistentStatus.Name.AttackUp, true);
+    local isAddedStrongAttackUp = eventUtility.IsCharacterAddSpecificStatusBySkill(
+        skillEvent, self, persistentStatus.Name.StrongAttackUp, true);
+
+    return
+        isAddedAttackValueUp or
+        isAddedAttackUp or
+        isAddedStrongAttackUp
+end
+
+return suit

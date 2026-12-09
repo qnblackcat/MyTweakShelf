@@ -1,0 +1,57 @@
+local common = require("AIModule.common")--載入common模組，可以使用common.lua裡的function
+local utility = require("Utility")
+
+-- AI固定格式: table
+-- 後續會定義三個必要function: InitState, Update, QueryCommand
+local ai =
+{
+}
+
+local BossState =
+{
+    State1 = 0,
+    State2 = 1,
+    State3 = 2,
+}
+
+-- AI 初始化memoryTable的function
+-- agent: 持有AI的角色
+function ai.InitState(agent)
+    return
+    {
+        State = BossState.State1,
+        AiStatus = common.AiStatus.None
+    }
+    -- AiStatus 可參考common.AiStatus設定為Berserk, Weaken, PowerUp => 有對應顯示
+end
+
+-- AI 更新狀態的function，會在任一角色施放完技能時呼叫
+-- agent: 持有AI的角色
+-- memoryTable: 每次執行會保留狀態，相當於白板，可以記錄需要的資訊，與QueryCommand中的共用
+function ai.Update(agent, memoryTable)
+    local state = memoryTable.State
+    if state == BossState.State1 and agent.Health/agent.MaxHealth < utility.Decimal(0.7) then
+        memoryTable.State = BossState.State2
+        memoryTable.AiStatus = common.AiStatus.Weaken
+    end
+
+    if state == BossState.State2 and agent.Health/agent.MaxHealth < utility.Decimal(0.5) then
+        memoryTable.State = BossState.State3
+        memoryTable.AiStatus = common.AiStatus.Berserk
+    end
+end
+
+-- AI 輪到角色時決定指令的function
+function ai.QueryCommand(info, memoryTable, param)
+    memoryTable.ActionCount = memoryTable.ActionCount + 1
+    local skill = info.Self.Skills[1]
+
+    if #skill.PotentialTargets == 0 then
+        return 0, {}
+    else
+        return 0, { skill.PotentialTargets[1] }--AI固定output格式： SkillIndex(從0開始), {Targets}
+                                               --若是我方全體/敵方全體 => Targets 留空
+    end
+end
+
+return ai -- 回傳AI

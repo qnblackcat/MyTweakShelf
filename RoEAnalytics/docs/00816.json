@@ -1,0 +1,67 @@
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter = require("CharacterFilter")
+local characterUtility = require("CharacterUtility")
+local utility = require("Utility")
+local eventUtility = require("Event.EventUtility")
+
+local suit = {}
+
+local function TryGetDodgeLevel(ally)
+    local dodge = persistentStatus.GetCharacterFirstStatus(ally, persistentStatus.Name.Dodge)
+    return dodge ~= nil and dodge.Effects[1].Get("level") or 0
+end
+
+function suit.RandomAliveAlliesWithLeastDodge(argument)
+    local aliveAllies = characterFilter.AliveAllies(argument)
+    local leastDodgeAllies = {}
+    local leastLevel = 9999
+
+    for i, ally in ipairs(aliveAllies) do
+        local dodgeLevel = TryGetDodgeLevel(ally)
+        if dodgeLevel < leastLevel then
+            leastDodgeAllies = { ally }
+            leastLevel = dodgeLevel
+        elseif dodgeLevel == leastLevel then
+            table.insert(leastDodgeAllies, ally)
+        end
+    end
+
+    local randomTarget = utility.RandomPick(leastDodgeAllies, 1)  
+    return randomTarget
+end
+
+function suit.GetAttackedAndMissAllies(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local attackedAndMissAllies = utility.Where(
+        eventUtility.GetCharactersAttackedAndMissBySkill(skillEvent, false),
+        function (character)
+            return characterUtility.IsAlly(self, character)
+        end
+    )
+
+    return attackedAndMissAllies
+end
+
+function suit.GetPassiveTargets(argument)
+    local attackedAndMissAllies = argument.Get("attackedAndMissAllies")
+    local aliveAllies = utility.Where(
+        attackedAndMissAllies,
+        function (character)
+            return not character.Health.IsDead
+        end
+    )
+    
+    return aliveAllies
+end
+
+function suit.GetPassiveCondition(argument)
+    local self = argument.Get("this")
+    local targets = argument.Get("targets")
+
+    return 
+        (not self.Health.IsDead) and
+        #targets > 0
+end
+
+return suit

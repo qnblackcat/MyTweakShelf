@@ -1,0 +1,36 @@
+local utility = require("Utility")
+local constant = require("Constant")
+
+local suit = {}
+
+--[[
+------------------------------------------------------------------------------------------------
+    passive DamageRate when caster attack enemy with debuff
+------------------------------------------------------------------------------------------------
+--]]
+function suit.GetTargetDebuffExtraDamageRate(argument, castee, localVariables)
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local debuffStatusArray = utility.Where(
+        castee.PersistentStatusInfoManager.NonPassiveStatusCollection,
+        function (status)
+            return persistentStatusClassifier.GetStatusTypeById(status.Id) == PersistentStatusType.Debuff
+        end
+    )
+    local debuffStatusCount = #debuffStatusArray
+
+    if debuffStatusCount > 0 then
+        local initialDamageRate = localVariables.Get("debuffInitialDamageRate")
+        local damageRatePerExtraCount = localVariables.Get("debuffDamageRatePerExtraCount")
+        local maxDamageRate = localVariables.Get("debuffMaxDamageRate")
+
+        local extraCount = debuffStatusCount - 1
+        local finalDamageRate = initialDamageRate + (damageRatePerExtraCount * extraCount)
+        local damageRate = utility.Clamp(finalDamageRate, finalDamageRate, maxDamageRate)
+        return damageRate
+    else
+        return constant.decimalZero
+    end
+end
+
+return suit

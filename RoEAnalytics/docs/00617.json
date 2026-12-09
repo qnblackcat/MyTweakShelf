@@ -1,0 +1,7 @@
+local volleyFire = {}
+
+function volleyFire.GetVolleyFireTarget(argument)
+    return argument.Get("actionTargets/value")[1]
+end
+
+return volleyFire

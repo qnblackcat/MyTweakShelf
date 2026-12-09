@@ -1,0 +1,21 @@
+local characterUtility = require("CharacterUtility")
+local eventUtility     = require("Event/EventUtility")
+local constant         = require("Constant")
+local suit = {}
+
+function suit.IsAttackedByEnemySpecialSkills(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local skillCaster = argument.Get("skillCaster")
+    local skillTarget = argument.Get("skillTarget")
+
+    local isSkill = skillEvent.Get(constant.SkillInfo.Name)[constant.SkillInfo.Key.IsSkill]
+
+    return
+        (not skillCaster.Health.IsDead) and
+        (not skillTarget.Health.IsDead) and
+        characterUtility.IsEnemy(skillCaster, skillTarget) and
+        (isSkill ~= nil and isSkill) and
+        eventUtility.IsCharacterAttackedBySkill(skillEvent, skillCaster, false, true, true)
+end
+
+return suit

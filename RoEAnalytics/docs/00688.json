@@ -1,0 +1,6 @@
+local itemType =
+{
+    BattleSuit = "BattleSuit",
+}
+
+return itemType

@@ -1,0 +1,49 @@
+local attributes = require("AttrFormula")
+
+local battleAttributes = {}
+
+function battleAttributes.SpeedRate(variables)
+    return attributes.SpeedRate(variables.Get("gameMode"), variables.Get("caster"))
+end
+
+function battleAttributes.SkillAvoidanceRate(variables)
+    local hitInfo =
+    {
+        Value = variables.Get("castee/SkillHit"),
+        IsIgnoreSkillAvoidanceResistance = false
+    }
+
+    return decimal.fromStr("1") - attributes.HealthHitRateWithLog(variables.Get("gameMode"), hitInfo, variables.Get("caster")).Value
+end
+
+function battleAttributes.SkillHitRate(variables)
+    local hitInfo =
+    {
+        Value = variables.Get("caster/SkillHit"),
+        IsIgnoreSkillAvoidanceResistance = false
+    }
+
+    return attributes.HealthHitRateWithLog(variables.Get("gameMode"), hitInfo, variables.Get("castee")).Value
+end
+
+function battleAttributes.CriticalHitRate(variables)
+    return attributes.CriticalHitRate(variables.Get("gameMode"), variables.Get("caster"))
+end
+
+function battleAttributes.CriticalHitDamage(variables)
+    return attributes.CriticalHitDamage(variables.Get("gameMode"), variables.Get("caster"))
+end
+
+function battleAttributes.EffectHit(variables)
+    return variables.Get("caster").Get("EffectHit")
+end
+
+function battleAttributes.EffectResistance(variables)
+    return variables.Get("caster").Get("EffectResistance")
+end
+
+function battleAttributes.DamageReductionRate(variables)
+    return attributes.DamageReductionRate(variables.Get("gameMode"), variables.Get("caster"))
+end
+
+return battleAttributes

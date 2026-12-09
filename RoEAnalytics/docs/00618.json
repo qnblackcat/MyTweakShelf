@@ -1,0 +1,70 @@
+local common = require("AIModule.common")
+
+local ai =
+{
+}
+function ai.InitState(agent)
+    return {}
+end
+
+function ai.Update(agent, memoryTable)
+
+end
+
+function ai.QueryCommand(info, table, param)
+    local allies = common.getFactionCharacters(info.self.factionId, info.allCharacters, "a")
+    local enemies = common.getFactionCharacters(info.self.factionId, info.allCharacters, "e")
+
+    local minHealthAlly = common.getCharacter(allies, "min", "hp")
+    local minHealthAllyHPpct = minHealthAlly.Health / minHealthAlly.MaxHealth
+    local minHealthEnemy = common.getCharacter(enemies, "min", "hp")
+    local minHealthEnemyHPpct = minHealthEnemy.Health / minHealthEnemy.MaxHealth
+
+    local maxAtkAlly = common.getCharacter(allies, "max", "atk")
+    local maxAtkEnemy = common.getCharacter(enemies, "max", "atk")
+
+    local bootableSkills = common.getBootableSkills(info.self.Skills)
+
+
+    if common.amountOfValues(common.getTagSkills("Heal", bootableSkills)) > 0 --有可施放的補血技 / 需要注意Heal大小寫有差
+    and minHealthAllyHPpct < decimal.convert(0.7) then  --血量最少的我方血量低於50%
+        local biggestSkill = common.getBiggestSkill(common.getTagSkills("Heal", bootableSkills))
+        local index, skill = common.getOnlyElement(biggestSkill)
+        --原本應該是對血量最少的我方，施放符合 Heal tag 的最大招技能，
+        --但目前的 tag 架構無法判斷使用 PotentialTargets 的效果是 buff 還是攻擊，所以就無腦先對血量最少的 PotentialTargets 目標施放就好
+        return index-1, {common.getCharacter(skill.PotentialTargets, "min", "hp")}
+
+    elseif common.amountOfValues(common.getTagSkills("BuffOffensive", bootableSkills)) > 0 then --有可施放的攻擊向buff技
+        local biggestSkill = common.getBiggestSkill(common.getTagSkills("BuffOffensive", bootableSkills))
+        local index, skill = common.getOnlyElement(biggestSkill)
+        --同上，原本應該對攻擊力最高的我方，施放符合 BuffOffensive tag 的最大招技能，但在 tag 架構重整完前先無腦放
+        return index-1, {common.getCharacter(skill.PotentialTargets, "min", "hp")}
+
+    elseif common.amountOfValues(common.getTagSkills("BuffDefensive", bootableSkills)) > 0 then --有可施放的防禦向buff技
+        local biggestSkill = common.getBiggestSkill(common.getTagSkills("BuffDefensive", bootableSkills))
+        local index, skill = common.getOnlyElement(biggestSkill)
+        --同上，原本應該對血量最少的我方，施放符合 BuffDefensive tag 的最大招技能，但在 tag 架構重整完前先無腦放
+        return index-1, {common.getCharacter(skill.PotentialTargets, "min", "hp")}
+
+    elseif common.amountOfValues(common.getTagSkills("DebuffDefensive", bootableSkills)) > 0 then --有可施放的防禦向deuff技
+        local biggestSkill = common.getBiggestSkill(common.getTagSkills("DebuffDefensive", bootableSkills))
+        local index, skill = common.getOnlyElement(biggestSkill)
+        --同上，原本應該對攻擊力最高的敵方，施放符合 DebuffDefensive tag 的最大招技能，但在 tag 架構重整完前先無腦放
+        return index-1, {common.getCharacter(skill.PotentialTargets, "min", "hp")}
+
+    elseif common.amountOfValues(common.getTagSkills("DebuffOffensive", bootableSkills)) > 0 then --有可施放的攻擊向deuff技
+        local biggestSkill = common.getBiggestSkill(common.getTagSkills("DebuffOffensive", bootableSkills))
+        local index, skill = common.getOnlyElement(biggestSkill)
+        --同上，原本應該對血量最少的敵方，施放符合 DebuffOffensive tag 的最大招技能，但在 tag 架構重整完前先無腦放
+        return index-1, {common.getCharacter(skill.PotentialTargets, "min", "hp")}
+
+    else
+        return 0, {common.getCharacter(info.self.Skills[1].PotentialTargets, "min", "hp")}
+    end
+
+end
+
+return ai
+
+
+

@@ -1,0 +1,93 @@
+local constant         = require("Constant")
+
+local provider =
+{
+
+}
+
+local attributeEffectDeltaValueFunc =
+function (status)
+    return status.Effects[1].Get("deltaValue")
+end
+
+local damageTransferTable = Table.Create(
+    {
+        transferRate = function (status)
+            return status.Effects[1].Get("transferRate")
+        end,
+    })
+
+local functionTable =
+Table.Create(
+{
+    DamageAbsorb = Table.Create(
+    {
+        absorbRate = attributeEffectDeltaValueFunc,
+    }),
+    ExtraDamage = Table.Create(
+    {
+        extraDamagePoints = attributeEffectDeltaValueFunc,
+    }),
+    DamageIncrease = Table.Create(
+    {
+        increaseRate = attributeEffectDeltaValueFunc
+    }),
+    DamageTransfer = damageTransferTable,
+    StrongDamageTransfer = damageTransferTable,
+    ExtremeDamageTransfer = damageTransferTable,
+    Frostbite = Table.Create(
+    {
+        frostbiteDamagePoint = function (status)
+            return status.Effects[1].Get("skillReactor/argument/effectHurt/frostbiteDamagePoint", true)
+        end
+    }),
+    DamageReductionIgnore = Table.Create(
+    {
+        damageReductionIgnoreRate = attributeEffectDeltaValueFunc
+    }),
+    LeveragedStrike = Table.Create(
+    {
+        casteeAttackCoefficient = function (status)
+            return status.Effects[1].Get("skillReactor/argument/advancedEffectHurt/casteeAttackCoefficient", true)
+        end
+    }),
+    BuffResonance = Table.Create(
+    {
+        damageRate = attributeEffectDeltaValueFunc
+    }),
+    Noise = Table.Create(
+    {
+        damageRate = function (status)
+            return status.Effects[1].Get("attributeDeltaValueTable")[constant.AttributeType.DamageRate]
+        end,
+        damageTakenRate = function (status)
+            return status.Effects[1].Get("attributeDeltaValueTable")[constant.AttributeType.ExtraDamageTakenRate]
+        end,
+    }),
+    DebuffResonance = Table.Create(
+    {
+        damageReductionRate = attributeEffectDeltaValueFunc
+    }),
+    BuffSera4 = Table.Create(
+    {
+        damageTakenRate = attributeEffectDeltaValueFunc
+    }),
+    DebuffResonanceEnemy = Table.Create(
+    {
+        damageReductionRate = attributeEffectDeltaValueFunc
+    }),
+    CriticalRateIncrease = Table.Create(
+    {
+        increaseRate = attributeEffectDeltaValueFunc
+    }),
+})
+
+
+function provider.GetValue(status, key)
+    return
+        functionTable[status.Id] and
+        functionTable[status.Id][key] and
+        functionTable[status.Id][key](status) or nil
+end
+
+return provider

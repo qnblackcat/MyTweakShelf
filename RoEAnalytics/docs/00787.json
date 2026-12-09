@@ -1,0 +1,226 @@
+require("ActionOperation/Skill")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local effect = require("PersistentEffect.PersistentEffect")
+local lifeData = require("PersistentLifeData/PersistentLifeData")
+local action = require("ActionOperation/Action")
+local constant = require("Constant")
+local skillTargets = require("ActionOperation/SkillTargets")
+local characterFilter = require("CharacterFilter")
+local utility = require("Utility")
+
+local suit = Table.Create()
+
+local tarotStatusCollection = {
+    {
+        name = persistentStatus.Name.TarotSun,
+        createFunc = persistentStatus.TarotSun
+    },
+    {
+        name = persistentStatus.Name.TarotMoon,
+        createFunc = persistentStatus.TarotMoon
+    },
+    {
+        name = persistentStatus.Name.TarotStar,
+        createFunc = persistentStatus.TarotStar
+    }
+}
+
+local tarotStatusNames = {}
+for i, statusDef in ipairs(tarotStatusCollection) do
+    table.insert(tarotStatusNames, statusDef.name)
+end
+
+local skill1Argument = Table.Create(
+{
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/hurt/extraDamageRate",
+})
+local function skill1(argument)
+    local caster, targets
+    local mode
+    local hurtConstantPart, hurtRate, extraDamageRate, isCritical, hurtPointsFunc
+    local statusCount
+
+    if argument ~= nil then
+        local self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.Target.execute(argument)
+
+        mode = argument.Get("gameMode")
+        hurtRate = argument.Get(skill1Argument[1], true)
+        hurtConstantPart = argument.Get(skill1Argument[2], true)
+        extraDamageRate = argument.Get(skill1Argument[3], true)
+
+        statusCount = persistentStatus.GetSpecificStatusesCount(self, tarotStatusNames)
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(hurtConstantPart, hurtRate, criticalHitDamageRate)
+
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, extraDamageRate * statusCount, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+         end)
+    })
+
+    return actions
+end
+
+local function skill2(argument)
+    local caster, self
+    local statusCreateFuncTable = {}
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+
+        for _, tarotStatus in ipairs(tarotStatusCollection) do
+            local hasStatus = persistentStatus.CharacterHasStatusCondition(tarotStatus.name)
+            if not hasStatus(self) then
+                table.insert(statusCreateFuncTable, tarotStatus.createFunc)
+            end
+        end
+    end
+
+    local actions = Table.Create(
+        {
+            NewAction("randomTarot", function(...)
+                if (#statusCreateFuncTable == 0) then
+                    return {}
+                end
+                local statusCreateFunc = utility.RandomPick(statusCreateFuncTable, 1)[1]
+                return AddPersistentStatusAction(caster, { self }, statusCreateFunc(self), false, constant.decimalZero)
+            end)
+        })
+
+    return actions
+end
+
+local skill3Argument = Table.Create(
+{
+    "skill3/hurt/rate",
+    "skill3/hurt/constantPart",
+    "skill3/hurt/extraDamageRate",
+    "skill3/actionDisable/rounds"
+})
+
+local function skill3(argument)
+    local caster, targets, splashHurtTargets, allTargets, self
+    local mode
+    local hurtConstantPart, hurtRate, extraDamageRate, isCritical, hurtPointsFunc, actionDisableStatusFunc
+    local rounds
+
+    local hasTarotSun = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.TarotSun)
+    local hasTarotMoon = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.TarotMoon)
+    local hasTarotStar = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.TarotStar)
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.Target.execute(argument)
+        splashHurtTargets = hasTarotSun(self) and characterFilter.SplashTargetsInRange(argument, targets, 1) or {}
+        allTargets = {}
+        utility.Concat(targets, splashHurtTargets, allTargets)
+        mode = argument.Get("gameMode")
+        hurtRate = argument.Get(skill3Argument[1], true)
+        hurtConstantPart = argument.Get(skill3Argument[2], true)
+        extraDamageRate = hasTarotMoon(self) and argument.Get(skill3Argument[3], true) or constant.decimalZero
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(hurtConstantPart, hurtRate, criticalHitDamageRate)
+        rounds = argument.Get(skill3Argument[4], true)
+
+        actionDisableStatusFunc = function(target)
+            return persistentStatus.ActionDisable(rounds, target)
+        end
+    end
+
+    local function getTarotStatuses(character)
+        local statuses = utility.Where(
+            character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+            function (status)
+                return status.Id == persistentStatus.Name.TarotSun or
+                       status.Id == persistentStatus.Name.TarotMoon or
+                       status.Id == persistentStatus.Name.TarotStar
+            end
+        )
+
+        return statuses
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("hurt", function (...)
+            return AddHurtAction(caster, allTargets, hurtPointsFunc, extraDamageRate, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+        end),
+        NewAction("actionDisable", function(...)
+            return hasTarotStar(self) and AddPersistentStatusActionForStatusFunc(caster, allTargets, actionDisableStatusFunc, false, constant.decimalZero) or {}
+        end),
+        NewAction("removeTarot", function (...)
+            return RemovePersistentStatusesAction(caster, {self}, getTarotStatuses, true, true, constant.decimalZero)
+        end),
+    })
+
+    return actions
+
+end
+
+local function _Passive(argument)
+    local caster, self
+    local statusFunc
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster = self
+        local reductionPerTarot = argument.Get("creator/passive/decreaseReductionPerTarot", true)
+        local baseReductionRate = argument.Get("creator/passive/damageReductionRate", true)
+
+        statusFunc = function(target)
+            local damageReductionEffect = effect.CreateLuaFunctionBasicAttributeEffect(
+                constant.AttributeType.DamageReductionRate,
+                "Suit/suit_Diviner_1",
+                "GetTarotDamageReductionBuff",
+                self,
+                {
+                    ["target"]              = target,
+                    ["baseReductionRate"]   = baseReductionRate,
+                    ["reductionPerTarot"]   = reductionPerTarot
+                }
+            )
+
+            return persistentStatus.Passive(
+                {
+                    damageReductionEffect
+                },
+                {
+                    lifeData.TargetExistLifeData(caster)
+                })
+        end
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("passive", function (...)
+            return AddPersistentStatusActionForStatusFunc(caster, {self}, statusFunc, false, constant.decimalZero)
+        end)
+    })
+    return actions
+end
+
+function suit.GetTarotDamageReductionBuff(argument, localVariables)
+    local target = localVariables.Get("target", true)
+    local reductionPerTarot = localVariables.Get("reductionPerTarot", true)
+    local baseRate = localVariables.Get("baseReductionRate", true)
+    local statusCount = persistentStatus.GetSpecificStatusesCount(target, tarotStatusNames)
+
+    return baseRate + statusCount * reductionPerTarot
+end
+
+suit.skill1 = NewSkill(skill1, {}, {}, {})
+suit.skill2 = NewSkill(skill2, {}, {}, {})
+suit.skill3 = NewSkill(skill3, {}, {}, {})
+suit.passive = NewSkill(_Passive)
+
+return suit

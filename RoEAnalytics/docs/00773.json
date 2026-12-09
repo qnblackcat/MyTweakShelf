@@ -1,0 +1,251 @@
+local eventUtility = require("Event/EventUtility")
+local utility = require("Utility")
+local constant = require("Constant")
+local common = require("Suit/common")
+local stageCharacterFilter = require("ReactorSkill/StageCharacterFilter")
+local researchResult = require("PersistentStatus/ResearchResult")
+
+local StageRuleSelections =
+{
+    "SpecialResearchP2S0-1",
+    "SpecialResearchP2S0-2",
+    "SpecialResearchP2S0-3",
+}
+
+local stage = {}
+
+local function GetDistinctDebuffIdCount(character, persistentStatusClassifier)
+    return
+        #utility.Where(
+            utility.Distinct(
+                utility.Select(
+                    character.PersistentStatusInfoManager.AllStatusCollection,
+                    function (status)
+                        return status.Id
+                    end)
+                ),
+                function(statusId)
+                    return
+                            persistentStatusClassifier.GetStatusTypeById(statusId) == PersistentStatusType.Debuff and
+                            (not persistentStatusClassifier.IsPassive(statusId))
+                end)
+end
+
+local function GetDebuffCount(character, persistentStatusClassifier)
+    return
+        #utility.Where(
+            utility.Select(
+                character.PersistentStatusInfoManager.AllStatusCollection,
+                function (status)
+                    return status.Id
+                end),
+            function(statusId)
+                return
+                    persistentStatusClassifier.GetStatusTypeById(statusId) == PersistentStatusType.Debuff and
+                    (not persistentStatusClassifier.IsPassive(statusId))
+            end)
+end
+
+local function GetDistictCharacterTypes(characters)
+    return
+        #utility.Distinct(
+            utility
+                .Select(
+                    characters,
+                    function (character)
+                        return character.Get(constant.VariableName.CharacterType)
+                    end
+                ))
+end
+
+function stage.GetStageRuleSelection(argument)
+    local stageRuleSelection = argument.Get("stageVariables/specialResearch/selectedRuleId")
+
+    for i, s in ipairs(StageRuleSelections) do
+        if (stageRuleSelection == s) then
+            return i
+        end
+    end    
+
+    return -1
+end
+
+function stage.GetDamageTakenRateStage(argument)
+    local distinctDebuffIdCount = GetDistinctDebuffIdCount(argument.Get("this"), argument.Get("persistentStatusClassifier"))
+
+    return
+        utility
+            .Clamp(
+                decimal.convert(distinctDebuffIdCount) * decimal.fromStr("0.1"),
+                constant.decimalZero,
+                decimal.fromStr("0.5"))
+end
+
+function stage.GetResearchResultLevel(argument)
+    local caster = argument.Get("caster")
+
+    if (caster.PlayerFaction.FactionId ~= constant.Faction.Player) then
+        return 0
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    return
+        #eventUtility
+            .GetEventTuplesByAddStatusTypeFromSkill(
+                skillEvent,
+                persistentStatusClassifier,
+                PersistentStatusType.Debuff)
+end
+
+function stage.HasResearchResultLevel(argument)
+    local researchResultLevel = argument.Get("researchResultLevel")
+
+    return researchResultLevel > 0
+end
+
+function stage.GetMaxHealthSacrificeRate(argument)
+    local totalResultLevels =
+        utility.Sum(
+            stageCharacterFilter.GetAlivePlayerCharacters(argument),
+            function (character)
+                return researchResult.GetResultLevel(character)
+            end)
+
+    return decimal.convert(totalResultLevels) * decimal.fromStr("0.003")
+end
+
+function stage.GetDamageTakenRateModuleA(argument)
+    local debuffCount = GetDebuffCount(argument.Get("this"), argument.Get("persistentStatusClassifier"))
+
+    if (debuffCount >= 4) then
+        return decimal.fromStr("0.3")
+    else
+        return constant.decimalZero
+    end
+end
+
+function stage.GetResearchResultLevelModuleA(argument)
+    if (argument.Get("stageRuleSelection") ~= 1) then
+        return 0
+    end
+
+    local caster = argument.Get("caster")
+
+    if (caster.PlayerFaction.FactionId ~= constant.Faction.Player) then
+        return 0
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    local debuffCommands =
+        eventUtility
+            .GetActionCommandResultTuplesByAddStatusTypeFromSkill(
+                skillEvent,
+                persistentStatusClassifier,
+                PersistentStatusType.Debuff)
+
+    if (#debuffCommands > 0) then
+        return 1
+    else
+        return 0
+    end
+end
+
+function stage.GetDamageRateModuleB(argument)
+    local debuffCount = GetDebuffCount(argument.Get("this"), argument.Get("persistentStatusClassifier"))
+
+    if (debuffCount <= 3) then
+        return decimal.fromStr("0.3")
+    else
+        return constant.decimalZero
+    end
+end
+
+function stage.GetResearchResultLevelModuleB(argument)
+    if (argument.Get("stageRuleSelection") ~= 2) then
+        return 0
+    end
+
+    local caster = argument.Get("caster")
+
+    if (caster.PlayerFaction.FactionId ~= constant.Faction.Player) then
+        return 0
+    end
+
+    local skillEvent = argument.Get("skillEvent")
+    local persistentStatusClassifier = argument.Get("persistentStatusClassifier")
+
+    return
+        #eventUtility
+            .GetEventTuplesByRemoveStatusTypeFromSkill(
+                skillEvent,
+                persistentStatusClassifier,
+                PersistentStatusType.Debuff) * 3
+end
+
+function stage.GetEffectHitModuleC(argument)
+    local distinctCharacterTypes = GetDistictCharacterTypes(stageCharacterFilter.GetPlayerCharacters(argument))
+    
+    return decimal.convert(distinctCharacterTypes) * decimal.fromStr("0.05")
+end
+
+function stage.GetEffectResistanceModuleC(argument)
+    local distinctCharacterTypes = GetDistictCharacterTypes(stageCharacterFilter.GetPlayerCharacters(argument))
+    
+    return decimal.convert(distinctCharacterTypes) * decimal.fromStr("0.05")
+end
+
+function stage.GetPollutionTargetsModuleC(argument)
+    if (argument.Get("stageRuleSelection") ~= 3 ) then
+        return {}
+    end
+
+    local isPollutionEnabled = GetDistictCharacterTypes(stageCharacterFilter.GetPlayerCharacters(argument)) >= 3
+    
+    if (isPollutionEnabled) then
+        return stageCharacterFilter.GetAliveEnemyCharacters(argument)
+    else
+        return {}
+    end
+end
+
+function stage.GetDamageReductionRateAdvance01(argument)
+    local distinctDebuffIdCount = GetDistinctDebuffIdCount(argument.Get("this"), argument.Get("persistentStatusClassifier"))
+    local minDamageReductionRate = argument.Get("minDamageReductionRate", true)
+    local damageReductionRate = decimal.convert(distinctDebuffIdCount) * argument.Get("damageReductionRatePerLevel", true)
+
+    if (damageReductionRate < minDamageReductionRate) then
+        return minDamageReductionRate
+    end
+
+    return damageReductionRate
+end
+
+function stage.GetAttackRateAdvance02(argument)
+    local distinctDebuffIdCount = GetDistinctDebuffIdCount(argument.Get("this"), argument.Get("persistentStatusClassifier"))
+    local minAttackRate = argument.Get("minAttackRate", true)
+    local attackRate = decimal.convert(distinctDebuffIdCount) * argument.Get("attackRatePerLevel", true)
+
+    if (attackRate < minAttackRate) then
+        return minAttackRate
+    end
+
+    return attackRate
+end
+
+function stage.GetDamageRateAdvance03(argument)
+    local skillInfo = argument.Get(constant.SkillInfo.Name)
+    local skillTags = skillInfo[constant.SkillInfo.Key.SkillTags]
+
+    if (skillInfo[constant.SkillInfo.Key.IsActiveSkill] and
+        common.HasSkillTag(skillTags, common.SkillTag.Skill3)) then
+        return argument.Get("damageRate")
+    end
+
+    return constant.decimalZero
+end
+
+return stage

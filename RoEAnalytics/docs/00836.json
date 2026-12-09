@@ -1,0 +1,60 @@
+local utility = require("Utility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local characterFilter  = require("CharacterFilter")
+
+local suit = {}
+
+function suit.GetSkillEventTargets(argument)
+    local skillEvent = argument.Get("skillEvent")
+    local actionTargetEventTuple = 
+    utility.First
+    (
+        utility.ToArray(skillEvent.Get("actionNameEventMap")),
+        function (kvp)
+            return kvp.Value.Get("type").Name == "ActionTargetEvent"
+        end
+    )
+
+    if actionTargetEventTuple == nil then
+        return { }
+    else
+        local actionTargetEventKvp = actionTargetEventTuple.Value
+        return actionTargetEventKvp.Value.Get("targets")
+    end
+end
+
+function suit.IsTargetHaveMarkedStatus(argument)
+    local casteeCollection = suit.GetSkillEventTargets(argument)
+    
+    if #casteeCollection == 0 then
+        return false
+    end
+
+    return
+        utility.Any(
+            casteeCollection,  persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Marked))
+
+end
+
+function suit.GetMarkedEnemiesExcludeTarget(argument)
+    local collection = utility.Where(
+            characterFilter.AliveEnemies(argument),
+            persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Marked)
+    )
+    
+    local casteeCollection = argument.Get("targets")
+
+    if #casteeCollection == 0 then
+        return collection
+    end
+
+    local castee = casteeCollection[1]
+    return utility.Where(
+        collection,
+        function (character)
+            return character ~= castee
+        end
+    )
+end
+
+return suit

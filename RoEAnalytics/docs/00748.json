@@ -1,0 +1,60 @@
+local eventUtility = require("Event/EventUtility")
+local constant = require("Constant")
+local common = require("Suit/common")
+
+local skill3DamageIncrease = {}
+
+local function IsSkill3(skillInfo)
+    local skillTags = skillInfo[constant.SkillInfo.Key.SkillTags]
+    local isActiveSkill = skillInfo[constant.SkillInfo.Key.IsActiveSkill]
+    local isSkill3 = common.HasSkillTag(skillTags, common.SkillTag.Skill3)
+
+    return isActiveSkill and isSkill3
+end
+
+function skill3DamageIncrease.GetDamageRate(argument)
+    if argument == nil then
+        return constant.decimalZero
+    end
+
+    local skillInfo = argument.Get(constant.SkillInfo.Name)
+
+    if IsSkill3(skillInfo) then
+        return argument.Get("damageRate")
+    end
+
+    return constant.decimalZero
+end
+
+function skill3DamageIncrease.IsSelfUsingSkill3(argument)
+    if argument == nil then
+        return false
+    end
+
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skillInfo = argument.Get("skillEvent/skillInfo")
+
+    return (not self.Health.IsDead)
+        and self == caster
+        and IsSkill3(skillInfo)
+end
+
+function skill3DamageIncrease.ShouldAddDamageIncrease(argument)
+    if argument == nil then
+        return false
+    end
+
+    local self = argument.Get("this")
+    local caster = argument.Get("caster")
+    local skill3Activated = argument.Get("skill3Activated", true)
+    local isRoundEnd = eventUtility.IsRoundEndSkill(argument)
+
+    return
+        (not self.Health.IsDead)
+        and self == caster
+        and isRoundEnd
+        and skill3Activated > 0
+end
+
+return skill3DamageIncrease

@@ -1,0 +1,335 @@
+local constant = require("Constant")
+local utility = {}
+
+function utility.Decimal(value)
+    if type(value) == "number" then
+        return decimal.convert(value)
+    else
+        print("utility.Decimal cannot convert value type:".. type(value))
+        return constant.decimalZero
+    end
+end
+
+function utility.Clamp(value, min, max)
+    if value < min then
+	    return min
+	elseif value > max then
+	    return max
+	else
+	    return value
+	end
+end
+
+--[[
+    An array can store any kind of object, to make things easier
+    it needs caller to provide specific function to generate a value
+    which supports arithemetic operations.
+--]]
+function utility.Sum(array, func, initValue)
+    local sum = initValue or 0
+
+    for _, v in pairs(array) do
+        sum = sum + func(v)
+    end
+
+    return sum
+end
+
+--[[
+    An array can store any kind of object, to make things easier
+    it needs caller to provide specific function to generate a value
+    which supports arithemetic operations.
+
+    Note that we make an assumption here that each value is greater equal than 0.
+    It means if input array is empty, we'll return the smallest number (which is 0).
+--]]
+function utility.Max(array, func)
+    local max = nil
+
+    for _, v in pairs(array) do
+        local value = func(v)
+        if max == nil or value > max then
+            max = value
+        end
+    end
+
+    return max or 0
+end
+
+---comment
+---@param array1 table
+---@param array2 table
+---@param result table?
+function utility.Concat(array1, array2, result)
+    result = result or {}
+    for i, value in ipairs(array1) do
+        table.insert(result, value)
+    end
+    for i, value in ipairs(array2) do
+        table.insert(result, value)
+    end
+end
+
+--[[
+    Similar to Linq.Except, users can provide custom element comparison function.
+    If not provided, it will use default '==' operation.
+--]]
+function utility.Except(array, excludeArray, equalValueComparison)
+    local defaultEqualComparison =
+        function(a, b)
+            return a == b
+        end
+
+    local equalComparison = equalValueComparison or defaultEqualComparison
+
+    -- Generate a comparison function according to input v
+    local equalComparisonFunc =
+        function(v)
+            return
+                function(val)
+                    return equalComparison(val, v)
+                end
+        end
+
+    local newArray = {}
+    for _, value in pairs(array) do
+        if not utility.Any(excludeArray, equalComparisonFunc(value)) then
+            table.insert(newArray, value)
+        end
+    end
+
+    -- for _, v in ipairs(excludeArray) do
+    --     local target = utility.First(newArray, equalComparisonFunc(v))
+    --     if target ~= nil then
+    --         table.remove(newArray, target.Index)
+    --     end
+    -- end
+
+    return newArray
+end
+
+--[[
+    Similar to Linq.Intersect, users can provide custom element comparison function.
+    If not provided, it will use default '==' operation.
+--]]
+function utility.Intersect(array, intersectArray, equalValueComparison)
+    local defaultEqualComparison =
+        function(a, b)
+            return a == b
+        end
+
+    local equalComparison = equalValueComparison or defaultEqualComparison
+
+    -- Generate a comparison function according to input v
+    local equalComparisonFunc =
+        function(v)
+            return
+                function(val)
+                    return equalComparison(val, v)
+                end
+        end
+
+    local newArray = {}
+    for _, v in ipairs(array) do
+        local target = utility.First(intersectArray, equalComparisonFunc(v))
+        if target ~= nil then
+            table.insert(newArray, target.Value)
+        end
+    end
+
+    return newArray
+end
+
+function utility.Where(array, conditionFunc)
+    local result = {}
+
+    for _, v in pairs(array) do
+        if (conditionFunc(v)) then
+            table.insert(result, v)
+		end
+	end
+
+	return result
+end
+
+function utility.Any(array, func)
+    for _, v in pairs(array) do
+        if func(v) then
+            return true
+        end
+	end
+
+	return false
+end
+
+function utility.All(array, func)
+    for _, v in pairs(array) do
+        if not func(v) then
+            return false
+        end
+	end
+
+	return true
+end
+
+function utility.Select(array, func)
+    local result = {}
+
+    for _, v in pairs(array) do
+        table.insert(result, func(v))
+	end
+
+	return result
+end
+
+function utility.SelectMany(array, func)
+    local result = {}
+
+    for _, v in pairs(utility.Select(array, func)) do
+        for __, v2 in pairs(v) do
+            table.insert(result, v2)
+        end
+	end
+
+	return result
+end
+
+function utility.ToArray(map)
+    local result = {}
+
+    for k, v in pairs(map) do
+        table.insert(result, { Key = k, Value = v })
+	end
+
+	return result
+end
+
+function utility.Distinct(array)
+    local resultMap = {}
+
+    for _, v in pairs(array) do
+        resultMap[v] = true
+    end
+
+    local resultArray =
+        utility.Select(
+            utility.ToArray(resultMap),
+            function(kvp)
+                return kvp.Key
+            end)
+
+    return resultArray
+end
+
+---@class indexValueTuple
+---@field Index number
+---@field Value any
+
+---@return  indexValueTuple | nil
+function utility.First(array, conditionFunc)
+    for i, v in ipairs(array) do
+        if (conditionFunc(v)) then
+			return { Index = i, Value = v }
+		end
+	end
+
+	return nil
+end
+
+--[[
+    Return a subarray of specified array, beginIndex should be greater than 0 (in lua array index starts from 1)
+
+    Note that it will return the longest viable subarray (according to beginIndex) if input range is out of bound.
+    Ex. array = { 4, 5, 6 }, beginIndex = 2, count = 3,
+        it will return { 5, 6 } rather than { 4, 5, 6 } nor {}
+--]]
+function utility.Subarray(array, beginIndex, count)
+    assert((beginIndex > 0), "beginIndex should be greater than 0!")
+    assert((count >= 0), "count should be non-negative!")
+
+    if beginIndex > #array then
+        print(
+            string.format(
+                "beginIndex: <%d>, array count: <%d>, beginIndex is out of bound, return empty set!",
+                beginIndex,
+                #array))
+
+        return Table.Create()
+    end
+
+    local result   = Table.Create()
+    local endIndex = math.min(beginIndex + count - 1, #array)
+
+    -- in lua for loop, i starts from begineIndex to endIndex inclusive
+    for i = beginIndex, endIndex do
+        table.insert(result, array[i])
+    end
+
+    return result
+end
+
+-- reference: https://gist.github.com/Uradamus/10323382
+function utility.Shuffle(array)
+    local newArray = {}
+    for i = 1, #array do
+        newArray[i] = array[i]
+    end
+
+    for i = #newArray, 2, -1 do
+        local j = math.random(i)
+        newArray[i], newArray[j] = newArray[j], newArray[i]
+    end
+
+    return newArray
+end
+
+--[[
+    Randomly select n (pickCount) elements from the given array, and return them as a new array.
+
+    If the length of the array is smaller than pickCount, this will return the a copy of the original array, SHUFFLED.
+]]
+function utility.RandomPick(array, pickCount)
+    local shuffled = utility.Shuffle(array)
+    return utility.Subarray(shuffled, 1, pickCount)
+end
+
+function utility.TableLength(map)
+    local len = 0
+
+    for _, v in pairs(map) do
+        len = len + 1
+	end
+
+	return len
+end
+
+function utility.SplitString(str, sep)
+    local result = {}
+    local regex = ("([^%s]+)"):format(sep)
+    for s in string.gmatch(str, regex) do
+        table.insert(result, s)
+    end
+    return result
+end
+
+function utility.Contains(array, item)
+    for i = 1, #array do
+        if array[i] == item then
+            return true
+        end
+    end
+
+    return false
+end
+
+--- This function check if a probability event is succeed, and print the probability to log data
+--- @return boolean: Returns true if probability event succeed
+function utility.ProbabilityCheck(name, probability)
+    if probability > constant.decimalZero and probability < constant.decimalOne then
+        print("[Probability][".. name .."] " .. tostring(probability))
+    end
+
+    return utility.Decimal(math.random()) < probability
+end
+
+return utility

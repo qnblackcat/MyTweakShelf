@@ -1,0 +1,64 @@
+local utility = require("Utility")
+local eventUtility = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = {}
+
+function suit.GetDeadAllies(argument)
+    local self = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local deadCharacters = eventUtility.GetCharactersKilledBySkill(skillEvent)
+    local deadAlliesExcludeSelf = utility.Where(
+        deadCharacters,
+        function (character)
+            return
+                (character.PlayerFaction.FactionId == self.PlayerFaction.FactionId) and
+                character ~= self and
+                character.Health.IsDead
+        end
+    )
+
+    return deadAlliesExcludeSelf
+end
+
+function suit.GetReviveTarget(argument)
+    local deadAllies = argument.Get("deadAllies")
+
+    local deadTarget = utility.First(
+        deadAllies,
+        function (character)
+            return character.Health.IsDead
+        end
+    )
+
+    if deadTarget ~= nil then
+        return { deadTarget.Value }
+    else
+        return { }
+    end
+end
+
+function suit.GetReviveCondition(argument)
+    local self = argument.Get("this")
+    local targets = argument.Get("targets")
+
+    local hasGodLuf = persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.GodLuf)
+
+    return
+        (not self.Health.IsDead) and
+        hasGodLuf(self) and
+        #targets > 0
+end
+
+-- Used by CustomLogicLifeData: return false will be removed
+-- Status:GodLuf is irremovable, we cannot use action to remove it
+function suit.IsNotTrigged(argument)
+    local status  = argument.Get("status")
+    local skillReactorEffect = status.Effects[1]
+    local skillReactorArgument = skillReactorEffect.Get("skillReactor/argument")
+    local triggeredTimes = skillReactorArgument.Get("triggeredTimes", true)
+
+    return triggeredTimes == 0
+end
+
+return suit

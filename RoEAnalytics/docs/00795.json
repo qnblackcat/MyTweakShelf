@@ -1,0 +1,24 @@
+local characterFilter  = require("CharacterFilter")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+local eventUtility     = require("Event/EventUtility")
+local eventConstant    = require("Event/EventConstant")
+
+local suit = {}
+
+function suit.TargetsWithHealthHitRateDown(argument)
+    return
+        utility.Where(
+            characterFilter.AliveEnemies(argument),
+            persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.HealthHitRateDown))
+end
+
+function suit.IsDodgeSuccess(argument)
+    local self       = argument.Get("this")
+
+    return 
+        (not self.Health.IsDead) and
+        eventUtility.IsSelfBeAttackedAndMissBySkill(argument, false)
+end
+
+return suit

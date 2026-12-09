@@ -1,0 +1,205 @@
+require("ActionOperation/Skill")
+local utility = require("Utility")
+local characterUtility = require("CharacterUtility")
+local eventUtility = require("Event/EventUtility")
+local characterFilter  = require("CharacterFilter")
+local constant = require("Constant")
+local action = require("ActionOperation/Action")
+local skillTargets = require("ActionOperation/SkillTargets")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+
+local suit = Table.Create()
+
+local function IsSelfCastBuffInes12(self)
+    return
+        function(status)
+            return status.Id == persistentStatus.Name.BuffInes12 and status.LifeData[2].Get("targetCharacter") == self
+        end
+end
+
+local skill1Argument = Table.Create(
+{
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+})
+local function skill1(argument)
+    local caster, targets
+    local mode, hurtRate, constantPart, isCritical, hurtPointsFunc
+    if argument ~= nil then
+        local self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.Target.execute(argument)
+
+        mode = argument.Get("gameMode")
+        hurtRate = argument.Get(skill1Argument[1], true)
+        constantPart = argument.Get(skill1Argument[2], true)
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, hurtRate, criticalHitDamageRate)
+    end
+    local actions = Table.Create(
+    {
+        NewAction("hurt",  function (...)
+            return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+         end)
+    })
+
+    return actions
+end
+
+local skill2Argument = Table.Create(
+{
+    "skill2/hurt/rate",
+    "skill2/hurt/constantPart",
+    "skill2/addProgress/value",
+    "skill2/addProgress/allyValue",
+    "skill2/damageIncrease/rounds",
+    "skill2/damageIncrease/damageRate",
+})
+local function skill2(argument)
+    local caster, targets
+    local mode, hurtRate, constantPart, isCritical, hurtPointsFunc
+    local isSkill2Evolved, progressValue, progressAllyValue, damageIncreaseRounds, damageIncreaseRate
+    local aliveAllies, allyWithBuffInes12
+    local status
+
+    if argument ~= nil then
+        local self = argument.Get("this")
+        caster = self
+        isSkill2Evolved = self.Get("isSkill2Evolved")
+        progressValue = argument.Get(skill2Argument[3], true)
+        progressAllyValue = argument.Get(skill2Argument[4], true)
+        damageIncreaseRounds = argument.Get(skill2Argument[5], true)
+        damageIncreaseRate = argument.Get(skill2Argument[6], true)
+        targets = skillTargets.Target.execute(argument)
+
+        aliveAllies = characterFilter.AliveAllies(argument)
+        local result = utility.First(
+            aliveAllies,
+            function (ally)
+                return persistentStatus.GetCharacterFirstStatusWithCondition(ally, IsSelfCastBuffInes12(self))
+            end
+        )
+
+        allyWithBuffInes12 = result ~= nil and result.Value or nil
+
+        mode = argument.Get("gameMode")
+        hurtRate = argument.Get(skill2Argument[1], true)
+        constantPart = argument.Get(skill2Argument[2], true)
+
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, hurtRate, criticalHitDamageRate)
+
+        status = persistentStatus.DamageIncrease(damageIncreaseRate, damageIncreaseRounds, allyWithBuffInes12)
+    end
+
+    local actions = Table.Create(
+        {
+            NewAction("hurt",  function (...)
+                return AddHurtAction(caster, targets, hurtPointsFunc, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, constant.decimalZero, false, isCritical, false, false, false)
+            end),
+            NewAction("addProgress", function ()
+                if allyWithBuffInes12 == nil then
+                    return {}
+                end
+
+                local result = {}
+                utility.Concat(
+                    AddProgressAction(caster, {caster}, progressValue, true, constant.decimalZero),
+                    AddProgressAction(caster, {allyWithBuffInes12}, progressAllyValue, true, constant.decimalZero),
+                    result)
+                return result
+            end),
+            NewAction("damageIncrease", function ()
+                return isSkill2Evolved and allyWithBuffInes12 ~= nil and AddPersistentStatusAction(caster, {allyWithBuffInes12}, status, true, constant.decimalZero) or {}
+            end)
+        })
+
+    return actions
+end
+
+local skill3Argument = Table.Create(
+{
+    "skill3/buffInes12/rounds",
+    "skill3/strongAttackUp/rounds"
+})
+
+local function skill3(argument)
+    local caster, targets, self
+    local buffInes12Rounds, buffInes12Status, strongAttackUpRound, strongAttackUpStatus, strongAttackUpStatusSelf
+
+    if argument ~= nil then
+        self = argument.Get("this")
+        caster  = self
+        targets = skillTargets.Target.execute(argument)
+        buffInes12Rounds = argument.Get(skill3Argument[1], true)
+        buffInes12Status = persistentStatus.BuffInes12(argument, caster, targets[1], buffInes12Rounds)
+
+        strongAttackUpRound = argument.Get(skill3Argument[2], true)
+        strongAttackUpStatus = persistentStatus.StrongAttackUp(strongAttackUpRound, argument, targets[1])
+        strongAttackUpStatusSelf  = persistentStatus.StrongAttackUp(strongAttackUpRound, argument, self)
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("buffInes12", function (...)
+            return AddPersistentStatusAction(caster, targets, buffInes12Status, true, constant.decimalZero)
+        end),
+        NewAction("strongAttackUp", function (...)
+            return AddPersistentStatusAction(caster, targets, strongAttackUpStatus, true, constant.decimalZero)
+        end),
+        NewAction("strongAttackUpSelf", function (...)
+            return AddPersistentStatusAction(caster, {self}, strongAttackUpStatusSelf, true, constant.decimalZero)
+        end),
+    })
+
+    return actions
+
+end
+
+function suit.GetAllyAttackedHighestHpEnemy(argument)
+    local self                 = argument.Get("this")
+    local caster               = argument.Get("caster")
+    local skillEvent           = argument.Get("skillEvent")
+
+    if (caster ~= self and characterUtility.IsAlly(self, caster)) then
+        local attackedCharacters = eventUtility.GetCharactersAttackedBySkill(skillEvent, false, false, true)
+        local attackedAliveEnemies = utility.Where(
+            attackedCharacters,
+            function (attackedCharacter)
+                return
+                    (not attackedCharacter.Health.IsDead) and
+                    characterUtility.IsEnemy(self, attackedCharacter)
+            end
+        )
+
+        if #attackedAliveEnemies > 0 then
+            local highestHealthEnemy = characterFilter.GetHighestHpCharacter(attackedAliveEnemies, true)
+            return highestHealthEnemy
+        end
+    end
+
+    return {}
+end
+
+function suit.GetExtraSkillCondition(argument)
+    local self                 = argument.Get("this")
+    local caster               = argument.Get("caster")
+    local aliveTargets         = argument.Get("targets")
+    local isActiveSkill = eventUtility.IsActiveSkill(argument)
+    local hasBuffInes12        = persistentStatus.GetCharacterFirstStatusWithCondition(caster, IsSelfCastBuffInes12(self))
+
+    return
+        (not self.Health.IsDead) and
+        isActiveSkill and
+        hasBuffInes12 and
+        #aliveTargets > 0
+end
+
+suit.skill1 = NewSkill(skill1, {}, {}, {})
+suit.skill2 = NewSkill(skill2, {}, {}, {})
+suit.skill3 = NewSkill(skill3, {}, {}, {})
+
+return suit

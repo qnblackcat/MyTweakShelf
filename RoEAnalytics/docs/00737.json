@@ -1,0 +1,16 @@
+
+local eventUtility          = require("Event/EventUtility")
+
+local replica = {}
+
+function replica.IsSelfHealthLock(argument)
+    local self       = argument.Get("this")
+    local skillEvent  = argument.Get("skillEvent")
+
+    local isSelfGetHealthLock = eventUtility.IsCharacterGetHealthLockBySkill(skillEvent, self)
+    return 
+        (not self.Health.IsDead) and
+        isSelfGetHealthLock
+end
+
+return replica

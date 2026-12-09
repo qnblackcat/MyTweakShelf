@@ -1,0 +1,75 @@
+local common = require("Suit.common")
+local constant = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility = require("Utility")
+local eventUtility = require("Event/EventUtility")
+
+local suit = {}
+
+--[[
+-------------------------------------------------------------------------------
+    Skills
+-------------------------------------------------------------------------------
+--]]
+function suit.IsSkill1DirectHurt(argument)
+    local directHurtProbability = argument.Get("directHurtProbability", true)
+
+    return decimal.convert(math.random()) < directHurtProbability
+end
+
+--[[
+-------------------------------------------------------------------------------
+    Skill Reactors
+-------------------------------------------------------------------------------
+--]]
+function suit.GetAliveTargets(argument)
+    local actionNameEventMap = argument.Get("skillEvent/actionNameEventMap")
+    local hurtTargetsReault  = Enumerable.FromDictionary(actionNameEventMap)
+        :First([[ kvp => kvp.key == "hurt.targets" ]])
+
+    if hurtTargetsReault == nil then
+        return {}
+    end
+
+    local hurtTargetsVariableStore = hurtTargetsReault.value
+    local hurtTargets              = hurtTargetsVariableStore.Get("targets")
+
+    return
+        Enumerable.CastAsEnumerable(hurtTargets)
+        :Where([[ character => not character.Health.IsDead ]])
+        :ToList()
+end
+
+function suit.GetExtraSkill1ReactorCondition(argument)
+    local self         = argument.Get("this")
+    local caster       = argument.Get("caster")
+    local isSkill1     = eventUtility.IsSkill1Name(argument)
+    local aliveTargets = argument.Get("aliveTargets")
+    local probability  = argument.Get("extraProbability", true)
+
+    return
+        self == caster and
+        isSkill1 and
+        (not self.Health.IsDead) and
+        #aliveTargets > 0 and
+        utility.ProbabilityCheck("ExtraSkill1", probability)
+end
+
+--[[
+-------------------------------------------------------------------------------
+    passive extra DamageRate while caster has irony
+-------------------------------------------------------------------------------
+--]]
+function suit.GetHasIronyDamageRate(argument)
+    local caster = argument.Get("caster")
+    local casterHasIrony = persistentStatus.GetCharacterFirstStatus(caster, persistentStatus.Name.Irony) ~= nil
+
+    if (not caster.Health.IsDead) and
+        casterHasIrony then
+        return argument.Get("extraDamageRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+return suit

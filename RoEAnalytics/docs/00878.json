@@ -1,0 +1,125 @@
+local constant         = require("Constant")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local utility          = require("Utility")
+local characterFilter  = require("CharacterFilter")
+
+local suit = {}
+
+local function GetTotalDisciplineLevel(character)
+    local disciplineStatuses = utility.Where(
+        character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+        function(status)
+            return status.Id == persistentStatus.Name.Discipline
+        end)
+
+    return utility.Sum(
+        disciplineStatuses,
+        function(status)
+            return status.Effects[1].Get("level")
+        end)
+end
+
+function suit.GetBuffRana13Targets(argument)
+    return utility.Where(
+        characterFilter.AliveEnemies(argument),
+        persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Discipline))
+end
+
+function suit.GetBuffRana13DamageTakenRate(argument)
+    local self = argument.Get("this", true)
+    local damageTakenRatePerDisciplineLevel = argument.Get("damageTakenRatePerDisciplineLevel", true)
+    local extraRateMagnification = argument.Get("extraRateMagnification", true)
+
+    local disciplineLevel = GetTotalDisciplineLevel(self)
+
+    local isTheLastAlive = #characterFilter.AliveAllies(argument) == 1
+    local magnification = isTheLastAlive and extraRateMagnification or constant.decimalOne
+
+    return disciplineLevel * damageTakenRatePerDisciplineLevel * magnification
+end
+
+function suit.GetSkill3ExtraHurtRateTargets(argument)
+    local self = argument.Get("this", true)
+    local isSkill3Evolved = self.Get("isSkill3Evolved", true)
+
+    if (not isSkill3Evolved) then
+        return {}
+    end
+
+    local aliveEnemies = characterFilter.AliveEnemies(argument)
+
+    local maxDisciplineLevel = -1
+    local highestCandidates = {}
+
+    for _, character in ipairs(aliveEnemies) do
+        local disciplineLevel = GetTotalDisciplineLevel(character)
+
+        if disciplineLevel > maxDisciplineLevel then
+            maxDisciplineLevel = disciplineLevel
+            highestCandidates = { character }
+        elseif disciplineLevel == maxDisciplineLevel then
+            table.insert(highestCandidates, character)
+        end
+    end
+
+    return utility.RandomPick(highestCandidates, 1)
+end
+
+function suit.GetSkill3HurtRate(argument)
+    local rate = argument.Get("rate", true)
+    local target = argument.Get("target", true)
+    local extraHurtRateTargets = argument.Get("extraHurtRateTargets", true)
+    local extraRateMagnification = argument.Get("extraRateMagnification", true)
+
+    if utility.Contains(extraHurtRateTargets, target) then
+        return rate * extraRateMagnification
+    else
+        return rate
+    end
+end
+
+function suit.IsSkill3HurtMustRestraint(argument)
+    local target = argument.Get("target", true)
+
+    return persistentStatus.HasOneOfStatuses(target.PersistentStatusInfoManager.NonPassiveStatusCollection, { persistentStatus.Name.BuffRana13 })
+end
+
+function suit.GetSkill3ProgressTargets(argument)
+    return utility.Where(
+        characterFilter.AliveEnemies(argument),
+        persistentStatus.CharacterHasStatusCondition(persistentStatus.Name.Discipline))
+end
+
+function suit.GetSkill3ProgressValue(argument)
+    local target = argument.Get("target", true)
+    local progressPerDiscipline = argument.Get("progressPerDisciplineLevel", true)
+    
+    local disciplineLevel = 0
+    local disciplineStatus = persistentStatus.GetCharacterFirstStatus(target, persistentStatus.Name.Discipline)
+    if disciplineStatus then
+        disciplineLevel = disciplineStatus.Effects[1].Get("level")
+    end
+
+    return disciplineLevel * progressPerDiscipline
+end
+
+function suit.IsSelfCreated(argument)
+    local self = argument.Get("this", true)
+    local characters = argument.Get("characters", true)
+
+    return utility.Contains(characters, self)
+end
+
+function suit.GetPassiveTargets(argument)
+    local self = argument.Get("this", true)
+    local isSkill2Evolved = self.Get("isSkill2Evolved", true)
+    local passiveTargetCount = argument.Get("passiveTargetCount", true)
+
+    if isSkill2Evolved then
+        return characterFilter.AliveEnemies(argument)
+    else
+        return utility.RandomPick(characterFilter.AliveEnemies(argument), passiveTargetCount)
+    end
+end
+
+return suit

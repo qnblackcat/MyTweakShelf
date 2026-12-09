@@ -1,0 +1,38 @@
+local eventUtility  = require("Event/EventUtility")
+local persistentStatus = require("PersistentStatus.PersistentStatus")
+local constant = require("Constant")
+
+local discipline = {}
+
+function discipline.IsAttackedBySkill(argument)
+    local self   = argument.Get("this")
+    local skillEvent = argument.Get("skillEvent")
+    local isAttacked = eventUtility.IsCharacterAttackedBySkill(skillEvent, self, false, false, true)
+
+    return (not self.Health.IsDead) and isAttacked
+end
+
+function discipline.GetCustomCasteeExtraDamageTakenRate(argument, caster, localVariables)
+    local self   = argument.Get("this")
+    local disciplineStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Discipline)
+    local amplifyRate = constant.decimalOne + argument.Get(constant.VariableName.AmplifyRate, true)
+
+    if disciplineStatus == nil then 
+        return false
+    else
+        return disciplineStatus.Effects[1].Get("level") * localVariables.Get("deltaValue") * amplifyRate
+    end
+end
+
+function discipline.IsReachMaxLevel(argument)
+    local self = argument.Get("this") 
+    local disciplineStatus = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Discipline)
+
+    if disciplineStatus == nil then 
+        return false
+    else
+        return disciplineStatus.Effects[1].Get("level") == disciplineStatus.Effects[1].Get("maxLevel")
+    end
+end
+
+return discipline

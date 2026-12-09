@@ -1,0 +1,170 @@
+require("ActionOperation/Skill")
+local action = require("ActionOperation/Action")
+local skillTargets = require("ActionOperation/SkillTargets")
+local persistentStatus = require("PersistentStatus/PersistentStatus")
+local effect = require("PersistentEffect/PersistentEffect")
+local lifeData = require("PersistentLifeData/PersistentLifeData")
+local constant = require("Constant")
+local utility = require("Utility")
+
+local suit = Table.Create()
+
+-- TODO: Implement Reflection Status With LuaSkill
+--[[
+local skill1Argument = Table.Create({
+    "skill1/hurt/rate",
+    "skill1/hurt/constantPart",
+    "skill1/hurt/probability",
+})
+
+local function skill1(argument)
+    local caster, targets = nil, nil
+    local mode = nil
+    local probability, constantPart, rate, isCritical, hurtPointsFunc, extraDamageFunc = nil, nil, nil, nil, nil, nil
+
+    if argument ~= nil then
+        caster  = argument.Get("this")
+        targets = skillTargets.Target.execute(argument)
+        rate = argument.Get(skill1Argument[1], true)
+        constantPart = argument.Get(skill1Argument[2], true)
+        probability = argument.Get(skill1Argument[3], true)
+        mode = argument.Get("gameMode")
+        isCritical = GetIsCritical(mode, caster, false)
+        local criticalHitDamageRate = GetCriticalDamageRate(mode, caster, isCritical)
+        hurtPointsFunc = GetAttackHurtPointsFunc(constantPart, rate, criticalHitDamageRate)
+        extraDamageFunc = function ()
+            return constant.decimalZero
+        end
+    end
+    local actions = Table.Create(
+    {
+        NewProbabilityAction("hurt", function (...)
+            return probability, AddHurtActionDuplicated(caster, targets, hurtPointsFunc, extraDamageFunc, false, isCritical, false, false)
+        end),
+    })
+
+    return actions
+end
+
+suit.skill1 = NewSkill(skill1, skill1Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+suit.skill2 = NewSkill(skill1, skill1Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+suit.skill3 = NewSkill(skill1, skill1Argument, {}, {NewActionTag(skillTargets.Target.tags, {"Hurt"})})
+--]]
+
+
+--[[
+    Reactor
+--]]
+local skill2PassiveSkillArgument = Table.Create({
+    "reflectionCriticalHit/probability",
+})
+
+local function skill2Passive(argument)
+    local caster, targets = nil, nil
+    local status = nil
+    local probability = nil
+
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = {argument.Get("creature")}
+        probability = argument.Get(skill2PassiveSkillArgument[1], true)
+        status = persistentStatus.Passive(
+            {
+                effect.PassiveReflectHurtMustCriticalEffect(caster)
+            },
+            {
+                lifeData.TargetExistLifeData(caster)
+            })
+    end
+
+    local actions = Table.Create(
+    {
+        NewProbabilityAction("skill2Passive", function ()
+            return probability, AddPersistentStatusAction(caster, targets, status, true, constant.decimalZero)
+        end),
+    })
+    return actions
+end
+
+function suit.GetCasterReflectionDamageRate(argument, localVariables)
+    local self = argument.Get("this")
+    local selfHasReflection = persistentStatus.GetCharacterFirstStatus(self, persistentStatus.Name.Reflection) ~= nil
+    if  selfHasReflection then
+        return localVariables.Get("extraDamageRate", true)
+    else
+        return constant.decimalZero
+    end
+end
+
+function suit.GetExtraCriticalHitDamage(argument, localVariables)
+    return localVariables.Get("extraCriticalDamageRate", true)
+end
+
+local skill3PassiveSkillArgument = Table.Create({
+    "extraDamage/extraDamageRate",
+    "extraCriticalDamage/extraCriticalDamageRate"
+})
+
+local function skill3Passive(argument)
+    local caster, targets = nil, nil
+    local status = nil
+    local probability = nil
+
+    if argument ~= nil then
+        caster = argument.Get("this")
+        targets = {argument.Get("creature")}
+        local extraDamageRate = argument.Get(skill3PassiveSkillArgument[1], true)
+        local extraCriticalDamageRate = argument.Get(skill3PassiveSkillArgument[2], true)
+
+        local isSkill3Evolved = caster.Get("isSkill3Evolved", true)
+
+        -- extraCriticalHitDamageEffect
+        local effects =
+        {
+            effect.CreateLuaFunctionBasicAttributeEffect(
+                constant.AttributeType.ExtraCriticalHitDamage,
+                "Suit/suit_Luf_8",
+                "GetExtraCriticalHitDamage",
+                caster,
+                {
+                    ["extraCriticalDamageRate"] = extraCriticalDamageRate
+                }
+            )
+        }
+
+        -- extraDamageRateForReflection
+        if isSkill3Evolved then
+            table.insert(effects, effect.PassiveReflectHurtExtraDamageRateEffect(caster, extraDamageRate))
+            table.insert(effects,
+            effect.CreateLuaFunctionBasicAttributeEffect(
+                constant.AttributeType.DamageRate,
+                "Suit/suit_Luf_8",
+                "GetCasterReflectionDamageRate",
+                caster,
+                {
+                    ["extraDamageRate"] = extraDamageRate
+                })
+            )
+        end
+
+        status = persistentStatus.Passive(
+            effects,
+            {
+                lifeData.TargetExistLifeData(caster)
+            })
+    end
+
+    local actions = Table.Create(
+    {
+        NewAction("skill3Passive", function ()
+               return AddPersistentStatusAction(caster, targets, status, true, constant.decimalZero)
+        end),
+    })
+    return actions
+end
+
+
+suit.skill2Passive = NewSkill(skill2Passive, {}, {}, {})
+suit.skill3Passive = NewSkill(skill3Passive, {}, {}, {})
+return suit
+

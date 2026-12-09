@@ -1,0 +1,885 @@
+local utility = require("Utility")
+local effect = require("PersistentEffect.PersistentEffect")
+local lifeData = require("PersistentLifeData.PersistentLifeData")
+local constant = require("Constant")
+
+local internalDetail =
+{
+    -- round based life data index of each persistent status
+    -- which can be found in prefab setting at Unity
+    RoundEventLifeDataIndex = Table.Create(
+    {
+        Bleeding                     = 1,
+        StrongBleeding               = 1,
+        AttackDown                   = 1,
+        StrongAttackDown             = 1,
+        DefenseDown                  = 1,
+        StrongDefenseDown            = 1,
+        Shield                       = 1,
+        StrongShield                 = 1,
+        DefenseUp                    = 1,
+        StrongDefenseUp              = 1,
+        AttackUp                     = 1,
+        StrongAttackUp               = 1,
+        Irony                        = 1,
+        ActionDisable                = 1,
+        HealthHitRateDown            = 1,
+        Marked                       = 1,
+        Regen                        = 1,
+        OmitDamage                   = 1,
+        DamageAbsorb                 = 1,
+        Silence                      = 1,
+        DamageTransfer               = 1,
+        StrongDamageTransfer         = 1,
+        DamageReduction              = 1,
+        Reflection                   = 1,
+        CountDown                    = 1,
+        UpsideDown                   = 1,
+        HealthLock                   = 1,
+        HealDisabled                 = 1,
+        Thorns                       = 1,
+        StrongThorns                 = 1,
+        CriticalHitRateUp            = 1,
+        StrongCriticalHitRateUp      = 1,
+        Pollution                    = 1,
+        PretendStrong                = 1,
+        Struggle                     = 1,
+        SkillAvoidanceRateUp         = 1,
+        StrongSkillAvoidanceRateUp   = 1,
+        Dodge                        = 1,
+        Laceration                   = 1,
+        RadiantShield                = 1,
+        Destroy                      = 1,
+        StrongDestroy                = 1,
+        Secret                       = 1,
+        Aphrodisiac                  = 1,
+        Frost                        = 1,
+        Freeze                       = 1,
+        Vulnerable                   = 1,
+        DamageDecrease               = 1,
+        DamageReductionDown          = 1,
+        GhostShadow                  = 1,
+        Decay                        = 1,
+        Locked                       = 1,
+        Amplify                      = 1,
+        Brittle                      = 1,
+        Weakness                     = 1,
+        Torment                      = 1,
+        Replica                      = 1,
+        Frostbite                    = 1,
+        DamageReductionIgnore        = 1,
+        LeveragedStrike              = 1,
+        AuraKeleira7                 = 1,
+        AuraAmano3                   = 1,
+        })
+}
+
+-- public attributes, currently only expose status names
+local persistentStatus =
+{
+    ---@enum persistentStatus.Name
+    Name =
+    {
+        Bleeding                     = "Bleeding",
+        StrongBleeding               = "StrongBleeding",
+        AttackDown                   = "AttackDown",
+        StrongAttackDown             = "StrongAttackDown",
+        DefenseDown                  = "DefenseDown",
+        StrongDefenseDown            = "StrongDefenseDown",
+        Shield                       = "Shield",
+        StrongShield                 = "StrongShield",
+        DefenseUp                    = "DefenseUp",
+        StrongDefenseUp              = "StrongDefenseUp",
+        AttackUp                     = "AttackUp",
+        StrongAttackUp               = "StrongAttackUp",
+        Irony                        = "Irony",
+        ActionDisable                = "ActionDisable",
+        HealthHitRateDown            = "HealthHitRateDown",
+        Marked                       = "Marked",
+        Regen                        = "Regen",
+        OmitDamage                   = "OmitDamage",
+        DamageAbsorb                 = "DamageAbsorb",
+        Silence                      = "Silence",
+        DamageTransfer               = "DamageTransfer",
+        StrongDamageTransfer         = "StrongDamageTransfer",
+        DamageReduction              = "DamageReduction",
+        ExtraDamage                  = "ExtraDamage",
+        Reflection                   = "Reflection",
+        Revenge                      = "Revenge",
+        Accumulation                 = "Accumulation",
+        HardRock                     = "HardRock",
+        Domination                   = "Domination",
+        CountDown                    = "CountDown",
+        ExAttackUp                   = "ExAttackUp",
+        ConsecutiveStrike            = "ConsecutiveStrike",
+        UpsideDown                   = "UpsideDown",
+        HealthLock                   = "HealthLock",
+        HealDisabled                 = "HealDisabled",
+        Thorns                       = "Thorns",
+        StrongThorns                 = "StrongThorns",
+        CriticalHitRateUp            = "CriticalHitRateUp",
+        StrongCriticalHitRateUp      = "StrongCriticalHitRateUp",
+        StrongConsecutiveStrike      = "StrongConsecutiveStrike",
+        Pollution                    = "Pollution",
+        PretendStrong                = "PretendStrong",
+        Passive                      = "Passive", -- Passive status will use the same statusId
+        PowerOfTheKing               = "PowerOfTheKing",
+        WallOfTheKing                = "WallOfTheKing",
+        ShellOfTheKing               = "ShellOfTheKing",
+        Struggle                     = "Struggle",
+        Dodge                        = "Dodge",
+        Laceration                   = "Laceration",
+        RadiantShield                = "RadiantShield",
+        SkillAvoidanceRateUp         = "SkillAvoidanceRateUp",
+        StrongSkillAvoidanceRateUp   = "StrongSkillAvoidanceRateUp",
+        Destroy                      = "Destroy",
+        StrongDestroy                = "StrongDestroy",
+        Secret                       = "Secret",
+        SecretOn                     = "SecretOn",
+        Aphrodisiac                  = "Aphrodisiac",
+        HealthLockInfinity           = "HealthLockInfinity",
+        PassiveTotalSufferedDamage   = "PassiveTotalSufferedDamage",
+        Frost                        = "Frost",
+        Freeze                       = "Freeze",
+        Sanctuary                    = "Sanctuary",
+        Noise                        = "Noise",
+        Tinnitus                     = "Tinnitus",
+        ExtremeDamageTransfer        = "ExtremeDamageTransfer",
+        Encourage                    = "Encourage",
+        QuickAttack                  = "QuickAttack",
+        Doping_I                     = "Doping_I",
+        Doping_Ex                    = "Doping_Ex",
+        Doping_Love                  = "Doping_Love",
+        Vulnerable                   = "Vulnerable",
+        DamageDecrease               = "DamageDecrease",
+        Charge                       = "Charge",
+        DemonicProtection            = "DemonicProtection",
+        DamageReductionDown          = "DamageReductionDown",
+        Poltergeist                  = "Poltergeist",
+        GhostShadow                  = "GhostShadow",
+        Decay                        = "Decay",
+        Suspect                      = "Suspect",
+        Locked                       = "Locked",
+        Invisibility                 = "Invisibility",
+        ThousandFlowerIceSoul        = "ThousandFlowerIceSoul",
+        ShieldGenerator              = "ShieldGenerator",
+        AttackDown_Stack             = "AttackDown_Stack",
+        DefenseDown_Stack            = "DefenseDown_Stack",
+        Decay_NoLimit                = "Decay_NoLimit",
+        DamageIncrease               = "DamageIncrease",
+        PassiveMiri6                 = "PassiveMiri6",
+        GodLuf                       = "GodLuf",
+        GodKart                      = "GodKart",
+        GodInes                      = "GodInes",
+        Discipline                   = "Discipline",
+        FragileBones                 = "FragileBones",
+        Amplify                      = "Amplify",
+        Brittle                      = "Brittle",
+        Weakness                     = "Weakness",
+        Torment                      = "Torment",
+        Replica                      = "Replica",
+        Frostbite                    = "Frostbite",
+        DamageReductionIgnore        = "DamageReductionIgnore",
+        PassiveErin7                 = "PassiveErin7",
+        PvpExtraRate                 = "PvpExtraRate",
+        Duel                         = "Duel",
+        RedDragon                    = "RedDragon",
+        GreenDragon                  = "GreenDragon",
+        WhiteDragon                  = "WhiteDragon",
+        HealRateUp                   = "HealRateUp",
+        LeveragedStrike              = "LeveragedStrike",
+        BuffKart10                   = "BuffKart10",
+        PassiveKart10                = "PassiveKart10",
+        BuffInes10                   = "BuffInes10",
+        BuffResonance                = "BuffResonance",
+        BuffKeleira1                 = "BuffKeleira1",
+        BuffMisa8                    = "BuffMisa8",
+        BuffLuf10                    = "BuffLuf10",
+        CriticalEcho                 = "CriticalEcho",
+        ShieldEcho                   = "ShieldEcho",
+        BuffLynn6                    = "BuffLynn6",
+        IceShield                    = "IceShield",
+        AspdUp                       = "AspdUp",
+        AspdDown                     = "AspdDown",
+        BuffLuf11                    = "BuffLuf11",
+        MaliciousGift                = "MaliciousGift",
+        BuffSFox1                    = "BuffSFox1",
+        BuffKeleira2                 = "BuffKeleira2",
+        PassiveMustExtraSkill2       = "PassiveMustExtraSkill2",
+        BuffFen8                     = "BuffFen8",
+        PassiveFen8                  = "PassiveFen8",
+        Counter                      = "Counter",
+        BuffLynn7                    = "BuffLynn7",
+        MarkedLynn7                  = "MarkedLynn7",
+        Burn                         = "Burn",
+        BuffMiri9                    = "BuffMiri9",
+        BuffMisa9                    = "BuffMisa9",
+        ResearchMaterial             = "ResearchMaterial",
+        ResearchResult               = "ResearchResult",
+        ResearchResultS3             = "ResearchResultS3",
+        DebuffResonance              = "DebuffResonance",
+        HeavyWound                   = "HeavyWound",
+        Peek                         = "Peek",
+        Weaken                       = "Weaken",
+        Immunity                     = "Immunity",
+        AttackValueUp                = "AttackValueUp",
+        TarotSun                     = "TarotSun",
+        TarotMoon                    = "TarotMoon",
+        TarotStar                    = "TarotStar",
+        BuffLynn8                    = "BuffLynn8",
+        PassiveLynn8                 = "PassiveLynn8",
+        Swift                        = "Swift",
+        SwiftRemain                  = "SwiftRemain",
+        ToBuffRana10                 = "ToBuffRana10",
+        BuffRana10                   = "BuffRana10",
+        BuffMiri10                   = "BuffMiri10",
+        BuffInes12                   = "BuffInes12",
+        Oppressiveness               = "Oppressiveness",
+        BuffKeleira3                 = "BuffKeleira3",
+        OppressivenessLock           = "OppressivenessLock",
+        BuffLynn9                    = "BuffLynn9",
+        DebuffResonanceEnemy         = "DebuffResonanceEnemy",
+        StrongWeaken                 = "StrongWeaken",
+        Phantom                      = "Phantom",
+        ElusivePhantom               = "ElusivePhantom",
+        StrongPeek                   = "StrongPeek",
+        Haste                        = "Haste",
+        Resist                       = "Resist",
+        StrongHaste                  = "StrongHaste",
+        Demoralize                   = "Demoralize",
+        StrongDemoralize             = "StrongDemoralize",
+        PowerShield                  = "PowerShield",
+        Berserk                      = "Berserk",
+        BloodBerserk                 = "BloodBerserk",
+        Shackle                      = "Shackle",
+        StrongShackle                = "StrongShackle",
+        Insight                      = "Insight",
+        StrongInsight                = "StrongInsight",
+        StrongRegen                  = "StrongRegen",
+        BuffRana11                   = "BuffRana11",
+        BuffKeleira6                 = "BuffKeleira6",
+        BuffAmano1                   = "BuffAmano1",
+        GodFen                       = "GodFen",
+        WeaknessMark                 = "WeaknessMark",
+        BuffLuf13                    = "BuffLuf13",
+        TokenMisa10                  = "TokenMisa10",
+        PassiveOnceExtraSkill2       = "PassiveOnceExtraSkill2",
+        GodErin                      = "GodErin",
+        BuffLynn10                   = "BuffLynn10",
+        HealShift                    = "HealShift",
+        TokenKart14                  = "TokenKart14",
+        TokenKart14Counter           = "TokenKart14Counter",
+        TokenSera5                   = "TokenSera5",
+        BuffRana13                   = "BuffRana13",
+        TokenMiri11                  = "TokenMiri11",
+        AuraKeleira7                 = "AuraKeleira7",
+        Toxic                        = "Toxic",
+        AuraAmano3                   = "AuraAmano3",
+        TokenAmano3                  = "TokenAmano3",
+        TokenInes13                  = "TokenInes13",
+        AuraInes13                   = "AuraInes13",
+        TokenAmano4                   = "TokenAmano4",
+        AuraKeleira8                 = "AuraKeleira8",
+        CounterKeleira8              = "CounterKeleira8",
+        HealthDecreaseEffectAvailableTokenKeleira8 = "HealthDecreaseEffectAvailableTokenKeleira8",
+    },
+}
+
+local function IsOneOfStatusesCondition(statusNames)
+    local statusTable = {}
+
+    for _, value in ipairs(statusNames) do
+        statusTable[value] = true
+    end
+
+    return
+        function(status)
+            return statusTable[status.Id]
+        end
+end
+
+function persistentStatus.HasOneOfStatuses(statusArray, statusNames)
+    return utility.Any(statusArray, IsOneOfStatusesCondition(statusNames))
+end
+
+local function GetRemainingRounds(status, defaultValue)
+    -- Return corresponding round based LifeData index of specified status name
+    local found, targetLifeDataIndex = table.TryGetValue(internalDetail.RoundEventLifeDataIndex, status.Id)
+
+    if not found then
+        print(string.format("Can't find round based life data index of status <%s>", status.Id))
+        return defaultValue
+    end
+
+    -- targetLifeData: CountBasedLifeData
+    local lifeDataCollection = status.Get("lifeData")
+    local targetLifeData     = lifeDataCollection[targetLifeDataIndex]
+    assert((targetLifeData ~= nil),
+        string.format(
+            "Invalid life data at specified index! Total life data count: <%d>, specified index: <%d>",
+            #lifeDataCollection,
+            targetLifeDataIndex))
+
+    local remainingRounds = targetLifeData.Get("count")
+    assert((remainingRounds ~= nil),
+        string.format("Can't find 'count' attribute in target life data! Check life data type and index of the status <%s>", status.Id))
+
+    return remainingRounds
+end
+
+--[[
+    Return remaining rounds of a status. If it doesn't have that life data (round based CountBasedLifeData),
+    return 0 instead.
+--]]
+function persistentStatus.GetRemainingRoundsOrZero(status)
+    return GetRemainingRounds(status, 0)
+end
+
+--[[
+    Return remaining rounds of a status. If it doesn't have that life data (round based CountBasedLifeData),
+    return nil instead.
+--]]
+function persistentStatus.GetRemainingRoundsOrNil(status)
+    return GetRemainingRounds(status, nil)
+end
+
+--[[
+    Return the first custom condition-matching status extracted from the character,
+    otherwise return nil if it's not found.
+--]]
+---@param statusCondition function
+---@return persistentStatus | nil
+function persistentStatus.GetCharacterFirstStatusWithCondition(character, statusCondition)
+    local resultTuple =
+        utility.First(
+            character.PersistentStatusInfoManager.AllStatusCollection,
+            statusCondition)
+
+    if resultTuple ~= nil then
+        return resultTuple.Value
+    else
+        return nil
+    end
+end
+
+--[[
+    Return the first name-matching status extracted from the character,
+    otherwise return nil if it's not found.
+--]]
+---@return persistentStatus?
+function persistentStatus.GetCharacterFirstStatus(character, statusName)
+    return persistentStatus.GetCharacterFirstStatusWithCondition(character, IsOneOfStatusesCondition({ statusName }))
+end
+
+---@param statusNames string[]
+---@return persistentStatus?
+function persistentStatus.GetCharacterFirstAnyStatus(character, statusNames)
+    return persistentStatus.GetCharacterFirstStatusWithCondition(character, IsOneOfStatusesCondition( statusNames ))
+end
+
+
+---@param statusNames string[]
+function persistentStatus.CharacterHasAnyStatusCondition(statusNames)
+    return
+        function(character)
+            return
+            persistentStatus.HasOneOfStatuses(
+                character.PersistentStatusInfoManager.AllStatusCollection,
+                statusNames)
+        end
+end
+
+function persistentStatus.CharacterHasStatusCondition(statusName)
+    return
+        function(character)
+            return
+            persistentStatus.HasOneOfStatuses(
+                character.PersistentStatusInfoManager.AllStatusCollection,
+                { statusName } )
+        end
+end
+
+function persistentStatus.GetSpecificStatusCount(character, statusName)
+    local specificStatus = utility.Where(
+            character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+            IsOneOfStatusesCondition({ statusName }))
+
+    return specificStatus and #specificStatus or 0
+end
+
+function persistentStatus.GetSpecificStatusesCount(character, statusNames)
+    local specificStatuses = utility.Where(
+            character.PersistentStatusInfoManager.NonPassiveStatusCollection,
+            IsOneOfStatusesCondition(statusNames))
+
+    return specificStatuses and #specificStatuses or 0
+end
+
+--[[
+    Return function to check whether a character meets a specific level condition based on a particular status and its level.
+--]]
+---@param statusName string
+---@param getLevelFunc function
+---@param levelConditionFunc function
+---```lua
+---    getLevelFunc: function(status:userdata) return level:number
+---    levelConditionFunc:function(level:number) return boolean
+---```
+---@return function
+function persistentStatus.LevelConditionFunction(statusName, getLevelFunc, levelConditionFunc)
+
+    return
+        function (character)
+            local status = persistentStatus.GetCharacterFirstStatus(character, statusName)
+            local level = 0
+            if status ~= nil then
+                level = getLevelFunc(status)
+            end
+            return levelConditionFunc(level)
+        end
+end
+
+
+---@param argument variableStore
+---@return persistentStatus|nil
+function persistentStatus.GetSpecificStatus(argument)
+    local self = argument.Get("this")
+    local statusName = argument.Get("persistentStatus")
+
+    return persistentStatus.GetCharacterFirstStatus(self, statusName)
+end
+
+---@param argument variableStore
+---@return persistentStatus|nil
+function persistentStatus.GetTargetSpecificStatus(argument)
+    local self = argument.Get("target")
+    local statusName = argument.Get("persistentStatus")
+
+    return persistentStatus.GetCharacterFirstStatus(self, statusName)
+end
+
+---@param argument variableStore
+---@return persistentStatus|nil
+function persistentStatus.GetTargetWithAnySpecificStatus(argument)
+    local target = argument.Get("target")
+    local statusGroup = argument.Get("persistentStatusGroup")
+    local statusNames = utility.SplitString(statusGroup, constant.VariableName.StringSeparator)
+    return persistentStatus.GetCharacterFirstAnyStatus(target, statusNames)
+end
+
+-- Use for LuaSkill
+
+-- Define Status Structure
+-- Id: string
+-- Effects: collection of Effect
+-- LifeData: collection of lifeData
+---@class luaPersistentStatus
+---@field Id string
+---@field Effects table
+---@field LifeDatas table
+
+---@param id string
+---@param effects table
+---@param lifeDatas? table
+---@return luaPersistentStatus
+local function newStatus(id, effects, lifeDatas)
+    return
+    {
+        Id = id,
+        Effects = effects,
+        LifeData = lifeDatas or {}
+    }
+end
+
+local function GetStatusVariableStore(argument, statusId)
+    local provider = argument.Get("persistentStatusArgumentProvider")
+    return provider.GetPersistentStatusVariableStoreInfo(statusId)
+end
+
+local function CreateAttackStatus(statusName, rounds, argument, target)
+    local store = GetStatusVariableStore(argument, statusName)
+    local rate  = store.Get("attack/deltaValue/value")
+
+    local e = effect.AttributeEffect(constant.AttributeType.AttackRate, rate)
+    local roundLifeData = lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false)
+    local targetAliveLifeData = lifeData.TargetAliveLifeData(target)
+    return newStatus(statusName,{e},{roundLifeData, targetAliveLifeData})
+end
+
+function persistentStatus.AttackDown(rounds, argument, target)
+    return CreateAttackStatus(persistentStatus.Name.AttackDown, rounds, argument, target)
+end
+
+function persistentStatus.StrongAttackDown(rounds, argument, target)
+    return CreateAttackStatus(persistentStatus.Name.StrongAttackDown, rounds, argument, target)
+end
+
+function persistentStatus.AttackUp(rounds, argument, target)
+    return CreateAttackStatus(persistentStatus.Name.AttackUp, rounds, argument, target)
+end
+
+function persistentStatus.StrongAttackUp(rounds, argument, target)
+    return CreateAttackStatus(persistentStatus.Name.StrongAttackUp, rounds, argument, target)
+end
+
+local function CreateDefenseStatus(statusName, rounds, argument, target)
+    local store = GetStatusVariableStore(argument, statusName)
+    local rate  = store.Get("defense/deltaValue/value")
+
+    local e = effect.AttributeEffect(constant.AttributeType.DefenseRate, rate)
+    local roundLifeData = lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false)
+    local targetAliveLifeData = lifeData.TargetAliveLifeData(target)
+    return newStatus(statusName,{e},{roundLifeData, targetAliveLifeData})
+end
+
+function persistentStatus.DefenseDown(rounds, argument, target)
+    return CreateDefenseStatus(persistentStatus.Name.DefenseDown, rounds, argument, target)
+end
+
+function persistentStatus.StrongDefenseDown(rounds, argument, target)
+    return CreateDefenseStatus(persistentStatus.Name.StrongDefenseDown, rounds, argument, target)
+end
+
+function persistentStatus.DefenseUp(rounds, argument, target)
+    return CreateDefenseStatus(persistentStatus.Name.DefenseUp, rounds, argument, target)
+end
+
+function persistentStatus.StrongDefenseUp(rounds, argument, target)
+    return CreateDefenseStatus(persistentStatus.Name.StrongDefenseUp, rounds, argument, target)
+end
+
+local function CreateHealRateStatus(statusName, rounds, argument, target)
+    local store = GetStatusVariableStore(argument, statusName)
+    local rate  = store.Get("healRate/deltaValue/value")
+
+    local e = effect.AttributeEffect(constant.AttributeType.HealRate, rate)
+    local roundLifeData = lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false)
+    local targetAliveLifeData = lifeData.TargetAliveLifeData(target)
+    return newStatus(statusName,{e},{roundLifeData, targetAliveLifeData})
+end
+
+function persistentStatus.HealRateUp(rounds, argument, target)
+    return CreateHealRateStatus(persistentStatus.Name.HealRateUp, rounds, argument, target)
+end
+
+function persistentStatus.Aphrodisiac(rounds, argument, target)
+    return CreateHealRateStatus(persistentStatus.Name.Aphrodisiac, rounds, argument, target)
+end
+
+
+function persistentStatus.PretendStrong(rounds, argument, target)
+    local statusName = persistentStatus.Name.PretendStrong
+    local store = GetStatusVariableStore(argument, statusName)
+
+    local extraDamageTakenRate = store.Get("extraDamageTakenRate/deltaValue", true)
+    local extraCriticalDamageTakenRate = store.Get("extraCriticalDamageTakenRate/deltaValue", true)
+
+    local effects =
+    {
+        effect.AttributeEffect(constant.AttributeType.ExtraDamageTakenRate, extraDamageTakenRate),
+        effect.AttributeEffect(constant.AttributeType.ExtraCriticalDamageTakenRate, extraCriticalDamageTakenRate),
+    }
+    local roundLifeData = lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false)
+    local targetAliveLifeData = lifeData.TargetAliveLifeData(target)
+    return newStatus(statusName, effects,{roundLifeData, targetAliveLifeData})
+
+end
+
+function persistentStatus.Suspect(level, argument, target)
+    local statusName = persistentStatus.Name.Suspect
+    local store = GetStatusVariableStore(argument, statusName)
+    local maxLevel = store.Get("maxLevel/value")
+
+    local e = effect.SimpleLevelEffect(level, maxLevel)
+    local targetAliveLifeData = lifeData.TargetAliveLifeData(target)
+    return newStatus(statusName, {e}, {targetAliveLifeData})
+end
+
+function persistentStatus.Locked(rounds, argument, target)
+    local e = effect.GuaranteedHitEffect(HitType.Health)
+    local roundLifeData = lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false)
+    local targetAliveLifeData = lifeData.TargetAliveLifeData(target)
+    return newStatus(persistentStatus.Name.Locked, {e}, {roundLifeData, targetAliveLifeData})
+end
+
+function persistentStatus.PassiveRoundHurtLimit(limit)
+    local e = effect.RoundEventHurtLimitEffect(limit)
+    return newStatus(persistentStatus.Name.Passive, {e})
+end
+
+function persistentStatus.PassiveImmunity(statusIds)
+    local effects = {}
+    for index, statusId in ipairs(statusIds) do
+        effects[index] = effect.ImmunityEffect(statusId)
+    end
+
+    return newStatus(persistentStatus.Name.Passive, effects)
+end
+
+function persistentStatus.AllDebuffImmunity(target)
+    local effect = effect.ImmunitySpecificTypeEffect(PersistentStatusType.Debuff)
+    local roundLifeData = lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, 1, false)
+
+    local lifeDatas = {roundLifeData}
+    if target then
+        local targetAliveLifeData = lifeData.TargetAliveLifeData(target)
+        table.insert(lifeDatas, targetAliveLifeData)
+    end
+
+    return newStatus(persistentStatus.Name.Immunity, {effect}, lifeDatas)
+end
+
+function persistentStatus.Passive(effects, lifedatas)
+    return newStatus(persistentStatus.Name.Passive, effects, lifedatas)
+end
+
+function persistentStatus.GodInes(level, target, argument)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.GodInes)
+    local initValue = store.Get("damageRate/initValue", true)
+    local deltaValue = store.Get("damageRate/deltaValue", true)
+    local maxLevel = store.Get("maxLevel", true)
+
+
+    return
+    newStatus(
+        persistentStatus.Name.GodInes,
+        {
+            effect.AttributeLevelEffect(constant.AttributeType.DamageRate, level, maxLevel, initValue, deltaValue)
+        },
+        {
+            lifeData.LevelEffectAvailableLifeData(0),
+            lifeData.TargetAliveLifeData(target)
+        })
+end
+
+function persistentStatus.Marked(rounds)
+    return newStatus(
+        persistentStatus.Name.Marked,
+        {},
+        {lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false)}
+    )
+end
+
+function persistentStatus.Vulnerable(level, rounds, target, argument)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.Vulnerable)
+    local maxLevel = store.Get("extraDamageTakenRate/maxLevel", true)
+    local deltaValue = store.Get("extraDamageTakenRate/deltaValue", true)
+    return newStatus(
+        persistentStatus.Name.Vulnerable,
+        {
+            effect.AttributeLevelEffect(constant.AttributeType.ExtraDamageTakenRate, level, maxLevel, constant.decimalZero, deltaValue)
+        },
+        {
+            lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false),
+            lifeData.LevelEffectAvailableLifeData(0),
+            lifeData.TargetAliveLifeData(target)
+        })
+end
+
+function persistentStatus.RedDragon(level, argument)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.RedDragon)
+    local maxLevel = store.Get("maxLevel", true)
+    local deltaValue = store.Get("deltaValue", true)
+    return newStatus(
+        persistentStatus.Name.RedDragon,
+        {
+            effect.AttributeLevelEffect(constant.AttributeType.AttackRate, level, maxLevel, constant.decimalZero, deltaValue)
+        },
+        {
+            lifeData.LevelEffectAvailableLifeData(0),
+        })
+end
+
+function persistentStatus.GreenDragon(level, argument)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.GreenDragon)
+    local maxLevel = store.Get("maxLevel", true)
+    local deltaValue = store.Get("deltaValue", true)
+    return newStatus(
+        persistentStatus.Name.GreenDragon,
+        {
+            effect.AttributeLevelEffect(constant.AttributeType.DefenseRate, level, maxLevel, constant.decimalZero, deltaValue)
+        },
+        {
+            lifeData.LevelEffectAvailableLifeData(0),
+        })
+end
+
+function persistentStatus.WhiteDragon(level, argument)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.WhiteDragon)
+    local maxLevel = store.Get("maxLevel", true)
+    local deltaValue = store.Get("deltaValue", true)
+    return newStatus(
+        persistentStatus.Name.WhiteDragon,
+        {
+            effect.AttributeLevelEffect(constant.AttributeType.HealRate, level, maxLevel, constant.decimalZero, deltaValue)
+        },
+        {
+            lifeData.LevelEffectAvailableLifeData(0),
+        })
+end
+
+function persistentStatus.BuffKart10(argument)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.BuffKart10)
+
+    local deltaValue = store.Get("deltaValue", true)
+    return newStatus(
+        persistentStatus.Name.BuffKart10,
+        {
+            effect.AttributeEffect(constant.AttributeType.DamageRate, deltaValue),
+        })
+end
+
+function persistentStatus.PvpExtraRateStatus(pvpArgumentProvider, round, lifecycleTarget)
+    local args = {
+        recoveryRate =  pvpArgumentProvider.GetVariables(round, "recoveryRate"),
+        damageRate = pvpArgumentProvider.GetVariables(round, "damageRate"),
+        maxRound = pvpArgumentProvider.GetMaxRound(),
+    }
+
+    return newStatus(
+        persistentStatus.Name.PvpExtraRate,
+        {
+            effect.SimpleLevelEffect(round, args.maxRound),
+            effect.StageAttributeRateEffect(constant.StageAttributeType.Recovery, args.recoveryRate),
+            effect.StageAttributeRateEffect(constant.StageAttributeType.Damage, args.damageRate),
+        },
+        {
+            lifeData.TargetExistLifeData(lifecycleTarget)
+        }
+    )
+end
+
+function persistentStatus.TarotSun(target)
+    return newStatus(
+        persistentStatus.Name.TarotSun,
+        {},
+        {
+            lifeData.TargetAliveLifeData(target)
+        })
+end
+
+function persistentStatus.TarotMoon(target)
+    return newStatus(
+        persistentStatus.Name.TarotMoon,
+        {},
+        {
+            lifeData.TargetAliveLifeData(target)
+        })
+end
+
+function persistentStatus.TarotStar(target)
+    return newStatus(
+        persistentStatus.Name.TarotStar,
+        {},
+        {
+            lifeData.TargetAliveLifeData(target)
+        })
+end
+
+function persistentStatus.ActionDisable(rounds, target)
+    return newStatus(
+        persistentStatus.Name.ActionDisable,
+        { effect.ActionDisabledEffect() },
+        {
+            lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false),
+            lifeData.TargetAliveLifeData(target)
+        })
+end
+
+function persistentStatus.SwiftRemain(argument, rounds)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.SwiftRemain)
+    local defenseDeltaValue = store.Get("defense/deltaValue", true)
+    local attackDeltaValue = store.Get("attack/deltaValue", true)
+    return newStatus(
+        persistentStatus.Name.SwiftRemain,
+        {
+            effect.AttributeEffect(constant.AttributeType.DefenseRate, defenseDeltaValue),
+            effect.AttributeEffect(constant.AttributeType.AttackRate, attackDeltaValue),
+        },
+        {
+            lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false),
+        })
+end
+
+function persistentStatus.DamageIncrease(deltaValue, rounds, target)
+    return newStatus(
+        persistentStatus.Name.DamageIncrease,
+        {
+            effect.AttributeEffect(constant.AttributeType.DamageRate, deltaValue)
+        },
+        {
+            lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false),
+            lifeData.TargetAliveLifeData(target)
+        })
+end
+
+function persistentStatus.BuffInes12(argument, caster, target, rounds)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.BuffInes12)
+    local healRateDeltaValue = store.Get("healRate/deltaValue", true)
+    local extraEffectResistanceRateDeltaValue = store.Get("extraEffectResistanceRate/deltaValue", true)
+    return newStatus(
+        persistentStatus.Name.BuffInes12,
+        {
+            effect.AttributeEffect(constant.AttributeType.HealRate, healRateDeltaValue),
+            effect.AttributeEffect(constant.AttributeType.ExtraEffectResistanceRate, extraEffectResistanceRateDeltaValue)
+        },
+        {
+            lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false),
+            lifeData.StatusUniqueLifeData(persistentStatus.Name.BuffInes12, caster),
+            lifeData.TargetAliveLifeData(caster),
+            lifeData.TargetAliveLifeData(target),
+        })
+end
+
+function persistentStatus.GodFen(rounds, target, argument)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.GodFen)
+    local damageRateDeltaValue = store.Get("damageRate/deltaValue", true)
+    local damageTakenRateDeltaValue = store.Get("damageTakenRate/deltaValue", true)
+
+    return
+    newStatus(
+        persistentStatus.Name.GodFen,
+        {
+            effect.AttributeEffect(constant.AttributeType.DamageRate, damageRateDeltaValue),
+            effect.AttributeEffect(constant.AttributeType.ExtraDamageTakenRate, damageTakenRateDeltaValue)
+        },
+        {
+            lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false),
+            lifeData.TargetAliveLifeData(target)
+        })
+end
+
+function persistentStatus.BuffLynn10(argument, rounds, target)
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.BuffLynn10)
+    local extraDamageTakenRateDeltaValue = store.Get("extraDamageTakenRateDeltaValue", true)
+    return newStatus(
+        persistentStatus.Name.BuffLynn10,
+        {
+            effect.AttributeEffect(constant.AttributeType.ExtraDamageTakenRate, extraDamageTakenRateDeltaValue)
+        },
+        {
+            lifeData.RoundEventCountLifeData(constant.RoundEventType.RoundEnd, rounds, false),
+            lifeData.TargetAliveLifeData(target)
+        })
+end
+
+function persistentStatus.WeaknessMark(argument, weaknessMarkLevel, target)
+    local weaknessMark = require("PersistentStatus/WeaknessMark")
+    local store = GetStatusVariableStore(argument, persistentStatus.Name.WeaknessMark)
+    local maxLevel = store.Get("maxLevel", true)
+    local extraRestraintDamageRate = store.Get("extraRestraintDamageRate", true)
+    local reactorArgument = effect.CreateReactorArgument(argument, target, weaknessMark.Reactor)
+    return newStatus(
+        persistentStatus.Name.WeaknessMark,
+        {
+            effect.SimpleLevelEffect(weaknessMarkLevel, maxLevel),
+            effect.AttributeEffect(constant.AttributeType.ExtraRestraintDamageTakenRate, extraRestraintDamageRate),
+            effect.CreateSkillReactorEffect(0, "PersistentStatus/WeaknessMark", "Reactor", true, reactorArgument),
+        },
+        {
+            lifeData.TargetAliveLifeData(target),
+            lifeData.LevelEffectAvailableLifeData(0),
+        })
+end
+
+return persistentStatus

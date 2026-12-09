@@ -1,0 +1,14 @@
+--[[
+------------------------------------------------------------------------------------------------
+    MTA-LuaLINQ: Lua LINQ library
+
+    source: https://github.com/forkerer/MTA-LuaLINQ
+------------------------------------------------------------------------------------------------
+--]]
+require("Plugin.MTA-LuaLINQ.Scripts.LuaLinq.Classes.Enumerable")
+require("Plugin.MTA-LuaLINQ.Scripts.LuaLinq.Classes.KeyValuePair")
+require("Plugin.MTA-LuaLINQ.Scripts.LuaLinq.Classes.PredicateParser")
+require("Plugin.Table")
+
+math.randomseed(initVar.seed)
+print("init", initVar.seed)
