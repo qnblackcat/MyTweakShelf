@@ -1,0 +1,9 @@
+Package: com.qn.hawidgetfix
+Name: HAWidgetFix
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Stops the Home Assistant widget (v2026.12.0) from crashing when fetching entity states times out
+Maintainer: Qn <qnblackcat@gmail.com>
+Author: Qn <qnblackcat@gmail.com>
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000)
