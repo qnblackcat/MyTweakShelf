@@ -1,0 +1,9 @@
+Package: com.qn.watch26pair
+Name: Watch26Pair
+Depends: mobilesubstrate, firmware (>= 17.0), firmware (<< 26.0)
+Version: 0.0.1
+Architecture: iphoneos-arm
+Description: Research build: lets iOS 17 see and pair new watchOS 26 Apple Watches (work in progress)
+Maintainer: Qn
+Author: Qn
+Section: Tweaks

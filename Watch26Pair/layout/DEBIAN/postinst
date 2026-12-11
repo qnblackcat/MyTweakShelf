@@ -1,0 +1,5 @@
+#!/bin/sh
+# Restart the hooked processes so the tweak loads now. launchd relaunches the daemons; Bridge (the Watch app) just
+# has to be opened again. Plain SIGTERM so they shut down cleanly.
+killall -9 nanoregistryd terminusd Bridge 2>/dev/null
+exit 0
