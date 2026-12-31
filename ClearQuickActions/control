@@ -1,0 +1,11 @@
+Package: com.qn.clearquickactions
+Name: ClearQuickActions
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Remove the Quick Actions butons background on Lock Screen
+Maintainer: Qn <qnblackcat@gmail.com>
+Author: Qn <qnblackcat@gmail.com>
+Section: Tweaks
+Depends: mobilesubstrate
+Conflicts: com.hitori.translucentquickaction, com.qn.translucentquickaction
+Replaces: com.hitori.translucentquickaction, com.qn.translucentquickaction
